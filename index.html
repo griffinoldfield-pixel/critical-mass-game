@@ -304,6 +304,10 @@ kbd { display: inline-grid; min-width: 19px; height: 19px; padding: 0 4px; place
 .tech-menu { top: 94px; left: 50%; translate: -50% 0; width: min(875px, calc(100% - 40px)); max-height: calc(100% - 165px); animation: fade-in .16s ease-out both; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 .tech-menu .panel-body { padding: 14px; }
+/* The ventures page is taller than the window; keep the close button and
+   the two tabs in view while it scrolls, so the tree is always one click away. */
+.tech-menu .panel-head { position: sticky; top: 0; z-index: 3; }
+.tech-menu .tech-header { position: sticky; top: 46px; z-index: 2; margin: -14px -14px 0; padding: 14px 14px 0; background: #fafbf7; }
 .tech-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 5px 15px; }
 .tech-header h2 { margin-bottom: 4px; }
 .tech-header span { color: #556359; font: 600 11px var(--mono); }
@@ -4856,6 +4860,7 @@ let toastTimer = 0, saveTimer = 0, audio = null, lastHum = 0;
 let splitResult = '', perfectStreak = 0;
 let pendingDismantle = null;
 const panel = $('panel'), buildMenu = $('build-menu'), techMenu = $('tech-menu'), settingsMenu = $('settings-menu');
+const narrowScreen = matchMedia('(max-width: 680px)');
 const legacyMenu = $('legacy-menu'), reader = $('reader'), discoveryMenu = $('discovery-menu'), programmeMenu = $('programme-menu');
 const materialsMenu = $('materials-menu');
 /* On a narrow screen the top bar is as tall as its buttons need; the
@@ -5675,7 +5680,9 @@ function updateProgramme() {
   const ready = stage && programmeReady(game);
   renderProgramme();
   const tracker = $('programme-tracker');
-  tracker.hidden = !buildMenu.hidden;
+  // On a narrow screen a machine panel docks at the bottom over the tracker;
+  // between about 360 and 610 px it covered only part of it and cut the text off.
+  tracker.hidden = !buildMenu.hidden || (narrowScreen.matches && !panel.hidden);
   if (tracker.hidden) return;
   const open = game.settings.tracker !== false;
   const progress = programmeProgress(game);
