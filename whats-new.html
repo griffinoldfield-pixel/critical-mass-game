@@ -101,15 +101,16 @@ body{margin:0}
 <body>
 <div class="wrap">
 <header>
-  <span class="label">Critical Mass: Powerworks · version 2.3.1 · 30 November 2026</span>
+  <span class="label">Critical Mass: Powerworks · version 2.4.0 · 2 December 2026</span>
   <h1>What's new in 2.0 and 1.9</h1>
   <p class="lede">2.0 adds isotope production: a laboratory that turns electricity into four isotopes you can keep or sell. 1.9 added four systems for running the plant: reactor operating modes, a five-stage development programme, one research network across every floor, and automatic reactor control. Everything below is in the game now.</p>
   <div class="facts">
     <span class="fact"><b>5</b> new systems</span>
-    <span class="fact"><b>624</b> automated checks, all passing</span>
+    <span class="fact"><b>716</b> automated checks, all passing</span>
     <span class="fact">older saves load</span>
   </div>
   <a class="play" href="./">Play in the browser <span>opens the game</span></a>
+  <div class="note"><b>2.4: real units, and an isotope industry.</b> Electricity is shown in real units: 1 E of the game's old counter is 1 kWh, and 1 E/s is 3.6 MW, so storage reads in kWh and MWh and output in MW and GW. Nothing about the balance changed. Isotope laboratories run a single batch or continuously, isotopes need storage, each isotope has a moving market price with an hour's chart, and automatic sell orders can sell them for you. Cables now join every machine that makes, stores, sells or uses electricity. Older notes below keep the units of their time.</div>
   <div class="note"><b>2.3: Jimmy.</b> Every five minutes a cowboy called Jimmy steps out from behind a machine on the mainland, ropes Ruben with his lasso and rides him flat out round the plant for a minute. Then he gets off, leaves Ruben flat out seeing stars, walks behind a tall machine and is gone. Pick Ruben up mid-ride and Jimmy falls off. Point at him to see who he is. Like Ruben he changes nothing and is not saved.</div>
   <div class="note"><b>2.2: the first reactor sooner.</b> Standing orders now keep up with your splitters, up to 15 E/s, before Automated selling, so far less electricity goes to waste in full storage. The road to the reactor is cheaper: Coolant controls ϟ450, Automated efficiency ϟ500, Nuclear physics ϟ1,000 (and a little quicker to research), the experimental reactor ϟ1,800, the advanced splitter ϟ450. A typical new player now builds the first reactor in about 25 minutes (was about 41). Commercial reactors and everything later are unchanged.</div>
   <div class="note"><b>2.1: a faster opening.</b> Timing pays more (Normal, Good and Perfect splits make 1, 4 and 8 E), the first storage holds 60 E, and the first purchases are cheaper: optics ϟ60, the automatic splitter ϟ250, the research laboratory ϟ600. Standing orders sell 3 E/s before Automated selling. Seven <b>First steps</b> in the programme tracker pay small grants, once per save. A typical new player now builds the first automatic splitter in about a minute and a half and starts research in about eight minutes (was six and a half, and about twenty-seven).</div>
@@ -141,7 +142,9 @@ body{margin:0}
   <h3>The laboratory</h3>
   <ul>
     <li>Research <b>Applied isotope production</b> (ϟ25,000, 10 minutes, after Commercial reactor design), then build the laboratory for ϟ25,000. Up to 2 on each floor.</li>
-    <li>It makes one recipe at a time. Pick a recipe while it is idle, then Start. Pause stops it drawing and keeps the batch; Stop throws the batch away with no refund. Repeat on starts the next batch by itself.</li>
+    <li>It makes one recipe at a time. Pick a recipe, then Start. Pause stops it drawing and keeps the batch; Stop throws the batch away with no refund.</li>
+    <li>Since 2.4 it runs a <b>Single batch</b> or <b>Continuously</b>, one batch after another. Picking another recipe while a batch is running queues it as the NEXT BATCH, made once the current one is done; changing the mode mid-batch also applies from the next batch.</li>
+    <li>Since 2.4 isotopes need room. The laboratories' own racks hold 50 units for the whole plant; an <b>isotope storage facility</b> (ϟ15,000, two to a floor) adds 100, and upgrades to 300, 750 and 2,000. A laboratory only starts a batch there is room for, and waits, drawing nothing, until isotopes are sold or more storage is built. Nothing already in stock is ever thrown away.</li>
     <li>Its panel shows the batch's progress, what a batch sells for now, what the same electricity would sell for on this floor now, and the difference.</li>
   </ul>
 
@@ -149,10 +152,10 @@ body{margin:0}
   <div class="scroll"><table>
     <thead><tr><th>Isotope</th><th class="n">Draw</th><th class="n">Batch</th><th class="n">Electricity</th><th class="n">Makes</th><th class="n">List price each</th></tr></thead>
     <tbody>
-      <tr><td>Carbon-14 (¹⁴C)</td><td class="n">4 E/s</td><td class="n">30 s</td><td class="n">120 E</td><td class="n">5</td><td class="n">ϟ32</td></tr>
-      <tr><td>Cobalt-60 (⁶⁰Co)</td><td class="n">12 E/s</td><td class="n">150 s</td><td class="n">1,800 E</td><td class="n">6</td><td class="n">ϟ300</td></tr>
-      <tr><td>Iodine-131 (¹³¹I)</td><td class="n">6 E/s</td><td class="n">180 s</td><td class="n">1,080 E</td><td class="n">4</td><td class="n">ϟ380</td></tr>
-      <tr><td>Molybdenum-99 (⁹⁹Mo)</td><td class="n">50 E/s</td><td class="n">240 s</td><td class="n">12,000 E</td><td class="n">10</td><td class="n">ϟ900</td></tr>
+      <tr><td>Carbon-14 (¹⁴C)</td><td class="n">14.4 MW</td><td class="n">30 s</td><td class="n">120 kWh</td><td class="n">5</td><td class="n">ϟ32</td></tr>
+      <tr><td>Cobalt-60 (⁶⁰Co)</td><td class="n">43.2 MW</td><td class="n">150 s</td><td class="n">1.8 MWh</td><td class="n">6</td><td class="n">ϟ300</td></tr>
+      <tr><td>Iodine-131 (¹³¹I)</td><td class="n">21.6 MW</td><td class="n">180 s</td><td class="n">1.08 MWh</td><td class="n">4</td><td class="n">ϟ380</td></tr>
+      <tr><td>Molybdenum-99 (⁹⁹Mo)</td><td class="n">180 MW</td><td class="n">240 s</td><td class="n">12 MWh</td><td class="n">10</td><td class="n">ϟ900</td></tr>
     </tbody>
   </table></div>
   <p>Iodine-131 also needs a reactor running on the same floor. Each recipe has a short note on what the isotope is used for, and the Library has a page on isotopes.</p>
@@ -167,7 +170,10 @@ body{margin:0}
   <h3>MATERIALS: keeping and selling</h3>
   <ul>
     <li>Every floor's isotopes go into one shared stock. MATERIALS lists each one with its stock, price and value, and the whole collection's value.</li>
-    <li>Sell 1, Sell 10 or Sell all. Each button shows the Flux it pays before you press it. Prices move a few per cent once a minute.</li>
+    <li>Sell 1, Sell 10 or Sell all. Each button shows the Flux it pays before you press it.</li>
+    <li>Since 2.4 each isotope has its own market price. It changes once a minute, wanders up to a quarter either side of the list price (usually within a fifth) and is always drawn back towards it. A chart under each isotope shows the last hour, with the price now, the list (base) price and how far apart they are. Prices carry on while the game is closed, up to the 8 hours of offline progress.</li>
+    <li>Since 2.4 each isotope can have an <b>automatic sell order</b>: on or off, a minimum price (a quarter under to a quarter over list) and a number of units to keep. Every 10 seconds, on every floor and while the game is closed, it sells everything above the reserve if the price is at or above the minimum. It shows DISABLED, WAITING FOR PRICE, WAITING FOR STOCK or SELLING. Orders start switched off and are reset by Scientific Legacy; electricity standing orders are separate and unchanged.</li>
+    <li>The storage line at the top of MATERIALS shows units used and free, each facility and its upgrade, and warns when storage is full.</li>
     <li>Isotope sales are not electricity sales: they do not count towards export objectives, the programme or Legacy points.</li>
   </ul>
 
@@ -175,8 +181,8 @@ body{margin:0}
   <p>While your exports keep up with the plant, isotopes earn a little more than selling the electricity, never a lot more. Each recipe has its own use (since 2.0.2):</p>
   <ul>
     <li><b>Iodine-131</b> earns the most when there is no electricity to spare, at any price and on any floor, but only while a reactor on its floor runs.</li>
-    <li><b>Carbon-14</b> is small and safe: on the mainland it beats exporting at any price, it needs no reactor and draws only 4 E/s, so it earns little.</li>
-    <li><b>Cobalt-60</b> is the best use of a modest surplus, about 8 to 23 E/s that would otherwise be wasted; without one it roughly breaks even.</li>
+    <li><b>Carbon-14</b> is small and safe: on the mainland it beats exporting at any price, it needs no reactor and draws only 14.4 MW, so it earns little.</li>
+    <li><b>Cobalt-60</b> is the best use of a modest surplus, about 29 to 83 MW that would otherwise be wasted; without one it roughly breaks even.</li>
     <li><b>Molybdenum-99</b> loses money unless electricity is being wasted, and is by far the best when a lot is: storage full and more made than the export limit can sell.</li>
   </ul>
 </section>
@@ -237,16 +243,16 @@ body{margin:0}
 
   <div>
     <div class="stage"><span class="s">STAGE 1</span><h3>Atomic foundations</h3>
-      <ul><li>Complete 10 manual atom splits <span class="scope">this run</span></li><li>Generate 100 E <span class="scope">this run</span></li><li>Earn ϟ100 from electricity sales <span class="scope">this run</span></li></ul>
+      <ul><li>Complete 10 manual atom splits <span class="scope">this run</span></li><li>Generate 100 kWh <span class="scope">this run</span></li><li>Earn ϟ100 from electricity sales <span class="scope">this run</span></li></ul>
       <span class="reward">Reward: ϟ100 development grant</span></div>
     <div class="stage"><span class="s">STAGE 2</span><h3>Industrial automation</h3>
-      <ul><li>Own an automatic atom splitter <span class="scope">right now</span></li><li>Reach 10 E/s of production <span class="scope">once</span></li><li>Complete any two technologies <span class="scope">this run</span></li></ul>
+      <ul><li>Own an automatic atom splitter <span class="scope">right now</span></li><li>Reach 36 MW of production <span class="scope">once</span></li><li>Complete any two technologies <span class="scope">this run</span></li></ul>
       <span class="reward">Reward: +5% electricity production</span></div>
     <div class="stage"><span class="s">STAGE 3</span><h3>Experimental fission</h3>
-      <ul><li>Own an experimental nuclear reactor <span class="scope">right now</span></li><li>Generate 5,000 E during this stage <span class="scope">this stage</span></li><li>Run a reactor at 125% power or more for 60 s without a shutdown <span class="scope">this run</span></li></ul>
+      <ul><li>Own an experimental nuclear reactor <span class="scope">right now</span></li><li>Generate 5 MWh during this stage <span class="scope">this stage</span></li><li>Run a reactor at 125% power or more for 60 s without a shutdown <span class="scope">this run</span></li></ul>
       <span class="reward">Reward: +10% reactor electricity</span></div>
     <div class="stage"><span class="s">STAGE 4</span><h3>Commercial nuclear power</h3>
-      <ul><li>Own a commercial nuclear reactor <span class="scope">right now</span></li><li>Reach 100 E/s of production <span class="scope">once</span></li><li>Run a cooling tower with a reactor in range <span class="scope">right now</span></li></ul>
+      <ul><li>Own a commercial nuclear reactor <span class="scope">right now</span></li><li>Reach 360 MW of production <span class="scope">once</span></li><li>Run a cooling tower with a reactor in range <span class="scope">right now</span></li></ul>
       <span class="reward">Reward: +10% research speed</span></div>
     <div class="stage"><span class="s">STAGE 5</span><h3>Industrial expansion</h3>
       <ul><li>Open a second plant floor <span class="scope">right now</span></li><li>Earn ϟ100,000 from sales <span class="scope">all runs</span></li><li>Complete five more technologies during this stage <span class="scope">this stage</span></li></ul>
@@ -271,7 +277,7 @@ body{margin:0}
     <li>Rewards are added once to the bonus sum, beside technologies, discoveries and Legacy. A stage can't be claimed twice.</li>
     <li>The programme screen shows the strip of five stages, each objective with a progress bar and what it is counted over, the reward, what the next stage asks for, and every bonus active this run. The stage you just finished and its reward light up briefly.</li>
     <li>Scientific Legacy starts the programme again at Stage 1 and removes its rewards, so they can be earned again. The best stage you ever completed is kept as a record only and gives nothing, so there is nothing to farm.</li>
-    <li>Every objective is reachable in order: Stage 2 can be done without a reactor (two Advanced auto splitters make 11.2 E/s), and no stage needs something that only unlocks in a later one. The targets were checked against the game's economy and none needed changing.</li>
+    <li>Every objective is reachable in order: Stage 2 can be done without a reactor (two Advanced auto splitters make 40.3 MW), and no stage needs something that only unlocks in a later one. The targets were checked against the game's economy and none needed changing.</li>
   </ul>
 </section>
 

@@ -349,10 +349,24 @@ kbd { display: inline-grid; min-width: 19px; height: 19px; padding: 0 4px; place
 .stage-note a { color: #5a4712; font: 600 10px var(--mono); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
 a.action { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; flex: 1; }
 .toast { bottom: auto; top: 79px; background: #f9fbf5; color: #2c432e; border-color: #aabda6; padding: 10px 14px; }
+/* Between phone and wide screens the bar was wider than the window once
+   the Legacy button came, and wider still with kWh and MW (2.4). */
+@media (max-width: 1240px) and (min-width: 681px) {
+  .save-status { display: none; } .hud-end { gap: 6px; } .hud-button { padding: 0 8px; }
+  .resource { gap: 8px; padding-inline: 11px; } .resource-value { font-size: 15px; }
+}
+@media (max-width: 1160px) and (min-width: 681px) { .brand > div:last-child { display: none; } }
 @media (max-width: 890px) {
   .hud { padding-inline: 15px; } .resource { min-width: 102px; padding-inline: 10px; }
   .resource:nth-child(2) { min-width: 126px; } .save-status { display: none; }
 }
+@media (max-width: 960px) and (min-width: 681px) {
+  .hud-button { padding: 0 5px; font-size: 9px; letter-spacing: 0; } .hud-end { gap: 4px; }
+  .resource, .resource:nth-child(2) { min-width: 0; } .resource-value { font-size: 13px; } .resource-label { font-size: 9px; }
+}
+.hud-short { display: none; }
+@media (max-width: 420px) { #capacity-value { display: none; } .hud-long { display: none; } .hud-short { display: inline; } }
+@media (max-width: 820px) and (min-width: 681px) { #capacity-value { display: none; } .resource { padding-inline: 8px; } .hud { padding-inline: 9px; gap: 6px; } .hud-long { display: none; } .hud-short { display: inline; } }
 @media (max-width: 680px) {
   /* The bar takes the rows it needs (the buttons drop below the name when
      they do not fit beside it); --hud is its measured height, set in ui.js,
@@ -466,6 +480,9 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
 .mode-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 6px; border: 1px solid #ccd5c4; border-radius: 4px; overflow: hidden; }
 .mode-switch button { padding: 7px 4px; border: 0; border-left: 1px solid #ccd5c4; background: #f5f7f0; color: #56635a; font: 600 10px var(--mono); letter-spacing: .06em; cursor: pointer; }
 .mode-switch button:first-child { border-left: 0; }
+.mode-switch.two { grid-template-columns: 1fr 1fr; }
+.recipe.queued { outline: 1px dashed #6f8f4a; outline-offset: -3px; }
+.iso-next { color: #4f6b38; font: 600 10px var(--mono); letter-spacing: .05em; }
 .mode-switch button:hover:not(.active) { background: #e6ecde; }
 .mode-switch button.active { background: #dceabf; color: #263225; box-shadow: inset 0 -2px 0 #6f8f4a; }
 .mode-text { margin: 6px 0 0; color: #56635a; font-size: 11.5px; line-height: 1.4; }
@@ -554,6 +571,15 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
 .iso-controls { display: grid; grid-template-columns: repeat(3, 1fr); }
 .panel.materials-menu { width: min(700px, calc(100% - 40px)); }
 .material-list { display: grid; gap: 6px; margin-top: 10px; }
+.store-box { margin-top: 10px; padding: 9px 11px; border: 1px solid #dfe5da; border-radius: 4px; background: #f6f8f2; }
+.store-box.full { border-color: #d7b27a; background: #fbf5e8; }
+.store-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.store-box .storage-meter { margin: 6px 0 4px; }
+.store-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px; color: #46554a; }
+.store-row .action { flex: 0 0 auto; min-height: 30px; padding-block: 4px; }
+.store-row small { font: 600 10px var(--mono); color: #6c796d; }
+.store-warning { margin: 4px 0 0; color: #8a5a1c; font-size: 12px; }
+.store-hint { margin: 4px 0 0; color: #5d6a5d; font-size: 12px; }
 .material-row { display: grid; grid-template-columns: 34px minmax(110px, 1fr) 64px 84px 292px; gap: 10px; align-items: center; padding: 9px 10px;
   border: 1px solid #dfe5da; border-radius: 4px; background: #fafbf7; }
 .material-name { display: grid; gap: 1px; min-width: 0; }
@@ -561,10 +587,32 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
 .material-figure { display: grid; gap: 1px; text-align: right; font: 600 12px var(--mono); }
 .material-sell { display: flex; gap: 4px; }
 .material-sell .action { flex: 1; justify-content: center; padding: 6px 6px; font-size: 11px; white-space: nowrap; gap: 6px; }
+.material-market { grid-column: 2 / -1; display: flex; align-items: center; gap: 12px; }
+.material-chart { flex: 1; min-width: 0; height: 40px; margin: 0; }
+.material-order { grid-column: 2 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding-top: 7px; border-top: 1px dashed #dfe5da; }
+.order-label { font: 600 9.5px var(--mono); letter-spacing: .06em; color: #6a776e; }
+.order-toggle { min-width: 46px; padding: 5px 8px; border: 1px solid #cfd8cb; border-radius: 3px; background: #eef2ea; font: 600 11px var(--mono); color: #6a776e; cursor: pointer; }
+.order-toggle.on { background: #447c64; border-color: #3d7058; color: #fff; }
+.order-field { display: grid; gap: 1px; font: 600 12px var(--mono); }
+.order-field small, .order-field em { font: normal 9.5px var(--mono); letter-spacing: .04em; color: #6a776e; }
+.order-stepper { display: flex; align-items: center; gap: 5px; }
+.order-step { width: 22px; height: 22px; padding: 0; border: 1px solid #cfd8cb; border-radius: 3px; background: #f6f8f2; font: 600 13px var(--mono); cursor: pointer; color: #3f4c42; }
+.order-step:disabled { opacity: .4; cursor: default; }
+.order-status { margin-left: auto; padding: 4px 7px; border-radius: 3px; font: 600 10px var(--mono); letter-spacing: .05em; background: #eceeea; color: #6a776e; }
+.material-order.selling .order-status { background: #dcebdc; color: #2f6a48; }
+.material-order.price .order-status, .material-order.stock .order-status { background: #f4ead6; color: #8a5a1c; }
+.material-quote { display: flex; gap: 12px; flex: 0 0 auto; }
+.material-quote span { display: grid; gap: 1px; text-align: right; font: 600 12px var(--mono); }
+.material-quote small { font: 9.5px var(--mono); letter-spacing: .05em; color: #6a776e; }
+.material-quote .up b { color: #3d7a55; }
+.material-quote .down b { color: #9a5b2a; }
 @media (max-width: 680px) {
   .material-row { grid-template-columns: 30px 1fr 1fr; }
   .material-sell { grid-column: 1 / -1; }
   .material-sell .action { flex: 1; }
+  .material-market { grid-column: 1 / -1; flex-wrap: wrap; }
+  .material-order { grid-column: 1 / -1; }
+  .material-chart { flex-basis: 100%; }
 }
 </style>
 
@@ -582,14 +630,14 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
       <div class="resource" tabindex="0" data-tip="Flux buys machinery and upgrades. Earn it by selling electricity." aria-label="Flux balance">
         <span class="resource-icon flux-icon">ϟ</span><div><span class="resource-label">FLUX</span><div class="resource-value" id="flux-value">0.00</div></div>
       </div>
-      <div class="resource" tabindex="0" data-tip="Electricity is held in storage. Production pauses when storage is full." aria-label="Electricity in storage">
-        <span class="resource-icon energy-icon" data-icon="energy"></span><div><span class="resource-label">ELECTRICITY</span><div class="resource-value"><span id="energy-value">0</span><small id="capacity-value"> / 50</small></div><span class="resource-meter"><i id="hud-energy"></i></span></div>
+      <div class="resource" tabindex="0" data-tip="Energy held in storage, in watt-hours. Production pauses when storage is full." aria-label="Electricity in storage">
+        <span class="resource-icon energy-icon" data-icon="energy"></span><div><span class="resource-label">ELECTRICITY</span><div class="resource-value"><span id="energy-value">0 kWh</span><small id="capacity-value"> / 50 kWh</small></div><span class="resource-meter"><i id="hud-energy"></i></span></div>
       </div>
-      <div class="resource" tabindex="0" data-tip="Electricity production per second, less what cooling towers draw." aria-label="Electricity production">
-        <span class="resource-icon output-icon" data-icon="output"></span><div><span class="resource-label">OUTPUT</span><div class="resource-value"><span id="rate-value">0.0</span><small> /s</small></div></div>
+      <div class="resource" tabindex="0" data-tip="Power the plant is producing, in watts, less what cooling towers draw." aria-label="Electricity production">
+        <span class="resource-icon output-icon" data-icon="output"></span><div><span class="resource-label">OUTPUT</span><div class="resource-value"><span id="rate-value">0 kW</span></div></div>
       </div>
     </div>
-    <div class="hud-end"><span id="save-status" class="save-status" role="status"><i></i><span>Autosave on</span></span><button id="discovery-button" class="hud-button plain" title="Scientific discoveries">DISCOVERIES 0/18</button><button id="materials-button" class="hud-button plain" title="Materials: isotopes in stock" hidden>MATERIALS</button><button id="library-button" class="hud-button plain" title="Library: how the real thing works">LIBRARY</button><button id="legacy-button" class="hud-button" title="Legacy: begin again for a lasting bonus" hidden></button><button id="settings-button" class="icon-button" aria-label="Settings" title="Settings" data-icon="settings"></button></div>
+    <div class="hud-end"><span id="save-status" class="save-status" role="status"><i></i><span>Autosave on</span></span><button id="discovery-button" class="hud-button plain" title="Scientific discoveries"><span class="hud-long">DISCOVERIES</span><span class="hud-short">FOUND</span> <span id="discovery-count">0/18</span></button><button id="materials-button" class="hud-button plain" title="Materials: isotopes in stock" hidden>MATERIALS</button><button id="library-button" class="hud-button plain" title="Library: how the real thing works">LIBRARY</button><button id="legacy-button" class="hud-button" title="Legacy: begin again for a lasting bonus" hidden></button><button id="settings-button" class="icon-button" aria-label="Settings" title="Settings" data-icon="settings"></button></div>
   </header>
   <div class="site-label" aria-hidden="true">
     <span class="site-marker"></span><div><strong id="site-name">MAINLAND</strong><span>DRAG GROUND TO PAN · DRAG BUILDINGS TO MOVE</span></div>
@@ -634,6 +682,32 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
 </main>
 <script>
 /* Fixed prices in Flux, power in E/s, and research durations in seconds. */
+
+/* Units on screen (2.4). Inside, the game counts energy in E and power in
+   E a second, as it always has. On screen one E is one kilowatt-hour, so one
+   E a second is 3.6 megawatts. Watts are power, the rate; watt-hours are
+   energy, the amount. Every electricity figure the player sees goes through
+   these two, so the prefix always fits the size. */
+const ENERGY_PREFIXES = [[1e12, 'TWh'], [1e9, 'GWh'], [1e6, 'MWh'], [1e3, 'kWh'], [1, 'Wh']];
+const POWER_PREFIXES = [[1e12, 'TW'], [1e9, 'GW'], [1e6, 'MW'], [1e3, 'kW'], [1, 'W']];
+const WATT_HOURS_PER_E = 1000, WATTS_PER_E_PER_SECOND = 3.6e6;
+/* Three figures at most: 3.6, 36, 360. Trailing zeros go. */
+function unitNumber(value) {
+  const size = Math.abs(value), digits = size >= 100 ? 0 : size >= 10 ? 1 : 2;
+  return value.toLocaleString('en-GB', {minimumFractionDigits: 0, maximumFractionDigits: digits});
+}
+function scaledUnit(value, prefixes) {
+  if (!Number.isFinite(value) || Math.abs(value) < 1e-9) return '0 ' + prefixes[prefixes.length - 2][1];
+  for (const [size, unit] of prefixes) {
+    // 999.6 kWh would show as 1,000 kWh; it is 1 MWh.
+    if (Math.abs(value) >= size * .9995 || size === 1) return unitNumber(value / size) + ' ' + unit;
+  }
+}
+/* Energy in E as kWh, MWh and so on: 1 E = 1 kWh. */
+const energyText = e => scaledUnit(e * WATT_HOURS_PER_E, ENERGY_PREFIXES);
+/* Power in E a second as kW, MW and so on: 1 E/s = 3.6 MW. */
+const powerText = rate => scaledUnit(rate * WATTS_PER_E_PER_SECOND, POWER_PREFIXES);
+
 const MACHINES = {
   manual: {
     name: 'Manual atom splitter', tag: 'Atom Splitter', category: 'Experimental assembly', color: '#c66442',
@@ -773,6 +847,20 @@ const MACHINES = {
     description: 'Shielded equipment that uses a steady supply of electricity to make small batches of radioactive isotopes for medicine and industry. It draws from this floor\'s storage.',
     short: 'Spends electricity on isotopes to sell or keep.', size: 1, cost: 25000, height: 98,
     tech: 'isotopes', limit: 2
+  },
+  /* Isotope storage (2.4). Every facility on every floor adds to one store
+     for the whole plant, shared by all four isotopes. `store` is the units
+     one facility holds at each stage. Prices set against the stock: the
+     MK-I holds about ϟ3,000 of Carbon-14 and ϟ30,000 of Cobalt-60. */
+  isostore: {
+    name: 'Isotope storage facility', tag: 'Isotope Store', category: 'Materials facility', color: '#7f948a',
+    description: 'Shielded compartments that keep finished isotopes until they are sold. Every facility adds to one store shared by the whole plant.',
+    short: 'Holds the plant\'s isotopes.', size: 1, cost: 15000, height: 70, store: 100, baseStage: 'MK-I',
+    tech: 'isotopes', limit: 2, upgrades: [
+      {name: 'Fit MK-II compartments', cost: 45000, store: 300, stage: 'MK-II'},
+      {name: 'Fit MK-III compartments', cost: 140000, store: 750, stage: 'MK-III'},
+      {name: 'Fit MK-IV compartments', cost: 450000, store: 2000, stage: 'MK-IV'}
+    ]
   }
 };
 const ECONOMY = {
@@ -852,7 +940,7 @@ const TECH = {
   atomic: {branch: 0, col: 0, name: 'Improved atomic experimentation', flux: 320, time: 75, pre: [], boost: {manual: 1.20}, effect: '+20% electricity from timed experiments.'},
   fieldTuning: {branch: 0, col: 1, name: 'Field tuning', flux: 1820, time: 210, pre: ['atomic'], boost: {manual: 1.14}, effect: '+14% manual output. Unlocks the tuned chamber for the manual splitter.'},
   precisionTiming: {branch: 0, col: 2, name: 'Precision timing', flux: 7600, time: 390, pre: ['fieldTuning', 'loadBalancing'], boost: {target: 1.20}, effect: 'Widens the manual timing targets by 20%.'},
-  isotopes: {branch: 0, col: 4, name: 'Applied isotope production', flux: 25000, time: 600, pre: ['commercial'], effect: 'Unlocks the isotope laboratory, which spends electricity on isotopes to sell or keep.'},
+  isotopes: {branch: 0, col: 4, name: 'Applied isotope production', flux: 25000, time: 600, pre: ['commercial'], effect: 'Unlocks the isotope laboratory, which spends electricity on isotopes to sell or keep, and the isotope storage facility.'},
   optimization: {branch: 0, col: 3, name: 'Energy optimisation', flux: 310000, time: 2700, pre: ['reactor2', 'computation', 'gridSync'], boost: {output: 1.10}, effect: '+10% electricity from all generators and timed experiments.'},
 
   physics: {branch: 1, col: 0, name: 'Nuclear physics', flux: 1000, time: 180, pre: ['efficiency', 'coolant'], effect: 'Unlocks the four-tile experimental reactor.'},
@@ -863,9 +951,9 @@ const TECH = {
 
   switchgear: {branch: 2, col: 0, name: 'Electrical switchgear', flux: 380, time: 70, pre: [], boost: {auto: 1.10}, effect: '+10% automatic splitter output. Opens the coolant controls branch.'},
   loadBalancing: {branch: 2, col: 1, name: 'Load balancing', flux: 2900, time: 330, pre: ['switchgear', 'efficiency'], boost: {auto: 1.08}, effect: '+8% automatic splitter output.'},
-  gridSync: {branch: 2, col: 2, name: 'Grid synchronisation', flux: 145000, time: 1950, pre: ['loadBalancing', 'commercial'], exportRate: 260, effect: 'Raises automatic exports to 260 E/s. Required for large reactor design and Energy optimisation.'},
+  gridSync: {branch: 2, col: 2, name: 'Grid synchronisation', flux: 145000, time: 1950, pre: ['loadBalancing', 'commercial'], exportRate: 260, effect: 'Raises automatic exports to 936 MW. Required for large reactor design and Energy optimisation.'},
   substations: {branch: 2, col: 3, name: 'Regional substations', flux: 210000, time: 2450, pre: ['gridSync', 'metallurgy'], boost: {reactor: 1.08}, effect: '+8% reactor output and a second small commercial reactor slot.'},
-  interconnect: {branch: 2, col: 4, name: 'High-capacity interconnect', flux: 1120000, time: 2100, pre: ['bulkContracts', 'thermalRecirc'], exportRate: 1200, effect: 'Raises automatic exports to 1,200 E/s. Required for the advanced nuclear reactor.'},
+  interconnect: {branch: 2, col: 4, name: 'High-capacity interconnect', flux: 1120000, time: 2100, pre: ['bulkContracts', 'thermalRecirc'], exportRate: 1200, effect: 'Raises automatic exports to 4.32 GW. Required for the advanced nuclear reactor.'},
 
   batteries: {branch: 3, col: 0, name: 'Improved batteries', flux: 420, time: 100, pre: [], boost: {storage: 1.25}, effect: '+25% storage capacity. Unlocks balanced cells.'},
   cellBalancing: {branch: 3, col: 1, name: 'Cell balancing', flux: 2600, time: 320, pre: ['batteries'], boost: {storage: 1.22}, effect: '+22% storage capacity across all banks.'},
@@ -883,20 +971,20 @@ const TECH = {
   computation: {branch: 5, col: 3, name: 'Advanced computation', flux: 124000, time: 1900, pre: ['labEfficiency', 'advancedStorage'], boost: {research: 1.25}, effect: '+25% research speed, two extra lab slots, and a computing rack upgrade.'},
 
   analysis: {branch: 6, col: 0, name: 'Market analysis', flux: 520, time: 90, pre: [], boost: {sales: 1.08}, effect: '+8% sale value. Unlocks trading terminals.'},
-  distribution: {branch: 6, col: 1, name: 'Advanced distribution', flux: 9200, time: 610, pre: ['selling'], boost: {sales: 1.08}, exportRate: 160, effect: '+8% sale value and automatic exports up to 160 E/s. Unlocks bulk terminals.'},
+  distribution: {branch: 6, col: 1, name: 'Advanced distribution', flux: 9200, time: 610, pre: ['selling'], boost: {sales: 1.08}, exportRate: 160, effect: '+8% sale value and automatic exports up to 576 MW. Unlocks bulk terminals.'},
   economics: {branch: 6, col: 2, name: 'Industrial economics', flux: 64000, time: 1080, pre: ['distribution', 'commercial'], boost: {sales: 1.08}, effect: '+8% sale value from manual and automatic orders.'},
-  bulkContracts: {branch: 6, col: 3, name: 'Bulk power contracts', flux: 240000, time: 2050, pre: ['economics', 'gridSync'], exportRate: 850, effect: 'Raises the automatic export limit to 850 E/s.'},
+  bulkContracts: {branch: 6, col: 3, name: 'Bulk power contracts', flux: 240000, time: 2050, pre: ['economics', 'gridSync'], exportRate: 850, effect: 'Raises the automatic export limit to 3.06 GW.'},
 
-  selling: {branch: 7, col: 0, name: 'Automated selling', flux: 880, time: 105, pre: ['analysis'], exportRate: 30, effect: 'Upgrades standing orders to full market price and exports up to 30 E/s.'},
+  selling: {branch: 7, col: 0, name: 'Automated selling', flux: 880, time: 105, pre: ['analysis'], exportRate: 30, effect: 'Upgrades standing orders to full market price and exports up to 108 MW.'},
   efficiency: {branch: 7, col: 1, name: 'Automated efficiency', flux: 500, time: 110, pre: ['atomic'], boost: {auto: 1.10}, effect: '+10% automatic splitter output. Unlocks the advanced splitter upgrade.'},
-  dispatchControl: {branch: 7, col: 2, name: 'Dispatch control', flux: 4650, time: 350, pre: ['selling', 'loadBalancing'], exportRate: 75, effect: 'Raises the automatic export limit to 75 E/s before commercial distribution.'},
+  dispatchControl: {branch: 7, col: 2, name: 'Dispatch control', flux: 4650, time: 350, pre: ['selling', 'loadBalancing'], exportRate: 75, effect: 'Raises the automatic export limit to 270 MW before commercial distribution.'},
   plantTelemetry: {branch: 7, col: 3, name: 'Plant telemetry', flux: 310000, time: 2700, pre: ['dispatchControl', 'metallurgy', 'computation'], boost: {auto: 1.10}, effect: '+10% automatic splitter output and two additional splitter slots. Required for the advanced reactor.'},
 
   marine: {branch: 8, col: 0, name: 'Offshore engineering', flux: 60000, time: 1100, pre: ['commercial'], effect: 'Opens Seren Atoll, a second plant floor with its own machines. Unlocks the tidal turbine and the seawater cooling loop there.'},
   tidalArrays: {branch: 8, col: 1, name: 'Tidal arrays', flux: 190000, time: 1600, pre: ['marine', 'gridSync'], boost: {renewable: 1.15}, effect: '+15% output from tidal, wind and solar machines. Two more tidal turbine slots and variable-pitch blades.'},
   floatingPlants: {branch: 8, col: 2, name: 'Floating plants', flux: 520000, time: 2600, pre: ['tidalArrays', 'largeReactors'], effect: 'Unlocks the floating reactor on Seren Atoll.'},
-  highland: {branch: 8, col: 3, name: 'High-altitude engineering', flux: 1500000, time: 3600, pre: ['floatingPlants', 'thermalRecirc'], exportRate: 2600, effect: 'Opens Corran Plateau, a third plant floor, with the wind turbine, the solar field and the observatory. Raises automatic exports to 2,600 E/s.'},
-  gasCooling: {branch: 8, col: 4, name: 'High-temperature gas cooling', flux: 6000000, time: 7200, pre: ['highland', 'advancedReactors'], exportRate: 6000, effect: 'Unlocks the gas-cooled reactor on Corran Plateau. Raises automatic exports to 6,000 E/s.'}
+  highland: {branch: 8, col: 3, name: 'High-altitude engineering', flux: 1500000, time: 3600, pre: ['floatingPlants', 'thermalRecirc'], exportRate: 2600, effect: 'Opens Corran Plateau, a third plant floor, with the wind turbine, the solar field and the observatory. Raises automatic exports to 9.36 GW.'},
+  gasCooling: {branch: 8, col: 4, name: 'High-temperature gas cooling', flux: 6000000, time: 7200, pre: ['highland', 'advancedReactors'], exportRate: 6000, effect: 'Unlocks the gas-cooled reactor on Corran Plateau. Raises automatic exports to 21.6 GW.'}
 };
 
 /* Plant floors. Flux and research are shared between them; storage, machines
@@ -965,16 +1053,27 @@ const WORLDS = {
    Production is a fictional abstraction: electricity powers the equipment;
    it is not turned into matter. See docs/CHANGELOG.md, 2.0. */
 const ISOTOPES = {
-  c14: {name: 'Carbon-14', symbol: '¹⁴C', rate: 4, time: 30, units: 5, price: 32, period: 410,
+  c14: {name: 'Carbon-14', symbol: '¹⁴C', rate: 4, time: 30, units: 5, price: 32,
     text: 'A slowly decaying form of carbon, with a half-life of about 5,700 years. Living things take it in and stop when they die, which is how radiocarbon dating works, and it is used to trace carbon through chemistry and biology.'},
-  co60: {name: 'Cobalt-60', symbol: '⁶⁰Co', rate: 12, time: 150, units: 6, price: 300, period: 530,
+  co60: {name: 'Cobalt-60', symbol: '⁶⁰Co', rate: 12, time: 150, units: 6, price: 300,
     text: 'Gives off strong gamma rays and has a half-life of about 5.3 years. Used to sterilise medical equipment and food, in radiotherapy, and to inspect welds and castings.'},
-  i131: {name: 'Iodine-131', symbol: '¹³¹I', rate: 6, time: 180, units: 4, price: 380, period: 470, needsReactor: true,
+  i131: {name: 'Iodine-131', symbol: '¹³¹I', rate: 6, time: 180, units: 4, price: 380, needsReactor: true,
     text: 'Has a half-life of about 8 days. The thyroid gathers iodine from the blood, so small amounts are used to diagnose and treat thyroid conditions.'},
-  mo99: {name: 'Molybdenum-99', symbol: '⁹⁹Mo', rate: 50, time: 240, units: 10, price: 900, period: 610,
+  mo99: {name: 'Molybdenum-99', symbol: '⁹⁹Mo', rate: 50, time: 240, units: 10, price: 900,
     text: 'Has a half-life of about 66 hours and decays into technetium-99m, the most widely used isotope in medical imaging. Hospitals receive it in generators and draw off the technetium as needed.'}
 };
-const ISOTOPE_MARKET = {swing: .05, step: 60};
+/* The isotope market (2.4). Each price is the list price times 1 + d, where
+   d wanders: every minute it keeps `memory` of itself and takes a random
+   shock, so it is always drawn back towards list. A soft limit keeps it
+   inside `limit` either way; most of the time it is within about 20%. */
+const ISOTOPE_MARKET = {step: 60, memory: .92, shock: .042, limit: .25, terms: 64, history: 60};
+/* Automatic isotope sell orders (2.4). They are checked every `interval`
+   seconds of plant time. The minimum price moves in steps of `priceStep` of
+   the base price, between `lowest` and `highest` of it; the reserve in steps
+   of `reserveStep` units. A new order asks for the base price. */
+const ISOTOPE_ORDERS = {interval: 10, priceStep: .05, lowest: .75, highest: 1.25, reserveStep: 5, reserveMost: 2000};
+/* Units the laboratories' own racks hold before any storage facility. */
+const ISOTOPE_SHELF = 50;
 const RARITIES = {
   common: {name: 'Common', colour: '#7f8781', weight: 55},
   uncommon: {name: 'Uncommon', colour: '#5b9446', weight: 28},
@@ -1104,7 +1203,7 @@ const VENTURES = {
 const FIRST_STEPS = [
   {key: 'splits', kind: 'splits', target: 3, flux: 10, text: 'Complete 3 atom splits'},
   {key: 'perfect', kind: 'perfect', target: 3, flux: 25, text: 'Land 3 Perfect splits'},
-  {key: 'sell', kind: 'sold', target: 50, flux: 25, text: 'Sell 50 E at the exchange'},
+  {key: 'sell', kind: 'sold', target: 50, flux: 25, text: 'Sell 50 kWh at the exchange'},
   {key: 'upgrade', kind: 'upgrades', target: 1, flux: 30, text: 'Buy an upgrade'},
   {key: 'auto', kind: 'own', type: 'auto', target: 1, flux: 60, text: 'Build an automatic atom splitter'},
   {key: 'auto2', kind: 'own', type: 'auto', target: 2, flux: 75, text: 'Own two automatic atom splitters'},
@@ -1114,25 +1213,25 @@ const PROGRAMME = [
   {key: 'foundations', title: 'Atomic foundations',
     objectives: [
       {kind: 'splits', target: 10, scope: 'run', text: 'Complete 10 manual atom splits'},
-      {kind: 'produced', target: 100, scope: 'run', text: 'Generate 100 E'},
+      {kind: 'produced', target: 100, scope: 'run', text: 'Generate 100 kWh'},
       {kind: 'earned', target: 100, scope: 'run', text: 'Earn ϟ100 from electricity sales'}],
     reward: {flux: 100, text: 'ϟ100 development grant'}},
   {key: 'automation', title: 'Industrial automation',
     objectives: [
       {kind: 'own', type: 'auto', target: 1, scope: 'now', text: 'Own an automatic atom splitter'},
-      {kind: 'rate', target: 10, scope: 'peak', text: 'Reach 10 E/s of production'},
+      {kind: 'rate', target: 10, scope: 'peak', text: 'Reach 36 MW of production'},
       {kind: 'techs', target: 2, scope: 'run', text: 'Complete any two technologies'}],
     reward: {stat: 'output', factor: 1.05, text: '+5% electricity production'}},
   {key: 'fission', title: 'Experimental fission',
     objectives: [
       {kind: 'own', type: 'reactor', target: 1, scope: 'now', text: 'Own an experimental nuclear reactor'},
-      {kind: 'stageProduced', target: 5000, scope: 'stage', text: 'Generate 5,000 E during this stage'},
+      {kind: 'stageProduced', target: 5000, scope: 'stage', text: 'Generate 5 MWh during this stage'},
       {kind: 'sustain', target: 60, scope: 'run', text: 'Run a reactor at 125% power or more for 60 s without a shutdown'}],
     reward: {stat: 'reactor', factor: 1.10, text: '+10% reactor electricity'}},
   {key: 'commercial', title: 'Commercial nuclear power',
     objectives: [
       {kind: 'own', type: 'commercial', target: 1, scope: 'now', text: 'Own a commercial nuclear reactor'},
-      {kind: 'rate', target: 100, scope: 'peak', text: 'Reach 100 E/s of production'},
+      {kind: 'rate', target: 100, scope: 'peak', text: 'Reach 360 MW of production'},
       {kind: 'tower', target: 1, scope: 'now', text: 'Run a cooling tower with a reactor in range'}],
     reward: {stat: 'research', factor: 1.10, text: '+10% research speed'}},
   {key: 'expansion', title: 'Industrial expansion',
@@ -1171,7 +1270,7 @@ function freshGame() {
   return linkGame({
     current: 'mainland', worlds: {mainland: freshState()}, bank: {flux: 0, earned: 0}, done: [],
     legacy: freshLegacy(), library: {}, settings: {volume: .30, mute: false}, discoveries: {}, ventures: freshVentures(),
-    programme: freshProgramme(), projects: [], materials: freshMaterials(), firstSteps: []
+    programme: freshProgramme(), projects: [], materials: freshMaterials(), firstSteps: [], market: freshMarket(), isotopeOrders: freshIsotopeOrders()
   });
 }
 function worldOpen(game, id) { return !WORLDS[id].tech || game.done.includes(WORLDS[id].tech); }
@@ -1616,10 +1715,26 @@ function advanceIdle(state, seconds, shares = {}) {
 function offlineProgress(game, seconds, shares = {}) {
   const projects = game.projects.map(project => ({key: project.key, before: 1 - project.remaining / TECH[project.key].time}));
   const summary = {away: Math.max(0, seconds), counted: 0, produced: 0, drawn: 0, sold: 0, flux: 0, research: projects, isotopes: {}, isotopeEnergy: 0,
-    efficiency: shares.production ?? ECONOMY.offlineProduction, researchEfficiency: shares.research ?? ECONOMY.offlineResearch};
-  for (const floor of Object.values(game.worlds)) {
-    const ledger = advanceIdle(floor, seconds, shares);
-    summary.counted = Math.max(summary.counted, ledger.seconds);
+    orders: {}, efficiency: shares.production ?? ECONOMY.offlineProduction, researchEfficiency: shares.research ?? ECONOMY.offlineResearch};
+  // Every floor steps through the same slice of time before the next slice,
+  // and the isotope orders run between slices, so isotopes made on any floor,
+  // the shared storage and the orders' sales all happen in the order they
+  // would have with the game open.
+  const floors = Object.values(game.worlds);
+  let remaining = clamp(seconds, 0, ECONOMY.idleLimitHours * 3600);
+  summary.counted = remaining;
+  const runs = floors.map(floor => {
+    const ledger = {seconds: remaining, produced: 0, drawn: 0, sold: 0, flux: 0};
+    return {floor, ledger, callbacks: {ledger, productionShare: shares.production ?? ECONOMY.offlineProduction,
+      researchShare: shares.research ?? ECONOMY.offlineResearch}};
+  });
+  while (remaining > 0) {
+    const step = Math.min(remaining, ECONOMY.autoSaleInterval);
+    for (const run of runs) advanceState(run.floor, step, run.callbacks);
+    runIsotopeOrders(game, summary);
+    remaining -= step;
+  }
+  for (const {ledger} of runs) {
     for (const key of ['produced', 'drawn', 'sold', 'flux']) summary[key] += ledger[key];
     summary.isotopeEnergy += ledger.isotopeEnergy || 0;
     for (const [key, n] of Object.entries(ledger.isotopes || {})) summary.isotopes[key] = (summary.isotopes[key] || 0) + n;
@@ -1823,22 +1938,71 @@ function freshMaterials() {
 }
 const isotopeBatchEnergy = key => ISOTOPES[key].rate * ISOTOPES[key].time;
 function newIsotopeFields(building) {
-  if (building.type === 'isotope') Object.assign(building, {recipe: ISOTOPE_KEYS[0], status: 'idle', progress: 0, repeat: true});
+  // repeat: Continuous (true) or Single batch (false). next: the recipe to
+  // change to once the batch in hand is done (2.4), or null.
+  if (building.type === 'isotope') Object.assign(building, {recipe: ISOTOPE_KEYS[0], status: 'idle', progress: 0, repeat: true, next: null});
   return building;
 }
+/* Isotope storage (2.4). One store for the whole plant: the laboratories'
+   own racks plus every storage facility on every floor. */
+function storeCapacity(building) {
+  const spec = MACHINES[building.type];
+  return machineUpgrades(spec)[building.level - 1]?.store ?? spec.store ?? 0;
+}
+function isotopeCapacity(state) {
+  let capacity = ISOTOPE_SHELF;
+  for (const b of state.buildings) if (b.type === 'isostore') capacity += storeCapacity(b);
+  for (const floor of state.peers) for (const b of floor.buildings) if (b.type === 'isostore') capacity += storeCapacity(b);
+  return capacity;
+}
+function isotopeStock(materials) {
+  let units = 0;
+  for (const key of ISOTOPE_KEYS) units += materials[key];
+  return units;
+}
+/* Room is promised to a batch from its first kilowatt-hour: units of every
+   batch under way (running or paused) on every floor, except `except`'s. */
+function floorReserved(buildings, except) {
+  let units = 0;
+  for (const b of buildings) {
+    if (b.type === 'isotope' && b !== except && b.status !== 'idle' && b.progress > 0) units += ISOTOPES[b.recipe].units;
+  }
+  return units;
+}
+function isotopeReserved(state, except) {
+  let units = floorReserved(state.buildings, except);
+  for (const floor of state.peers) units += floorReserved(floor.buildings, except);
+  return units;
+}
+/* A batch may begin only if, once every batch already under way is stored,
+   its units still fit. So laboratories finishing together never overfill
+   the store, and none draws electricity it could not store the result of.
+   A save holding more than fits keeps it all; nothing new begins. */
+const isotopeRoom = (state, building) => building.progress > 0 ||
+  isotopeStock(state.materials) + isotopeReserved(state, building) + ISOTOPES[building.recipe].units <= isotopeCapacity(state);
 /* Why a running laboratory is not making anything right now, or ''. */
 function isotopeHold(state, building) {
   if (building.status !== 'running') return '';
   if (ISOTOPES[building.recipe].needsReactor && !state.buildings.some(b => isReactor(b.type) && !b.shutdown)) return 'reactor';
+  if (!isotopeRoom(state, building)) return 'storage';
   return '';
 }
+/* Choosing a recipe. Idle, it is the recipe at once. Running or paused, the
+   batch in hand is finished and stored first and the new recipe comes next;
+   choosing the current one again cancels the change. */
 function selectIsotope(building, key) {
-  if (building.type !== 'isotope' || !Object.hasOwn(ISOTOPES, key) || building.status !== 'idle') return false;
-  building.recipe = key;
+  if (building.type !== 'isotope' || !Object.hasOwn(ISOTOPES, key)) return false;
+  if (building.status === 'idle') { building.recipe = key; building.next = null; return true; }
+  const next = key === building.recipe ? null : key;
+  if (next === building.next) return false;
+  building.next = next;
   return true;
 }
+/* The recipe the laboratory will make once its current batch is done. */
+const isotopeNext = building => building.next || building.recipe;
 function startIsotope(building, key = building.recipe) {
-  if (building.type !== 'isotope' || building.status !== 'idle' || !selectIsotope(building, key)) return false;
+  if (building.type !== 'isotope' || building.status !== 'idle' || !Object.hasOwn(ISOTOPES, key)) return false;
+  building.recipe = key; building.next = null;
   building.status = 'running'; building.progress = 0;
   return true;
 }
@@ -1852,10 +2016,12 @@ function resumeIsotope(building) {
   building.status = 'running';
   return true;
 }
-/* Stopping throws the batch away: the electricity it used is not refunded. */
+/* Stopping throws the batch away: the electricity it used is not refunded.
+   A recipe chosen for next becomes the one selected. */
 function stopIsotope(building) {
   if (building.type !== 'isotope' || building.status === 'idle') return false;
   building.status = 'idle'; building.progress = 0; building.supply = 1;
+  if (building.next) { building.recipe = building.next; building.next = null; }
   return true;
 }
 function setIsotopeRepeat(building, on) {
@@ -1873,37 +2039,81 @@ function isotopeStep(state, dt, share = 1, ledger) {
     if (b.type !== 'isotope') continue;
     b.hold = isotopeHold(state, b);
     if (b.status !== 'running' || b.hold) { b.supply = b.status === 'running' ? 0 : 1; continue; }
-    const recipe = ISOTOPES[b.recipe], batch = isotopeBatchEnergy(b.recipe);
+    const key = b.recipe, recipe = ISOTOPES[key], batch = isotopeBatchEnergy(key);
     let budget = recipe.rate * dt * share;
     const wanted = budget;
     let got = 0;
     while (budget > 1e-12) {
+      // A new batch in the same step waits for room like any other.
+      if (!isotopeRoom(state, b)) { b.hold = 'storage'; break; }
       const take = Math.min(budget, batch - b.progress, Math.max(0, state.energy));
       state.energy -= take; b.progress += take; budget -= take; got += take;
       if (ledger) ledger.isotopeEnergy = (ledger.isotopeEnergy || 0) + take;
       if (b.progress < batch - 1e-7) break;
-      // A batch is done: into the stock, then again or stop.
+      // A batch is done: into the stock, then the recipe chosen for next,
+      // then again (Continuous) or stop (Single batch).
       b.progress = 0;
       state.materials[b.recipe] += recipe.units;
       if (ledger) { ledger.isotopes = ledger.isotopes || {}; ledger.isotopes[b.recipe] = (ledger.isotopes[b.recipe] || 0) + recipe.units; }
+      if (b.next) { b.recipe = b.next; b.next = null; }
       if (!b.repeat) { b.status = 'idle'; break; }
+      // The next batch may be a different recipe, with its own rate and size.
+      if (b.recipe !== key) break;
     }
     b.supply = b.status !== 'running' || wanted <= 0 ? 1 : Math.min(1, got / wanted);
   }
 }
-/* What one unit sells for now: the list price, drifting slowly by at most
-   ISOTOPE_MARKET.swing either way, the same on every floor. It moves once a
-   minute, so the Flux a sale button shows is the Flux the sale pays. */
-function isotopePrice(key, time) {
-  const item = ISOTOPES[key], minute = Math.floor(time / ISOTOPE_MARKET.step) * ISOTOPE_MARKET.step;
-  return Math.round(item.price * (1 + ISOTOPE_MARKET.swing * Math.sin(minute / item.period)) * 100) / 100;
+/* The isotope market (2.4). Prices are a pure function of the save's market
+   seed, the isotope and the minute of plant time, so they are the same after
+   saving and loading, carry on while the game is closed (plant time runs on
+   for up to 8 hours), and history is the same function at earlier minutes.
+   d(m) = memory * d(m - 1) + shock(m), summed over the last `terms` minutes,
+   which is the same walk to within a part in a thousand. */
+function freshMarket(random = Math.random) { return {seed: Math.floor(random() * 4294967296) >>> 0}; }
+function marketNoise(seed, index, draw) {
+  let x = (seed + Math.imul(index + 1, 0x9e3779b1) + Math.imul(draw, 0x85ebca6b)) >>> 0;
+  x ^= x >>> 16; x = Math.imul(x, 0x7feb352d); x ^= x >>> 15; x = Math.imul(x, 0x846ca68b); x ^= x >>> 16;
+  return (x >>> 0) / 4294967296;
+}
+/* The drift from list price in minute `minute`, before rounding. */
+function marketDrift(seed, index, minute) {
+  const {memory, shock, limit, terms} = ISOTOPE_MARKET;
+  let drift = 0, weight = 1;
+  for (let k = 0; k < terms; k++) {
+    // Two uniform draws make a triangular shock with mean 0 and spread 1.
+    const m = minute - k, step = (marketNoise(seed, index, 2 * m) + marketNoise(seed, index, 2 * m + 1) - 1) / .4082;
+    drift += weight * shock * step; weight *= memory;
+  }
+  return limit * Math.tanh(drift / limit);
+}
+const priceMemo = {seed: new Float64Array(8).fill(-1), minute: new Float64Array(8), price: new Float64Array(8)};
+/* What one unit sells for in minute `minute` of plant time, the same on every
+   floor and fixed for the whole minute, so the price a button shows is the
+   price the sale pays. */
+function minutePrice(game, key, minute) {
+  const index = ISOTOPE_KEYS.indexOf(key), seed = game.market.seed;
+  if (priceMemo.seed[index] === seed && priceMemo.minute[index] === minute) return priceMemo.price[index];
+  const price = Math.round(ISOTOPES[key].price * (1 + marketDrift(seed, index, minute)) * 100) / 100;
+  priceMemo.seed[index] = seed; priceMemo.minute[index] = minute; priceMemo.price[index] = price;
+  return price;
+}
+const marketMinute = time => Math.floor(time / ISOTOPE_MARKET.step);
+const isotopePrice = (game, key, time = plantTime(game)) => minutePrice(game, key, marketMinute(time));
+/* The last `out.length` minutes of prices, oldest first, into `out`. */
+function isotopeHistory(game, key, out, time = plantTime(game)) {
+  const now = marketMinute(time), index = ISOTOPE_KEYS.indexOf(key);
+  for (let i = 0; i < out.length; i++) {
+    const minute = now - out.length + 1 + i;
+    out[i] = minute === now ? minutePrice(game, key, minute) : Math.round(ISOTOPES[key].price * (1 + marketDrift(game.market.seed, index, minute)) * 100) / 100;
+  }
+  return out;
 }
 const plantTime = game => game.worlds.mainland.time;
 /* What selling `count` (or all, for Infinity) would pay now, and how many. */
 function isotopeQuote(game, key, count) {
   if (!Object.hasOwn(ISOTOPES, key)) return {count: 0, proceeds: 0};
   const n = Math.max(0, Math.min(Math.floor(count), game.materials[key]));
-  return {count: n, proceeds: n * isotopePrice(key, plantTime(game))};
+  return {count: n, proceeds: n * isotopePrice(game, key)};
 }
 /* Sells from the shared stock. The Flux goes in the bank, once. It is not
    counted as an electricity sale: not in bank.earned, so not towards
@@ -1915,8 +2125,75 @@ function sellIsotopes(game, key, count) {
   game.bank.flux += quote.proceeds;
   return quote;
 }
+/* Automatic sell orders, one per isotope, for the whole plant. Each sells
+   everything above its reserve whenever the price is at or above its
+   minimum. They are not electricity standing orders and do not touch them. */
+function freshOrder(key) { return {on: false, min: ISOTOPES[key].price, reserve: 0, sold: 0, earned: 0}; }
+function freshIsotopeOrders() {
+  const orders = {clock: 0, items: {}};
+  for (const key of ISOTOPE_KEYS) orders.items[key] = freshOrder(key);
+  return orders;
+}
+const orderEligible = (game, key) => Math.max(0, game.materials[key] - game.isotopeOrders.items[key].reserve);
+/* 'disabled', 'price' (waiting for price), 'stock' (waiting for stock) or 'selling'. */
+function orderStatus(game, key) {
+  const order = game.isotopeOrders.items[key];
+  if (!order.on) return 'disabled';
+  if (isotopePrice(game, key) < order.min) return 'price';
+  return orderEligible(game, key) > 0 ? 'selling' : 'stock';
+}
+/* Runs the orders when their interval is up, at the price of that minute of
+   plant time. Each unit is taken from stock as it is paid for, so nothing is
+   paid twice. Tallies go in `ledger` when given. Returns the Flux. */
+function runIsotopeOrders(game, ledger) {
+  const orders = game.isotopeOrders, now = plantTime(game);
+  // Plant time starts again at nought after Scientific Legacy.
+  if (now < orders.clock) orders.clock = now;
+  if (now - orders.clock < ISOTOPE_ORDERS.interval) return 0;
+  orders.clock = now;
+  let flux = 0;
+  for (const key of ISOTOPE_KEYS) {
+    if (orderStatus(game, key) !== 'selling') continue;
+    const sale = sellIsotopes(game, key, orderEligible(game, key)), order = orders.items[key];
+    order.sold += sale.count; order.earned += sale.proceeds; flux += sale.proceeds;
+    if (ledger) {
+      const tally = ledger.orders || (ledger.orders = {});
+      const line = tally[key] || (tally[key] = {count: 0, flux: 0});
+      line.count += sale.count; line.flux += sale.proceeds;
+    }
+  }
+  return flux;
+}
+/* Changes one order's setting from the panel. Returns false for nonsense. */
+function setIsotopeOrder(game, key, change) {
+  if (!Object.hasOwn(ISOTOPES, key)) return false;
+  const order = game.isotopeOrders.items[key], base = ISOTOPES[key].price, rules = ISOTOPE_ORDERS;
+  if (change === 'toggle') order.on = !order.on;
+  else if (change === 'price-up' || change === 'price-down') {
+    const steps = Math.round((order.min / base - 1) / rules.priceStep) + (change === 'price-up' ? 1 : -1);
+    const fraction = clamp(1 + steps * rules.priceStep, rules.lowest, rules.highest);
+    order.min = Math.round(base * fraction * 100) / 100;
+  } else if (change === 'reserve-up' || change === 'reserve-down') {
+    const next = order.reserve + (change === 'reserve-up' ? rules.reserveStep : -rules.reserveStep);
+    order.reserve = clamp(Math.round(next / rules.reserveStep) * rules.reserveStep, 0, rules.reserveMost);
+  } else return false;
+  return true;
+}
+function parseIsotopeOrders(into, saved) {
+  if (!saved || typeof saved !== 'object') return;
+  if (validQuantity(saved.clock)) into.clock = saved.clock;
+  for (const key of ISOTOPE_KEYS) {
+    const order = saved.items?.[key], target = into.items[key], base = ISOTOPES[key].price;
+    if (!order || typeof order !== 'object') continue;
+    target.on = order.on === true;
+    if (Number.isFinite(order.min) && order.min >= base * ISOTOPE_ORDERS.lowest - .01 && order.min <= base * ISOTOPE_ORDERS.highest + .01) target.min = order.min;
+    if (Number.isSafeInteger(order.reserve) && order.reserve >= 0 && order.reserve <= ISOTOPE_ORDERS.reserveMost) target.reserve = order.reserve;
+    if (Number.isSafeInteger(order.sold) && order.sold >= 0) target.sold = order.sold;
+    if (validQuantity(order.earned)) target.earned = order.earned;
+  }
+}
 function materialsValue(game) {
-  return ISOTOPE_KEYS.reduce((sum, key) => sum + game.materials[key] * isotopePrice(key, plantTime(game)), 0);
+  return ISOTOPE_KEYS.reduce((sum, key) => sum + game.materials[key] * isotopePrice(game, key), 0);
 }
 /* What the same electricity would fetch sold on this floor now, per E. */
 const electricityValue = state => marketPrice(state.time) * saleMultiplier(state);
@@ -2175,6 +2452,8 @@ function beginAgain(game) {
   game.projects = [];
   // Isotopes in stock are lost with the plant.
   game.materials = freshMaterials();
+  // So are the automatic isotope sell orders. Electricity standing orders are untouched.
+  game.isotopeOrders = freshIsotopeOrders();
   linkGame(game);
   return gained;
 }
@@ -2189,7 +2468,7 @@ function serializeGame(game, indent) {
   return JSON.stringify({
     version: 3, balance: SAVE_BALANCE, current: game.current, flux: game.bank.flux, earned: game.bank.earned, done: game.done,
     legacy: game.legacy, library: game.library, settings: game.settings, discoveries: game.discoveries, ventures: game.ventures,
-    programme: game.programme, research: game.projects, materials: game.materials, firstSteps: game.firstSteps, worlds, savedAt: Date.now()
+    programme: game.programme, research: game.projects, materials: game.materials, market: game.market, isotopeOrders: game.isotopeOrders, firstSteps: game.firstSteps, worlds, savedAt: Date.now()
   }, null, indent);
 }
 const LEGACY_RESEARCH_TIME = {
@@ -2280,6 +2559,11 @@ function parseGame(raw) {
       }
     }
     parseVentures(game.ventures, saved.ventures);
+    // The isotope market's seed (2.4). Older saves get a new one, kept from then on.
+    const seed = saved.market?.seed;
+    if (Number.isInteger(seed) && seed >= 0 && seed < 4294967296) game.market.seed = seed;
+    // Automatic isotope sell orders (2.4). Older saves have none: all off.
+    parseIsotopeOrders(game.isotopeOrders, saved.isotopeOrders);
     // Isotopes in stock (2.0). Older saves have none.
     if (saved.materials !== undefined) {
       if (!saved.materials || typeof saved.materials !== 'object') badSave();
@@ -2437,6 +2721,11 @@ function parseWorld(saved, id, doneList, version) {
         building.progress = building.status === 'idle' ? 0 : b.progress;
       }
       if (b.repeat !== undefined) building.repeat = b.repeat === true;
+      // The recipe chosen for after this batch (2.4). Older saves have none.
+      if (b.next != null) {
+        if (!Object.hasOwn(ISOTOPES, b.next)) bad();
+        if (building.status !== 'idle' && b.next !== building.recipe) building.next = b.next;
+      }
     }
     return building;
   });
@@ -2482,7 +2771,7 @@ const LIBRARY = {
     deep: "There are three depths, and you choose how far to go. The line you see when you point at something is the short version. 'How it works' is a paragraph. 'The full detail' is the version with numbers, written to be correct rather than quick. Where a figure is given it is the commonly quoted textbook value, rounded. Real engineering has more caveats than fit here: a figure such as 200 MeV per fission is an average over many possible ways a nucleus can split, and a reactor's efficiency depends on its design. If something here matters to you, treat it as a starting point and check it against a physics textbook or the published material from bodies such as the IAEA or the World Nuclear Association. Nothing in the Library is needed to play. It is here because the real thing is more interesting than the game version of it."},
   power: {group: "The basics", title: "Energy and power",
     short: "Output is how fast. Electricity in storage is how much.",
-    how: "The top bar keeps two numbers apart on purpose. Output, in E a second, is power: the rate the plant is producing at. Electricity, in E, is energy: the amount sitting in storage. The exchange pays for energy, so a big output with nowhere to put it earns nothing. Real grids keep the same distinction, with watts for power and joules or kilowatt hours for energy.",
+    how: "The top bar keeps two numbers apart on purpose. Output, in watts, is power: the rate the plant is producing at. Electricity, in watt-hours, is energy: the amount sitting in storage. The exchange pays per kilowatt-hour of energy, so a big output with nowhere to put it earns nothing. Real grids keep the same distinction. In the game one kilowatt-hour a second is 3.6 megawatts, because an hour has 3,600 seconds.",
     deep: "The joule is small. Lifting an apple one metre takes about one joule. A kettle is about 2,000 watts, so it uses 2,000 joules every second and around 360,000 joules to boil a litre of water in three minutes. Electricity bills use the kilowatt hour instead, which is the energy of one kilowatt running for one hour: 1,000 watts times 3,600 seconds, or 3.6 MJ. A large nuclear power station delivers about 1 gigawatt of electrical power, a thousand million watts, which is 3,600,000 MJ every hour. Mixing the two units up is the most common mistake in writing about energy: a battery described as '100 megawatts' has told you how fast it can discharge but not for how long. You need its megawatt hours for that. The prefixes go up in thousands: kilo, mega, giga, tera."},
   steam: {group: "The basics", title: "Turning heat into electricity",
     short: "A reactor makes heat. Steam and a turbine do the rest.",
@@ -2498,7 +2787,7 @@ const LIBRARY = {
     deep: "Alpha particles are helium nuclei: heavy, charged, and stopped by a sheet of paper or the outer layer of skin, though harmful if the source gets inside the body. Beta particles are fast electrons, stopped by a few millimetres of aluminium. Gamma rays are high energy light, and need centimetres of lead or a metre or more of concrete to reduce them substantially. Neutrons carry no charge and are best slowed and absorbed by materials rich in light atoms, such as water or concrete. Dose is measured in sieverts, which account for the damage done to living tissue. Everyone receives natural background radiation from rocks, radon gas, cosmic rays and their own food: typically 2 to 3 millisieverts a year, varying several fold with where you live. A chest X-ray is about 0.02 to 0.1 millisieverts. Each radioactive substance has a half life, the time for half of it to decay: seconds for some fission products, 30 years for caesium-137, 24,000 years for plutonium-239. Short half lives mean intense radiation that fades quickly. Long ones mean weak radiation that lasts."},
   manual: {group: "Machines", title: "Manual atom splitter",
     short: "Makes electricity when you fire it. Better timing, more electricity.",
-    how: "A marker sweeps the calibration bar and you fire as it crosses the centre: 1 E for a miss, 3 for a good split, 5 for a perfect one, before upgrades. The bar is invented so the first minutes are something to play. The idea behind it is fission: the nucleus of a heavy atom such as uranium-235 splits into two smaller ones and releases a great deal of energy for its size.",
+    how: "A marker sweeps the calibration bar and you fire as it crosses the centre: 1 kWh for a miss, 4 for a good split, 8 for a perfect one, before upgrades. The bar is invented so the first minutes are something to play. The idea behind it is fission: the nucleus of a heavy atom such as uranium-235 splits into two smaller ones and releases a great deal of energy for its size.",
     deep: "A uranium-235 nucleus has 92 protons and 143 neutrons. When it absorbs a slow neutron it becomes uranium-236 in an excited state, wobbles like a drop of liquid, and usually splits into two unequal fragments, for example barium and krypton, plus two or three free neutrons. About 200 million electron volts are released each time, most of it as the motion of the fragments, which stop within a fraction of a millimetre and turn that motion into heat. 200 MeV is only about 3.2 hundred-billionths of a joule (3.2e-11 J), so one fission is tiny. But a gram of uranium-235 contains about 2.6e21 atoms, and splitting all of them would release about 80,000 MJ, roughly the energy from burning three tonnes of coal. The energy comes from the mass difference through E = mc squared: the products are about 0.1 per cent lighter than what went in. Chemical reactions only rearrange electrons and release a few electron volts per atom, which is why nuclear fuel holds millions of times more energy per kilogram than anything you can burn."},
   battery: {group: "Machines", title: "Electricity storage",
     short: "Holds electricity until it is sold. When it is full, production stops.",
@@ -2510,19 +2799,23 @@ const LIBRARY = {
     deep: "In most real wholesale markets generators offer power for each half hour or hour of the following day, and the grid operator accepts the cheapest offers first until demand is met. This is called the merit order. The price everyone receives is set by the most expensive station that was needed, so when demand is low only cheap sources run and the price is low, and when demand peaks an expensive gas plant sets the price for all. Wind and solar have almost no running cost, so on a windy sunny day they can push prices close to zero or even below it, meaning generators pay to stay connected. Nuclear stations are expensive to build but cheap to run, and slow to turn up and down, so they tend to run flat out and take whatever the price is. The same mathematics is used for interest rates and for the speed of a particle being jostled in a fluid."},
   auto: {group: "Machines", title: "Automatic atom splitter",
     short: "Does what the manual splitter does, steadily, without you.",
-    how: "Each one makes 1.55 E a second before upgrades and technologies, and its two upgrades lift that without using another slot. Slots are the scarce thing: a floor starts with two and technologies add more. The machine itself is invented. Nothing real splits atoms one at a time on demand, and the full detail explains why not.",
+    how: "Each one makes about 5.6 MW before upgrades and technologies, and its two upgrades lift that without using another slot. Slots are the scarce thing: a floor starts with two and technologies add more. The machine itself is invented. Nothing real splits atoms one at a time on demand, and the full detail explains why not.",
     deep: "No real device splits individual atoms on demand to make useful power, and it is worth knowing why. To split a nucleus you must hit it with a neutron, and free neutrons are not available from a tap: outside a nucleus a neutron decays with a half life of about ten minutes. Particle accelerators can make them by smashing protons into heavy metal targets, a process called spallation, but an accelerator uses far more energy than the fissions it triggers release, unless those fissions go on to cause others. That is exactly what a chain reaction is, and it is why every real nuclear power source is a reactor and not a splitter. Designs called accelerator driven systems do combine the two: a subcritical core that cannot sustain itself, kept running by an accelerator, which stops the moment the beam is switched off. None has been built at power station scale."},
   lab: {group: "Machines", title: "Research laboratory",
     short: "Researches technologies for the whole plant. More labs, faster research.",
     how: "A project costs Flux to start and then takes time. Every laboratory on every floor works in one research network. On each floor a second laboratory adds 15 per cent, a third a little less, and the best-equipped lab there adds a bonus for that floor; the network adds the floors together, so the first lab on a new floor adds the most. Three labs in the network can run two projects at once and six can run three, sharing the speed equally. Technologies, once finished, count on every floor.",
     deep: "Most of what is known about reactors was learned in laboratories long before any power station was built, and the working method has not changed: measure, compare with prediction, and find out why they differ. The properties that matter most are cross sections, which describe how likely a nucleus is to capture or be split by a neutron of a given speed. They cannot be calculated well from first principles, so they are measured, isotope by isotope and energy by energy, and collected in large public data libraries used by every reactor designer in the world. Materials are tested by putting samples inside research reactors for years to see how radiation changes them: steel becomes brittle, graphite swells and shrinks, fuel cracks. A typical analysis laboratory would hold mass spectrometers, which sort atoms by mass and can tell uranium-235 from uranium-238, and gamma spectrometers, which identify radioactive substances from the exact energies of the rays they emit, each isotope having its own fingerprint."},
+  isostore: {group: "Machines", title: "Isotope storage facility",
+    short: "Holds finished isotopes until they are sold.",
+    how: "Every facility on every floor adds to one store for the whole plant, and all four isotopes share it: 100 units at MK-I, rising to 2,000 at MK-IV, on top of 50 the laboratories keep on their own racks. A laboratory only begins a batch it will have room for, counting every batch already under way, so when the store is full it waits without drawing electricity and starts again by itself when something is sold. Nothing in the store is ever thrown away.",
+    deep: "Real radioactive sources are kept in shielded stores while they wait to be shipped or used. The shielding depends on the radiation: a few millimetres of plastic or aluminium stop beta particles, while gamma rays from a source such as cobalt-60 need dense material, centimetres of lead or tungsten or much more concrete, because each layer only takes away a fraction of what reaches it. Medical isotopes with short half-lives cannot be stockpiled for long: molybdenum-99 loses half of itself in about 66 hours, so supply chains run to a weekly rhythm and nothing waits on a shelf. The game keeps its isotopes indefinitely, which is a simplification. The trefoil on the door, three blades round a dot, is the international sign for ionising radiation, in use since 1946."},
   isotope: {group: "Machines", title: "Isotope laboratory",
     short: "Spends electricity on isotopes, to sell or keep.",
     how: "A laboratory makes one isotope at a time in batches. While it works it draws a steady amount of electricity from its own floor's storage, before anything is exported; a batch costs the same electricity however long it takes, and if storage runs short it slows down rather than stopping the plant. The isotopes go into one stock for the whole plant, shown under MATERIALS, where they can be kept or sold. Whether that beats selling the electricity depends on its price, on the floor, and above all on whether the plant makes more than it can export. In the game, electricity powers the equipment; it does not turn into matter.",
     deep: "Radioactive isotopes are atoms whose nuclei are unstable and settle by giving off radiation, each at its own rate, measured by the half-life: the time for half of any amount to decay. That rate decides what an isotope is good for. Carbon-14, with a half-life of about 5,700 years, is formed naturally in the upper atmosphere, taken up by living things and no longer replaced after death, which is what radiocarbon dating measures; as a label it lets chemists and biologists follow carbon through a reaction. Cobalt-60, about 5.3 years, gives off penetrating gamma rays and is used to sterilise medical supplies, in some radiotherapy and to inspect welds. Iodine-131, about 8 days, is used in medicine because the thyroid gathers iodine from the blood. Molybdenum-99, about 66 hours, matters for what it becomes: technetium-99m, the isotope behind most nuclear medicine scans, with a half-life of only 6 hours. Because molybdenum-99 decays within days it cannot be stockpiled, so hospitals depend on a short chain of supply from a small number of facilities worldwide, and an outage at one of them is felt quickly. In the game none of them decay in stock; that is a simplification."},
   reactor: {group: "Machines", title: "Experimental reactor",
     short: "The first machine that keeps itself going.",
-    how: "12 E a second from four tiles, nearly eight automatic splitters' worth, and 19 once it is refitted as the MK-II. A splitter has to be driven. A reactor does not: each fission releases neutrons that cause the next, so once started it sustains itself. That is why it makes so much more, and why everything after it is about carrying heat away.",
+    how: "43 MW from four tiles, nearly eight automatic splitters' worth, and 68 MW once it is refitted as the MK-II. A splitter has to be driven. A reactor does not: each fission releases neutrons that cause the next, so once started it sustains itself. That is why it makes so much more, and why everything after it is about carrying heat away.",
     deep: "The first reactor, Chicago Pile 1, ran on 2 December 1942 under the stand of a sports stadium. It was a stack of graphite blocks with lumps of uranium set into them, about 6 metres high, with no cooling and no shielding, and it was first run at half a watt. Everything since has the same parts. Fuel, usually pellets of uranium dioxide sealed in thin metal tubes. A moderator, which slows the neutrons so that they are far more likely to cause fission: water in most reactors, graphite or heavy water in others. Control rods of a material that swallows neutrons, such as boron or cadmium, pushed in to slow the reaction and pulled out to raise it. A coolant to carry the heat away, which in most designs is the same water as the moderator. This pairing has a useful consequence: if the water boils away or is lost, the moderation goes with it and the chain reaction falters. The most common design today, the pressurised water reactor, keeps its water at about 155 times atmospheric pressure so that it stays liquid at over 300 degrees Celsius."},
   tower: {group: "Machines", title: "Cooling tower",
     short: "Lowers the temperature nearby reactors settle at.",
@@ -2530,19 +2823,19 @@ const LIBRARY = {
     deep: "Nearly all the energy of fission appears as heat inside the fuel. A power reactor is a way of carrying that heat out fast enough: a coolant, usually water under high pressure, is pumped through the core and gives its heat to a second loop that makes steam. A typical large reactor produces about 3,000 megawatts of heat to deliver 1,000 megawatts of electricity. The awkward part is that the heat does not stop when the chain reaction does. The fission fragments left in the fuel are radioactive and keep releasing energy as they decay. Immediately after shutdown this decay heat is about 6 to 7 per cent of full power, about 1 per cent after a few hours, and it falls slowly from there. For a large reactor that is still tens of megawatts, enough to damage the fuel if cooling is lost, which is why real plants have several independent cooling systems and backup power for them."},
   commercial: {group: "Machines", title: "Small commercial reactor",
     short: "A reactor built to sell power, not to learn from.",
-    how: "53 E a second, and 70 with high-flow cooling. It can only be built once an experimental reactor is running, because nobody builds the commercial version first. The step from a working experiment to a station that supplies a grid year after year took the real industry about fifteen years, and most of that was engineering, not physics.",
+    how: "191 MW, and 252 MW with high-flow cooling. It can only be built once an experimental reactor is running, because nobody builds the commercial version first. The step from a working experiment to a station that supplies a grid year after year took the real industry about fifteen years, and most of that was engineering, not physics.",
     deep: "Going from an experiment to a power station took about fifteen years. Calder Hall in England began supplying the grid in 1956 and Shippingport in the United States in 1957, at about 60 megawatts per reactor. Modern units deliver 1,000 to 1,650 megawatts of electricity from a core only about 4 metres across. The fuel is uranium enriched to between 3 and 5 per cent uranium-235. A large core holds around 100 tonnes of it, and a third is replaced every 18 to 24 months, so a station uses about 25 to 30 tonnes of fuel a year where a coal station of the same output burns about 3 million tonnes. The used fuel is intensely radioactive and is kept under water for some years while the short lived products decay, then stored in steel and concrete casks. The power density in the core is extreme, around 100 megawatts per cubic metre, which is why heat removal dominates the design. The whole primary system sits inside a containment building of steel lined concrete about a metre thick, there as the last of several barriers."},
   large: {group: "Machines", title: "Large commercial reactor",
     short: "Nine tiles, four cooling stacks.",
-    how: "185 E a second, 245 with closed-loop cooling, from nine tiles. The four stacks are not chimneys. A station can only turn about a third of its heat into electricity and must get rid of the rest, and the white plume from a cooling tower is water vapour carrying that heat away. A bigger core means more heat to lose, so the towers grow with it.",
+    how: "666 MW, 882 MW with closed-loop cooling, from nine tiles. The four stacks are not chimneys. A station can only turn about a third of its heat into electricity and must get rid of the rest, and the white plume from a cooling tower is water vapour carrying that heat away. A bigger core means more heat to lose, so the towers grow with it.",
     deep: "A power station must throw away roughly two thirds of its heat, and a cooling tower is how most inland stations do it. Warm water from the condenser is sprayed over a packing inside the base of the tower. Air is drawn up through it, a small part of the water evaporates, and evaporation carries off a great deal of heat: about 2,260 kilojoules for every kilogram that evaporates, more than five times what it takes to heat that kilogram from freezing to boiling. The cooled water falls into a basin and is pumped back. The tall curved shape is a hyperboloid. Warm moist air inside is lighter than the air outside, so it rises and pulls fresh air in at the bottom with no fans needed, and the narrowing waist speeds the flow. The shape is also strong for its weight and can be built from straight steel bars. A large tower evaporates between half a tonne and a tonne of water every second. Stations on the coast usually skip towers and pass sea water through the condenser once, which is why so many nuclear stations are beside the sea. The towers themselves are not nuclear: coal and gas stations use identical ones."},
   advanced: {group: "Machines", title: "Advanced nuclear reactor",
     short: "The largest water-cooled station on the mainland.",
-    how: "610 E a second from nine tiles, more than everything before it put together. It needs six technologies from six branches, because a station this size is a cooling problem, a storage problem and a grid problem as much as a nuclear one. Real designs of this generation differ from the last mostly in what happens when things go wrong.",
+    how: "2.2 GW from nine tiles, more than everything before it put together. It needs six technologies from six branches, because a station this size is a cooling problem, a storage problem and a grid problem as much as a nuclear one. Real designs of this generation differ from the last mostly in what happens when things go wrong.",
     deep: "The reactors being built now are the third generation of commercial designs, and the difference from the second is mostly about what happens when things go wrong. Earlier plants rely on pumps and diesel generators to keep cooling the core after shutdown. Newer designs add passive systems that need no power and no operator: tanks of water placed above the core that drain into it by gravity, heat exchangers that carry decay heat away by natural circulation alone, and in some a core catcher, a basin beneath the vessel designed to spread and cool the fuel should it ever melt through. They are also larger, up to 1,650 megawatts of electricity from a single unit, burn their fuel more thoroughly, and are designed to run for sixty years. The fourth generation, still mostly on paper or in prototypes, changes the coolant itself: liquid sodium, molten salt, lead or helium in place of water, allowing higher temperatures and better use of the fuel. In reality each generation has been less about size than about making the worst case less bad."},
   tidal: {group: "Machines", title: "Tidal turbine",
     short: "Steady output from the tide. Only on Seren Atoll.",
-    how: "32 E a second, 46 with variable-pitch blades, and it never needs fuel. It counts as a renewable machine, so reactor technologies do nothing for it and Tidal arrays does. A real tidal turbine is an underwater windmill. Water is far denser than air, so a slow current carries as much power as a gale, and unlike wind the tide can be predicted decades ahead.",
+    how: "115 MW, 166 MW with variable-pitch blades, and it never needs fuel. It counts as a renewable machine, so reactor technologies do nothing for it and Tidal arrays does. A real tidal turbine is an underwater windmill. Water is far denser than air, so a slow current carries as much power as a gale, and unlike wind the tide can be predicted decades ahead.",
     deep: "Tides are caused by gravity pulling harder on the near side of the Earth than the far side. The Moon does most of it and the Sun about half as much again, which is why tides are largest when the two line up at new and full moon. Most coasts get two high tides every 24 hours and 50 minutes. A tidal turbine is an underwater windmill: water is about 800 times denser than air, so a slow current of two or three metres a second carries as much power as a gale. The oldest large scheme, at La Rance in France, has worked since 1966 by damming an estuary and letting the tide run through turbines in both directions, producing 240 megawatts at peak. Newer projects stand turbines on the sea bed in fast channels, such as the Pentland Firth off Scotland. The attraction is certainty: the times and heights of tides are known decades in advance. The difficulties are that the power arrives in pulses with a slack period between, that few places have currents fast enough, and that salt water, weed and barnacles are hard on machinery nobody can easily reach."},
   intake: {group: "Machines", title: "Seawater cooling loop",
     short: "Lifts every generator on its floor by a tenth. Only on Seren Atoll.",
@@ -2550,15 +2843,15 @@ const LIBRARY = {
     deep: "The simplest way to cool a power station is to take cold water from the sea, pass it once through the condenser and return it a few degrees warmer. This is called once through cooling, and it needs no towers at all. The quantities are enormous: a large station draws 40 to 60 cubic metres of sea water every second, a small river's worth, through tunnels wide enough to drive a lorry down. The water never touches anything radioactive. It only cools the steam on the far side of the condenser tubes. Cold water gives a lower condenser temperature, which, by Carnot's limit, gives better efficiency, so a station on a cold coast makes slightly more electricity than the same station on a warm one. The costs are to sea life: fish and plankton are drawn in with the water, and the warm outflow changes what lives near it, so intakes are fitted with screens, slow velocities and sometimes sound barriers. Jellyfish are a recurring nuisance. Swarms have blocked the screens and shut down reactors in Scotland, Sweden and Japan."},
   floating: {group: "Machines", title: "Floating reactor",
     short: "A reactor on a hull, cooled by the lagoon. Only on Seren Atoll.",
-    how: "215 E a second from four tiles, 300 with a second steam loop. It is the only reactor on the atoll, and it needs Floating plants first. Reactors on ships are older than reactors in power stations: the first reactor to power anything was in a submarine.",
+    how: "774 MW from four tiles, 1.08 GW with a second steam loop. It is the only reactor on the atoll, and it needs Floating plants first. Reactors on ships are older than reactors in power stations: the first reactor to power anything was in a submarine.",
     deep: "The first reactor to power anything was in a submarine, the USS Nautilus, in 1954, three years before the first commercial power station. A reactor suits a ship because it needs no air and refuels perhaps once in a decade or more. Several hundred naval reactors have since been built, along with a small fleet of Russian nuclear icebreakers. The floating power station follows from that. The Akademik Lomonosov is a barge 144 metres long carrying two small reactors, towed to the Arctic town of Pevek, where it has supplied about 70 megawatts of electricity and heat since 2019. The idea is that the plant is built in a shipyard, where the skills and cranes already are, and delivered complete to a place too remote for a construction site. The sea provides the cooling. The concerns are the ones you would expect: storms, collisions, sinking, and the difficulty of supervising a reactor that can be moved. Designers answer that a hull moored in a sheltered harbour is at least well placed for the one thing a reactor needs most in an emergency, which is water."},
   wind: {group: "Machines", title: "Wind turbine",
     short: "Output from the plateau wind. Only on Corran Plateau.",
-    how: "78 E a second from a single tile, 112 with longer blades. A longer blade sweeps a bigger circle, and the power available grows with the area of that circle. It grows much faster still with the speed of the wind, which is why turbines are tall and why they are built where nothing slows the air down.",
+    how: "281 MW from a single tile, 403 MW with longer blades. A longer blade sweeps a bigger circle, and the power available grows with the area of that circle. It grows much faster still with the speed of the wind, which is why turbines are tall and why they are built where nothing slows the air down.",
     deep: "The power in wind rises with the cube of its speed: double the wind and there is eight times the power. That single fact explains most of wind energy. It is why turbines are put on hills and out at sea, why they are built so tall, since the wind is stronger higher up, and why their output swings so much from day to day. The power also rises with the area swept by the blades, so doubling the blade length gives four times the power. The largest offshore turbines now have blades over 100 metres long and produce around 15 megawatts each. There is a hard ceiling on what any turbine can extract, worked out by Albert Betz in 1919. To take all the energy from the wind you would have to stop the air dead, and then no more air could pass. The best compromise slows the wind to a third of its speed and captures 16/27 of its energy, about 59 per cent. Modern turbines manage 45 to 50. Thin air is a real cost at altitude: at 4,000 metres the air is about two thirds as dense, and so is the power."},
   solar: {group: "Machines", title: "Solar field",
     short: "Strong by day, weak by night. Only on Corran Plateau.",
-    how: "250 E a second on average, but that is an average: output swings from well over that at noon to less than half of it at night, on a cycle of four minutes. Storage on the plateau has to carry the night. Sun trackers lift the average to 340. A panel has no moving parts: light knocks electrons loose in silicon and a built-in field pushes them round a circuit.",
+    how: "900 MW on average, but that is an average: output swings from well over that at noon to less than half of it at night, on a cycle of four minutes. Storage on the plateau has to carry the night. Sun trackers lift the average to 340. A panel has no moving parts: light knocks electrons loose in silicon and a built-in field pushes them round a circuit.",
     deep: "A solar cell is a thin slice of silicon made in two layers, one with a few atoms that give up electrons easily and one with a few that accept them. Where the layers meet there is a built-in electric field. When a particle of light with enough energy strikes the silicon it knocks an electron loose, the field pushes it one way and the gap it left the other, and that is a current. There is no moving part and nothing is used up. Sunlight above the atmosphere delivers about 1,360 watts on each square metre, and around 1,000 reaches the ground at noon on a clear day. A good commercial panel turns a little over 20 per cent of that into electricity; the limit for a single layer of silicon is about 29 per cent, because light with too little energy passes through and light with too much wastes the excess as heat. The harder limit is the sky. Averaged over day, night, cloud and season, a panel delivers roughly 10 to 25 per cent of its rated power, which is why solar power and storage are always discussed together. High, dry places do best: thinner air scatters less light and cold panels work more efficiently."},
   observatory: {group: "Machines", title: "Plateau observatory",
     short: "Speeds up research on its floor. Only on Corran Plateau.",
@@ -2566,7 +2859,7 @@ const LIBRARY = {
     deep: "The Earth is hit continuously by particles from space, mostly protons, some carrying far more energy than any accelerator can give. They were discovered in 1912 by Victor Hess, who took an electrometer up in a balloon and found that radiation increased with height instead of falling away from the ground as everyone expected. When one strikes the upper atmosphere it shatters a nucleus and starts a cascade, called an air shower, of millions of secondary particles spread over several square kilometres by the time it reaches the ground. Many of those that arrive are muons, heavy cousins of the electron. About one passes through every square centimetre of you each minute. Muons should decay long before reaching the ground, and the fact that they do not is one of the plainest demonstrations of relativity: moving near the speed of light, their clocks run slow. Observatories are built high up to catch showers before the air absorbs them. Cosmic rays matter to reactors too: they are part of the natural background dose, which roughly doubles for every 1,500 metres you climb, and they are why sensitive measurements are made deep underground."},
   gas: {group: "Machines", title: "Gas-cooled reactor",
     short: "Cooled by helium, so it needs no water. Only on Corran Plateau.",
-    how: "1,150 E a second from nine tiles, and 1,500 when the outlet temperature is raised: the largest station in the game. It is the last thing in the Expansion branch. Water is a good coolant with one awkward habit, which is that it boils. A gas does not, so a gas-cooled core can run far hotter, and hotter heat turns into electricity more efficiently.",
+    how: "4.14 GW from nine tiles, and 5.4 GW when the outlet temperature is raised: the largest station in the game. It is the last thing in the Expansion branch. Water is a good coolant with one awkward habit, which is that it boils. A gas does not, so a gas-cooled core can run far hotter, and hotter heat turns into electricity more efficiently.",
     deep: "Water is a good coolant with one awkward habit: it boils. To keep it liquid at 300 degrees Celsius a reactor must hold it at 155 times atmospheric pressure, and losing that pressure is the start of most serious accident sequences. A gas has no such problem. Helium does not boil, does not react chemically with anything, and does not become radioactive, so it can carry heat out of a core at 750 degrees or more. Higher temperature means higher efficiency, by Carnot's limit: around 45 per cent, against 33 for water cooled plants. The fuel in such reactors is made as tiny particles, each a grain of uranium wrapped in layers of carbon and silicon carbide that hold in the fission products up to about 1,600 degrees. The core is mostly graphite, which soaks up heat slowly, so that if all cooling is lost the reactor warms, the chain reaction fades by itself, and the heat leaks away through the walls without the fuel reaching a damaging temperature. Britain ran a fleet of carbon dioxide cooled reactors for decades. China connected a helium cooled plant of this kind, the HTR-PM, to its grid in 2021."},
   branch0: {group: "Technology", title: "Atomic physics",
     short: "Makes each timed split worth more and easier to hit.",
@@ -2657,7 +2950,12 @@ function buildStage(stage) {
     stagePlant(mainland, [...row('storage', -4, -3, 11, 4), ...row('auto', -3, 3, 8, 2),
       ['lab', -3, -1, 2], ['lab', -3, 0, 2], ['lab', -3, 1, 2], ['lab', -5, -1, 2], ['lab', -5, 0, 2],
       ['reactor', 4, -1, 1], ['reactor', 4, 1, 1], ['commercial', 7, -1, 1], ['commercial', 7, 1, 1],
-      ['large', 10, -1, 1], ['advanced', 10, 3, 0]]);
+      ['large', 10, -1, 1], ['advanced', 10, 3, 0], ['isotope', -1, 1, 0], ['isotope', 1, 1, 0], ['isostore', 0, 2, 1]]);
+    // Two isotope laboratories at work, one making batch after batch.
+    const [c14, co60] = mainland.buildings.filter(b => b.type === 'isotope').map(newIsotopeFields);
+    Object.assign(c14, {recipe: 'c14', status: 'running', progress: 40, repeat: true});
+    Object.assign(co60, {recipe: 'co60', status: 'running', progress: 900, repeat: false});
+    Object.assign(game.materials, {c14: 35, co60: 12, i131: 8, mo99: 20});
     stageStarters(seren, 3, 4, 3);
     stagePlant(seren, [['auto', 0, 3, 2], ['auto', 1, 3, 2], ...row('storage', -2, -3, 3, 4), ['lab', -3, 1, 2],
       ['tidal', 4, -2, 1], ['tidal', 5, -2, 1], ['tidal', 6, -2, 1], ['tidal', 7, -2, 1], ['tidal', 8, -2, 1],
@@ -2701,6 +2999,71 @@ const PALETTE = {
   blue: ['#b1e7f3', '#518e9c', '#79bbc9', '#457787']
 };
 function floorPoint(x, y, z = 0) { return [(x - y) * ISO_X, (x + y) * ISO_Y - z]; }
+/* The electrical network drawn under the machines (2.4). Visual only: it
+   changes nothing in the simulation. Every machine that makes, stores, sells
+   or uses electricity is joined by a spanning tree: each machine is wired to
+   the nearest part of the network already built, so there are no loops and
+   no wire between every pair, and storage banks and exchanges, as hubs, are
+   preferred. Each link runs along the tile axes with a single bend, bending
+   whichever way leaves more of it in sight. The starting three keep
+   their original hand-laid cable while they stand where they started. */
+const starterCable = [[.5, 1.23], [.5, .48], [-.5, .48], [-.5, -.48], [.5, -.48], [.5, .16], [2.5, .16], [2.5, -.48]];
+const CABLE_HUBS = ['battery', 'storage', 'exchange'];
+function wired(type) {
+  const spec = MACHINES[type];
+  return !!spec && (['manual', 'auto', 'battery', 'storage', 'exchange', 'isotope', 'intake'].includes(type) ||
+    isReactor(type) || isTower(type) || spec.kind === 'renewable');
+}
+function cableNetwork(buildings) {
+  const nodes = buildings.filter(b => wired(b.type)), n = nodes.length;
+  const starters = STARTERS.map(o => buildings.find(b => b.id === o.id && b.type === o.type));
+  const original = starters.every((b, i) => b && b.x === STARTERS[i].x && b.y === STARTERS[i].y);
+  const cables = original ? [starterCable.map(p => p.slice())] : [];
+  if (n < 2) return cables;
+  const centre = b => [b.x + MACHINES[b.type].size / 2, b.y + MACHINES[b.type].size / 2];
+  const centres = nodes.map(centre), hub = nodes.map(b => CABLE_HUBS.includes(b.type));
+  const map = occupied(buildings);
+  // How badly a straight run from p to q is hidden: tiles of other machines
+  // it passes under count double, and a tile with any machine standing just
+  // in front of it on screen (further along x or y) counts once, because
+  // the machine's body covers it.
+  const hidden = (p, q, skip1, skip2) => {
+    let count = 0;
+    const steps = Math.ceil(Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]));
+    for (let i = 1; i < steps; i++) {
+      const f = i / steps, x = Math.floor(p[0] + (q[0] - p[0]) * f), y = Math.floor(p[1] + (q[1] - p[1]) * f);
+      const id = map.get(tileKey(x, y));
+      if (id === skip1 || id === skip2) continue;
+      if (id !== undefined) { count += 2; continue; }
+      const ahead = [map.get(tileKey(x + 1, y)), map.get(tileKey(x, y + 1)), map.get(tileKey(x + 1, y + 1))];
+      if (ahead.some(other => other !== undefined)) count++;
+    }
+    return count;
+  };
+  const route = (i, j) => {
+    const a = centres[i], b = centres[j];
+    if (Math.abs(a[0] - b[0]) < 1e-9 || Math.abs(a[1] - b[1]) < 1e-9) return [a.slice(), b.slice()];
+    const across = [b[0], a[1]], down = [a[0], b[1]], ia = nodes[i].id, ib = nodes[j].id;
+    const first = hidden(a, across, ia, ib) + hidden(across, b, ia, ib), second = hidden(a, down, ia, ib) + hidden(down, b, ia, ib);
+    return [a.slice(), first <= second ? across : down, b.slice()];
+  };
+  const inTree = new Uint8Array(n), best = new Float64Array(n).fill(Infinity), from = new Int32Array(n).fill(-1);
+  const weight = (i, j) => Math.hypot(centres[i][0] - centres[j][0], centres[i][1] - centres[j][1]) * (hub[i] || hub[j] ? .7 : 1);
+  const join = i => {
+    inTree[i] = 1;
+    for (let j = 0; j < n; j++) if (!inTree[j]) { const w = weight(i, j); if (w < best[j]) { best[j] = w; from[j] = i; } }
+  };
+  if (original) for (const b of starters) join(nodes.indexOf(b));
+  else join(0);
+  for (;;) {
+    let next = -1;
+    for (let j = 0; j < n; j++) if (!inTree[j] && (next < 0 || best[j] < best[next])) next = j;
+    if (next < 0) break;
+    cables.push(route(from[next], next));
+    join(next);
+  }
+  return cables;
+}
 function polygon(ctx, points, fill, stroke, width = .8) {
   ctx.beginPath();
   points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
@@ -3025,6 +3388,49 @@ function labArt(ctx, t, running, crew, level) {
   }
   for (const technician of crew) technicianArt(ctx, technician);
 }
+/* The isotope storage facility (2.4): a squat shielded block of sealed
+   compartments, a row more at each stage, with a small lamp on each that
+   lights as the plant's store fills, a trefoil plate on the side and a thin
+   hazard band round the plinth. */
+function isotopeStoreArt(ctx, t, level, fill) {
+  const rows = 1 + Math.min(level, 3), h = 10 + rows * 9;
+  solid(ctx, .10, .12, .78, .76, 10, 3, 'base');
+  // The hazard band: amber with dark ticks, on both visible sides.
+  face(ctx, .10, .88, 10, .78, 2, '#d9b55a', 'left');
+  face(ctx, .88, .12, 10, .76, 2, '#d9b55a', 'right');
+  for (let i = 0; i < 6; i++) {
+    face(ctx, .14 + i * .125, .88, 10, .05, 2, '#5d5a4c', 'left');
+    face(ctx, .88, .16 + i * .12, 10, .05, 2, '#5d5a4c', 'right');
+  }
+  solid(ctx, .14, .16, .70, .68, 13, h, 'white');
+  solid(ctx, .18, .20, .62, .60, 13 + h, 3, 'light');
+  // Compartments on the front: three to a row, each with its lamp.
+  const lit = Math.round(clamp(fill, 0, 1) * rows * 3);
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < 3; c++) {
+      const x = .19 + c * .215, z = 15 + r * 9;
+      face(ctx, x, .84, z, .19, 7, '#e4e9e1', 'left', '#a3aea5');
+      face(ctx, x + .03, .84, z + 2.6, .07, 1.4, '#6f7d74', 'left');
+      const n = r * 3 + c;
+      light(ctx, x + .15, .84, z + 4.4, n < lit ? '#7fcf8c' : '#c9cfc6', n < lit ? 1 : .6, 1.7);
+    }
+  }
+  // A trefoil plate on the right side.
+  face(ctx, .84, .36, 15 + h * .35, .24, 10, '#f3f5ee', 'right', '#aab4ab');
+  const [sx, sy] = floorPoint(.84, .48, 20 + h * .35);
+  ctx.save();
+  ctx.fillStyle = '#5d6b63';
+  for (let i = 0; i < 3; i++) {
+    const a = -Math.PI / 2 + i * Math.PI * 2 / 3;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.arc(sx, sy, 3, a - .5, a + .5); ctx.closePath(); ctx.fill();
+  }
+  oval(ctx, sx, sy, .9, .9, '#f3f5ee');
+  ctx.restore();
+  // A low vent and a status lamp on the roof.
+  vents(ctx, .84, .62, 15, 2, .16, 'right');
+  solid(ctx, .36, .34, .22, .2, 16 + h, 4, 'metal');
+  light(ctx, .66, .30, 18 + h, fill >= .999 ? '#e8a35f' : '#9ed7a6', .85, 1.9);
+}
 /* The isotope laboratory: a pale shielded housing with a small glass
    containment chamber beside it. Working, the chamber glows softly and a
    faint band rises through it; selected, a thin bar shows the batch. */
@@ -3335,6 +3741,7 @@ function drawMachine(ctx, building, opts = {}) {
   if (type === 'auto') automaticArt(ctx, t, opts.active, level);
   if (type === 'lab') labArt(ctx, t, opts.research, opts.crew || [], level);
   if (type === 'isotope') isotopeArt(ctx, t, opts.active, opts.progress ?? -1, opts.selected);
+  if (type === 'isostore') isotopeStoreArt(ctx, t, level, opts.store || 0);
   if (WORLD_ART[type]) WORLD_ART[type](ctx, t, opts.active, level, opts.sun);
   if (spec.reactorTier !== undefined) {
     ctx.save();
@@ -4317,38 +4724,61 @@ function drawFloor(bounds) {
     }
   }
 }
-const starterCable = [[.5, 1.23], [.5, .48], [-.5, .48], [-.5, -.48], [.5, -.48], [.5, .16], [2.5, .16], [2.5, -.48]];
-function cableBetween(from, to) {
-  const x1 = from.x + .5, y1 = from.y + .5, x2 = to.x + .5, y2 = to.y + .5;
-  const mid = (y1 + y2) / 2;
-  return [[x1, y1], [x1, mid], [x2, mid], [x2, y2]];
+/* The cable network for the floor on screen, rebuilt only when a machine is
+   built, moved or removed; drawn every frame from points worked out then. */
+const cableCache = {floor: null, key: 0, runs: [], boxes: [], original: false};
+function cableKey(buildings) {
+  let h = buildings.length | 0;
+  for (const b of buildings) h = (Math.imul(h ^ (b.id * 73856093 ^ b.x * 19349663 ^ b.y * 83492791), 16777619) + 1) | 0;
+  return h;
+}
+function cableRuns() {
+  const key = cableKey(state.buildings);
+  if (cableCache.floor === state && cableCache.key === key) return cableCache;
+  const cables = cableNetwork(state.buildings);
+  cableCache.floor = state; cableCache.key = key;
+  cableCache.runs = cables.map(cable => cable.map(([x, y]) => floorPoint(x, y, 2)));
+  cableCache.boxes = cables.map(cable => [Math.min(...cable.map(p => p[0])), Math.max(...cable.map(p => p[0])), Math.min(...cable.map(p => p[1])), Math.max(...cable.map(p => p[1]))]);
+  const starters = STARTERS.map(o => state.buildings.find(b => b.id === o.id && b.type === o.type));
+  cableCache.original = starters.every((b, i) => b && b.x === STARTERS[i].x && b.y === STARTERS[i].y);
+  return cableCache;
+}
+function traceRun(run) {
+  ctx.beginPath();
+  ctx.moveTo(run[0][0], run[0][1]);
+  for (let i = 1; i < run.length; i++) ctx.lineTo(run[i][0], run[i][1]);
+}
+function strokeRuns(runs, boxes, bounds, color, width) {
+  const [minX, maxX, minY, maxY] = bounds;
+  ctx.strokeStyle = color; ctx.lineWidth = width;
+  for (let i = 0; i < runs.length; i++) {
+    const box = boxes[i];
+    if (box[1] < minX || box[0] > maxX || box[3] < minY || box[2] > maxY) continue;
+    traceRun(runs[i]); ctx.stroke();
+  }
 }
 function drawCables(t, active, storageFill, bounds) {
   const [minX, maxX, minY, maxY] = bounds;
-  const starters = STARTERS.map(original => state.buildings.find(b => b.id === original.id));
-  const originalLayout = starters.every((b, i) => b.x === STARTERS[i].x && b.y === STARTERS[i].y);
-  const [splitter, battery, exchange] = starters;
-  const cables = originalLayout ? [starterCable] : [cableBetween(splitter, battery), cableBetween(battery, exchange)];
+  const {runs, boxes, original} = cableRuns();
   ctx.save();
-  if (originalLayout && minX <= 3 && maxX >= -1 && minY <= 2 && maxY >= -1) {
+  if (original && minX <= 3 && maxX >= -1 && minY <= 2 && maxY >= -1) {
     const guide = [[-1.29, -1.28], [3.02, -1.28], [3.02, 2.14], [-1.29, 2.14], [-1.29, -1.28]];
     ctx.setLineDash([4, 7]); polyline(ctx, guide.map(p => floorPoint(...p)), '#8c9c8d78', 1.1); ctx.setLineDash([]);
   }
   ctx.lineJoin = 'round';
   const flow = active || storageFill > .04;
-  for (const cable of cables) {
-    if (cable.every(([x]) => x < minX) || cable.every(([x]) => x > maxX) ||
-        cable.every(([, y]) => y < minY) || cable.every(([, y]) => y > maxY)) continue;
-    const run = cable.map(([x, y]) => floorPoint(clamp(x, minX, maxX), clamp(y, minY, maxY), 2));
-    polyline(ctx, run.map(([x, y]) => [x, y + 1.6]), '#6f80734c', 5);
-    polyline(ctx, run, '#91a094', 4.2);
-    polyline(ctx, run, '#bdcbb8', 1.8);
-    if (flow) {
-      ctx.setLineDash([4, 27]); ctx.lineDashOffset = -t * (active ? 23 : 8);
-      polyline(ctx, run, active ? '#c3ef78' : '#d4e8ab', 2.5);
-      ctx.setLineDash([]);
-    }
-    for (const [x, y] of run.slice(1, -1)) oval(ctx, x, y, 3.8, 2.15, '#85988b', '#d0dacb');
+  ctx.translate(0, 1.6); strokeRuns(runs, boxes, bounds, '#6f80734c', 5); ctx.translate(0, -1.6);
+  strokeRuns(runs, boxes, bounds, '#91a094', 4.2);
+  strokeRuns(runs, boxes, bounds, '#bdcbb8', 1.8);
+  if (flow) {
+    ctx.setLineDash([4, 27]); ctx.lineDashOffset = -t * (active ? 23 : 8);
+    strokeRuns(runs, boxes, bounds, active ? '#c3ef78' : '#d4e8ab', 2.5);
+    ctx.setLineDash([]);
+  }
+  for (let i = 0; i < runs.length; i++) {
+    const box = boxes[i], run = runs[i];
+    if (box[1] < minX || box[0] > maxX || box[3] < minY || box[2] > maxY) continue;
+    for (let k = 1; k < run.length - 1; k++) oval(ctx, run[k][0], run[k][1], 3.8, 2.15, '#85988b', '#d0dacb');
   }
   ctx.restore();
 }
@@ -4664,6 +5094,7 @@ function renderWorld(t, dt) {
     drawMachine(ctx, b, {time: still ? 0 : t, active: working, fill, crew, research: state.projects.length > 0, selected: b.id === selectedId,
       heat: reactor ? b.heat ?? 0 : 0, shutdown: reactor && !!b.shutdown,
       progress: b.type === 'isotope' && b.status !== 'idle' ? b.progress / isotopeBatchEnergy(b.recipe) : -1,
+      store: b.type === 'isostore' ? isotopeStock(state.materials) / isotopeCapacity(state) : 0,
       sun: daylight(state, MACHINES[b.type]),
       hovered: b.id === hoverId, pulse: b.type === 'manual' ? Math.max(0, 1 - (t - lastSplit) / .54) : 0,
       rise, alpha: .48 + age * .52});
@@ -4990,7 +5421,7 @@ function updateSwitcher() {
   if ($('world-switch').hidden) return;
   for (const [id, floor] of Object.entries(game.worlds)) {
     const full = floor.energy >= totalCapacity(floor) - .0001;
-    setText('world-rate-' + id, full ? 'FULL' : compact(netOutput(floor)) + ' E/s');
+    setText('world-rate-' + id, full ? 'FULL' : powerText(netOutput(floor)));
   }
 }
 $('world-switch').addEventListener('click', e => {
@@ -5093,14 +5524,14 @@ function renderMachine(b) {
   if (b.type === 'manual') {
     inner = '<div class="section-label">CALIBRATION CYCLE</div><div class="timing" aria-label="Time the slider inside the green target">' +
       '<div class="good-zone" id="good-zone"></div><div class="perfect-zone" id="perfect-zone"></div><div class="timing-cursor" id="timing-cursor"></div></div>' +
-      '<div class="timing-scale"><span>NORMAL +<b id="manual-normal">1</b></span><span>GOOD +<b id="manual-good">4</b></span><span>PERFECT +<b id="manual-perfect">8</b></span></div>' +
+      '<div class="timing-scale"><span>NORMAL +<b id="manual-normal">1 kWh</b></span><span>GOOD +<b id="manual-good">4 kWh</b></span><span>PERFECT +<b id="manual-perfect">8 kWh</b></span></div>' +
       action('Split atom', 'split', {full: true, leading: icon('energy'), right: '<kbd>SPACE</kbd>', id: 'split-button'}) +
       '<div class="inline-status" id="split-result" aria-live="polite"></div>' + upgradeMarkup(b);
   } else if (spec.capacity) {
-    inner = stats([['STORED', 'panel-stored', '0 E'], ['CAPACITY', 'panel-capacity', '50 E'], ['FILL', 'panel-fill', '0%']]) +
+    inner = stats([['STORED', 'panel-stored', '0 kWh'], ['CAPACITY', 'panel-capacity', '50 kWh'], ['FILL', 'panel-fill', '0%']]) +
       '<div class="storage-meter"><i id="storage-meter"></i></div><p id="bank-size"></p>' + upgradeMarkup(b);
   } else if (b.type === 'exchange') {
-    inner = stats([['PRICE / E', 'panel-price', 'ϟ1.00'], ['STORED', 'panel-stored', '0 E'], ['TOTAL VALUE', 'panel-value', 'ϟ0.00']]) +
+    inner = stats([['PRICE / kWh', 'panel-price', 'ϟ1.00'], ['STORED', 'panel-stored', '0 kWh'], ['TOTAL VALUE', 'panel-value', 'ϟ0.00']]) +
       '<span class="section-label">RECENT PRICE</span><canvas class="history" id="market-chart" width="560" height="110" aria-label="Recent electricity prices"></canvas><div class="sale-row">' +
       [.25, .5, 1].map(f => action('Sell ' + f * 100 + '%', 'sell-' + f, {id: 'sale-' + f})).join('') +
       '</div><div class="inline-status" id="auto-sale-note"></div>' +
@@ -5110,7 +5541,7 @@ function renderMachine(b) {
     const limits = ECONOMY.reactorHeat;
     inner = '<span class="section-label">CORE TEMPERATURE</span><div class="heat-meter" aria-hidden="true"><i id="reactor-heat-bar"></i>' +
       '<b style="left:' + limits.hot + '%"></b><b style="left:' + limits.overheating + '%"></b></div>' +
-      stats([['TEMPERATURE', 'reactor-heat', '0'], ['POWER', 'reactor-power-value', '100%'], ['OUTPUT', 'machine-output', '0 E/s']]) +
+      stats([['TEMPERATURE', 'reactor-heat', '0'], ['POWER', 'reactor-power-value', '100%'], ['OUTPUT', 'machine-output', '0 kW']]) +
       stats([['STATUS', 'machine-status', 'Stable'], ['STAGE', 'machine-level', machineStage(b)], ['COOLING', 'reactor-cooling', 'None']]) +
       '<span class="section-label">OPERATING MODE</span><div class="mode-switch" role="group" aria-label="Operating mode">' +
       Object.entries(ECONOMY.reactorModes).map(([key, mode]) => '<button data-action="reactor-mode-' + key + '" id="reactor-mode-' + key + '">' +
@@ -5126,12 +5557,15 @@ function renderMachine(b) {
       '<div class="inline-status" id="reactor-note"></div>' + upgradeMarkup(b);
   } else if (b.type === 'isotope') {
     inner = isotopePanel(b);
+  } else if (b.type === 'isostore') {
+    inner = stats([['PLANT STORE', 'store-used', '0 / 50'], ['FREE', 'store-free', '50'], ['THIS FACILITY', 'store-own', '100']]) +
+      '<div class="storage-meter"><i id="store-meter"></i></div><p id="store-note"></p>' + upgradeMarkup(b);
   } else if (isTower(b.type)) {
-    inner = stats([['LEVEL', 'machine-level', machineStage(b)], ['COOLING', 'tower-cooling', '−0'], ['POWER USE', 'tower-draw', '0 E/s']]) +
+    inner = stats([['LEVEL', 'machine-level', machineStage(b)], ['COOLING', 'tower-cooling', '−0'], ['POWER USE', 'tower-draw', '0 kW']]) +
       '<span class="section-label">REACTORS IN RANGE</span><div class="tower-reactors" id="tower-reactors"></div>' +
       '<div class="inline-status" id="tower-note"></div>' + upgradeMarkup(b);
   } else {
-    inner = stats([['OUTPUT', 'machine-output', '0 E/s'], ['STATUS', 'machine-status', 'Operating'], ['STAGE', 'machine-level', machineStage(b)]]) +
+    inner = stats([['OUTPUT', 'machine-output', '0 kW'], ['STATUS', 'machine-status', 'Operating'], ['STAGE', 'machine-level', machineStage(b)]]) +
       upgradeMarkup(b);
   }
   panel.innerHTML = heading(spec.category, spec.color) + '<div class="panel-body"><h1>' + machineName(b) + '</h1><p>' + spec.description + '</p>' +
@@ -5154,11 +5588,12 @@ function updateUpgrade(b, prefix = '') {
   let effect = '';
   if (upgrade.manual) effect = '+' + Math.round((upgrade.manual - 1) * 100) + '% electricity per split';
   else if (upgrade.period) effect = 'Faster cycle · Wider timing targets';
-  else if (upgrade.capacity) effect = '+' + amount(upgrade.capacity) + ' E base storage';
+  else if (upgrade.capacity) effect = '+' + energyText(upgrade.capacity) + ' base storage';
   else if (upgrade.sale) effect = '+' + Math.round((upgrade.sale - 1) * 100) + '% sale value';
-  else if (upgrade.rate) effect = compact(upgrade.rate) + ' E/s base output' +
+  else if (upgrade.rate) effect = powerText(upgrade.rate) + ' base output' +
     (b.type === 'auto' && b.level === 0 && !done(state, 'selling') ? ' · Faster standing orders' : '');
-  else if (upgrade.cooling) effect = '−' + upgrade.cooling + ' heat · ' + upgrade.draw + ' E/s';
+  else if (upgrade.cooling) effect = '−' + upgrade.cooling + ' heat · ' + powerText(upgrade.draw);
+  else if (upgrade.store) effect = 'Holds ' + amount(upgrade.store) + ' isotope units';
   else if (b.type === 'lab') effect = 'Best-equipped lab adds to research speed';
   setText(prefix + 'upgrade-note', locked ? 'Requires ' + TECH[upgrade.tech].name :
     (effect && missing > 0 ? effect + ' · ' : effect) + (missing > 0 ? money(missing) + ' more' : ''));
@@ -5207,13 +5642,13 @@ function splitAtom() {
   if (tier === 2) { perfectStreak++; game.programme.perfect = (game.programme.perfect || 0) + 1; } else perfectStreak = 0;
   const result = ['Normal', 'Good', 'Perfect'][tier] + (tier === 2 && perfectStreak > 1 ? ' ×' + perfectStreak + ' in a row' : '');
   lastSplit = lastEnergyActivity = currentTime; state.splitCount++;
-  splitResult = result + ' · +' + compact(produced) + ' E';
+  splitResult = result + ' · +' + energyText(produced);
   // The zone that was hit flashes; restarting the animation needs a reflow, once per split.
   const bar = document.querySelector('.timing');
   if (bar) { bar.classList.remove('hit-0', 'hit-1', 'hit-2'); void bar.offsetWidth; bar.classList.add('hit-' + tier); }
   if (state.bank.flux >= MACHINES.auto.cost) splitResult += ' · Splitter affordable';
   else if (state.energy >= totalCapacity(state) - .0001) splitResult += ' · Storage full';
-  pop(b, '+' + compact(produced) + ' E', ['#a15638', '#5f7f2e', '#47762d'][tier], [6, 12, 21 + Math.min(10, perfectStreak * 2)][tier]);
+  pop(b, '+' + energyText(produced), ['#a15638', '#5f7f2e', '#47762d'][tier], [6, 12, 21 + Math.min(10, perfectStreak * 2)][tier]);
   sound(['split', 'good', 'perfect'][tier]);
   const found = manualDiscovery(game, currentTime);
   if (found) discoveryFound(found, state);
@@ -5225,21 +5660,21 @@ function updateMachine() {
   if (!b) return;
   const spec = MACHINES[b.type];
   const capacity = totalCapacity(state), fill = state.energy / capacity;
-  const stored = compact(roundedEnergy(state.energy)) + ' E';
+  const stored = energyText(roundedEnergy(state.energy));
   if (b.type === 'manual') {
     const profile = manualProfile(state);
     $('timing-cursor').style.left = timingPosition(currentTime, profile.period) * 100 + '%';
     for (const key of ['good', 'perfect']) $(key + '-zone').style.cssText =
       'left:' + (50 - profile[key] * 50) + '%;width:' + profile[key] * 100 + '%';
-    ['normal', 'good', 'perfect'].forEach((k, i) => setText('manual-' + k, compact(ECONOMY.manualYields[i] * profile.output)));
+    ['normal', 'good', 'perfect'].forEach((k, i) => setText('manual-' + k, energyText(ECONOMY.manualYields[i] * profile.output)));
     $('split-button').disabled = state.energy >= capacity - .0001;
     setText('split-result', state.energy >= capacity - .0001 ? 'Storage full · Visit the Flux Exchange' : splitResult || 'Activate as the marker crosses the target.');
   } else if (spec.capacity) {
     setText('panel-stored', stored);
-    setText('panel-capacity', amount(capacity) + ' E');
+    setText('panel-capacity', energyText(capacity));
     setText('panel-fill', amount(Math.min(1, fill) * 100, 0) + '%');
     setWidth('storage-meter', fill * 100);
-    setText('bank-size', 'This bank · ' + compact(machineCapacity(b) * capacityMultiplier(state)) + ' E of shared capacity' +
+    setText('bank-size', 'This bank · ' + energyText(machineCapacity(b) * capacityMultiplier(state)) + ' of shared capacity' +
       (fill > 1 ? ' · Sell surplus to resume generation' : ''));
   } else if (b.type === 'exchange') {
     const price = marketPrice(state.time) * saleMultiplier(state);
@@ -5250,16 +5685,25 @@ function updateMachine() {
     const rate = automaticSaleRate(state);
     setText('auto-sale-note', !rate ? 'Build an automatic splitter to start standing orders.' :
       !state.autoSell ? 'Automatic orders paused' :
-      (done(state, 'selling') ? 'Auto-selling' : 'Standing orders at a discount') + ' · Up to ' + compact(rate) + ' E/s');
+      (done(state, 'selling') ? 'Auto-selling' : 'Standing orders at a discount') + ' · Up to ' + powerText(rate));
   } else if (b.type === 'isotope') {
     updateIsotopePanel(b);
+  } else if (b.type === 'isostore') {
+    const capacity = isotopeCapacity(state), used = isotopeStock(game.materials);
+    setText('store-used', amount(used) + ' / ' + amount(capacity));
+    setText('store-free', amount(Math.max(0, capacity - used)) + ' units');
+    setText('store-own', storeCapacity(b) + ' units');
+    setWidth('store-meter', used / capacity * 100);
+    setText('store-note', used >= capacity ? 'The store is full. Laboratories wait, drawing nothing, until isotopes are sold or more storage is built.' :
+      'One store for the whole plant: ' + ISOTOPE_SHELF + ' units on the laboratories\' racks plus every storage facility on every floor.');
+    updateUpgrade(b);
   } else if (isReactor(b.type)) {
     const limits = ECONOMY.reactorHeat, heat = b.heat ?? limits.ambient;
     const status = reactorStatus(b);
     // Rounded down, so 99.6 never reads as the shutdown temperature.
     setText('reactor-heat', b.shutdown ? Math.round(heat) : Math.floor(heat));
     setText('reactor-power-value', Math.round((b.power ?? 1) * 100) + '%');
-    setText('machine-output', compact(machineOutput(state, b)) + ' E/s');
+    setText('machine-output', powerText(machineOutput(state, b)));
     setText('machine-status', status.split(' · ')[0]);
     const bar = $('reactor-heat-bar');
     bar.style.width = clamp(heat, 0, 100) + '%';
@@ -5292,7 +5736,7 @@ function updateMachine() {
     const level = towerStats(b), reactors = reactorsInRange(state, b), supply = state.coolingSupply ?? 1;
     setText('machine-level', machineStage(b));
     setText('tower-cooling', '−' + level.cooling);
-    setText('tower-draw', reactors ? compact(level.draw * supply) + ' E/s' : 'Idle');
+    setText('tower-draw', reactors ? powerText(level.draw * supply) : 'Idle');
     let list = '';
     for (const r of state.buildings) {
       if (!isReactor(r.type) || !towerReaches(b, r)) continue;
@@ -5305,7 +5749,7 @@ function updateMachine() {
       supply < .999 ? 'Short of electricity: cooling at ' + Math.round(supply * 100) + '%.' :
       'Lowers where each reactor in range settles. More towers help, each a little less.');
   } else {
-    setText('machine-output', compact(machineOutput(state, b)) + ' E/s');
+    setText('machine-output', powerText(machineOutput(state, b)));
     setText('machine-status', fill >= .9999 ? 'Storage full' : 'Operating');
   }
   updateUpgrade(b);
@@ -5335,7 +5779,7 @@ function sell(fraction, automatic = false, result = null) {
   pop(b, '+' + money(proceeds), '#4b806b', automatic ? 2 : 11);
   if (!automatic) {
     sound('sell');
-    toast('Sold ' + compact(sold) + ' E for ' + money(proceeds));
+    toast('Sold ' + energyText(sold) + ' for ' + money(proceeds));
     saveGame();
   }
 }
@@ -5363,8 +5807,8 @@ function updateBuild() {
       const preview = '<canvas aria-hidden="true"></canvas>';
       if (!revealed[index]) return '<button class="build-item undiscovered" disabled aria-label="Undiscovered building">' +
         preview + '<strong aria-hidden="true">???</strong></button>';
-      const effect = spec.rate ? '+' + spec.rate + ' E/s' : spec.capacity ? '+' + spec.capacity + ' E storage' :
-        spec.cooling ? '−' + spec.cooling + ' heat · ' + spec.draw + ' E/s' :
+      const effect = spec.rate ? '+' + powerText(spec.rate) : spec.capacity ? '+' + energyText(spec.capacity) + ' storage' :
+        spec.cooling ? '−' + spec.cooling + ' heat · ' + powerText(spec.draw) : spec.store ? '+' + spec.store + ' isotope units' :
         spec.aura ? Object.entries(spec.aura).map(([stat, by]) => '+' + Math.round((by - 1) * 100) + '% ' + stat).join(' ') : 'Technology tree';
       return '<button class="build-item" data-action="place-' + type + '" id="build-' + type + '">' + preview + '<span><strong>' +
         spec.name + '</strong><small>' + spec.short + '</small><small class="build-rule" id="rule-' + type + '"></small></span><span class="build-price">' + money(spec.cost, 0) +
@@ -5635,9 +6079,9 @@ const SCOPE_WORDS = {run: 'THIS RUN', stage: 'THIS STAGE', now: 'NOW', peak: 'AT
 let programmeSignature = '', trackerSignature = '';
 function objectiveAmount(objective, value) {
   const v = Math.min(value, objective.target);
-  if (objective.kind === 'rate') return compact(v) + ' / ' + compact(objective.target) + ' E/s';
+  if (objective.kind === 'rate') return powerText(v) + ' / ' + powerText(objective.target);
   if (objective.kind === 'earned' || objective.kind === 'lifetime') return money(v, 0) + ' / ' + money(objective.target, 0);
-  if (objective.kind === 'produced' || objective.kind === 'stageProduced') return compact(Math.floor(v)) + ' / ' + compact(objective.target) + ' E';
+  if (objective.kind === 'produced' || objective.kind === 'stageProduced') return energyText(Math.floor(v)) + ' / ' + energyText(objective.target);
   if (objective.kind === 'sustain') return Math.floor(v) + ' / ' + objective.target + ' s';
   return Math.floor(v) + ' / ' + objective.target;
 }
@@ -5742,10 +6186,12 @@ function showAway(summary) {
   node.innerHTML = '<small>OFFLINE PROGRESS</small>' +
     '<dl><dt>Time away</dt><dd>' + formatTime(Math.floor(summary.away)) + (summary.away > summary.counted ? ' (' + ECONOMY.idleLimitHours + 'h counted)' : '') + '</dd>' +
     '<dt>Offline efficiency</dt><dd>' + Math.round(summary.efficiency * 100) + '%</dd>' +
-    '<dt>Electricity generated</dt><dd>' + compact(summary.produced) + ' E</dd>' +
+    '<dt>Electricity generated</dt><dd>' + energyText(summary.produced) + '</dd>' +
     '<dt>Flux earned</dt><dd>' + money(summary.flux) + '</dd>' +
     (Object.keys(summary.isotopes || {}).length ? '<dt>Isotopes made</dt><dd>' + Object.entries(summary.isotopes).map(([key, n]) =>
-      n + ' ' + ISOTOPES[key].symbol).join(', ') + ' · ' + compact(summary.isotopeEnergy) + ' E used</dd>' : '') +
+      n + ' ' + ISOTOPES[key].symbol).join(', ') + ' · ' + energyText(summary.isotopeEnergy) + ' used</dd>' : '') +
+    (Object.keys(summary.orders || {}).length ? '<dt>Isotopes sold by order</dt><dd>' + Object.entries(summary.orders).map(([key, line]) =>
+      line.count + ' ' + ISOTOPES[key].symbol).join(', ') + ' · ' + money(Object.values(summary.orders).reduce((sum, line) => sum + line.flux, 0), 0) + '</dd>' : '') +
     '<dt>Research progress</dt><dd>' + (rows ? Math.round(summary.researchEfficiency * 100) + '% speed' : 'Nothing running') + '</dd></dl>' +
     (rows ? '<ul>' + rows + '</ul>' : '') +
     '<p>Away, the plant runs at ' + Math.round(summary.efficiency * 100) + '% of its electricity and research at ' + Math.round(summary.researchEfficiency * 100) +
@@ -5828,16 +6274,17 @@ const hoverCard = $('hover-card');
 let hoverShown = null, hoverSince = 0, hoverWritten = 0;
 function machineNow(b) {
   const spec = MACHINES[b.type];
-  if (spec.rate) return compact(machineOutput(state, b)) + ' E/s now';
-  if (spec.capacity) return compact(machineCapacity(b) * capacityMultiplier(state)) + ' E of storage';
-  if (b.type === 'exchange') return money(marketPrice(state.time) * saleMultiplier(state)) + ' per E now';
+  if (spec.rate) return powerText(machineOutput(state, b)) + ' now';
+  if (spec.capacity) return energyText(machineCapacity(b) * capacityMultiplier(state)) + ' of storage';
+  if (b.type === 'exchange') return money(marketPrice(state.time) * saleMultiplier(state)) + ' per kWh now';
   if (b.type === 'lab') return state.projects.length ? 'Network researching ' + state.projects.map(p => TECH[p.key].name).join(', ') : 'No project running';
   if (b.type === 'manual') return 'Click, then Space on the mark';
+  if (b.type === 'isostore') return storeCapacity(b) + ' isotope units · plant store ' + amount(isotopeStock(game.materials)) + ' / ' + amount(isotopeCapacity(state));
   if (b.type === 'isotope') return isotopeStatus(b) + (b.status === 'idle' ? '' : ' · ' + ISOTOPES[b.recipe].name + ' ' +
     Math.floor(b.progress / isotopeBatchEnergy(b.recipe) * 100) + '%');
   if (isTower(b.type)) {
     const reactors = reactorsInRange(state, b);
-    return reactors ? 'Cooling ' + reactors + ' reactor' + (reactors === 1 ? '' : 's') + ' · ' + towerStats(b).draw + ' E/s' : 'No reactor in range · idle';
+    return reactors ? 'Cooling ' + reactors + ' reactor' + (reactors === 1 ? '' : 's') + ' · ' + powerText(towerStats(b).draw) : 'No reactor in range · idle';
   }
   return spec.short;
 }
@@ -5887,7 +6334,7 @@ const discoveryDate = at => new Date(at).toLocaleDateString('en-GB', {day: 'nume
 let discoveryFilter = 'all';
 function updateDiscoveryButton() {
   const {found, total} = discoveryProgress(game.discoveries);
-  setText('discovery-button', 'DISCOVERIES ' + found + '/' + total);
+  setText('discovery-count', found + '/' + total);
 }
 function openDiscoveries() {
   cancelRelocation();
@@ -5955,42 +6402,55 @@ function isotopeStatus(b) {
   if (b.status === 'idle') return 'Idle';
   if (b.status === 'paused') return 'Paused';
   if (b.hold === 'reactor') return 'Waiting for a reactor';
+  if (b.hold === 'storage') return 'Isotope storage full';
   return (b.supply ?? 1) < .999 ? 'Short of electricity' : 'Running';
 }
 function isotopePanel(b) {
   const recipes = ISOTOPE_KEYS.map(key => {
     const r = ISOTOPES[key];
     return '<button class="recipe" data-action="isotope-pick-' + key + '" id="recipe-' + key + '"><span class="recipe-symbol">' + r.symbol + '</span>' +
-      '<span class="recipe-name"><strong>' + r.name + '</strong><small>' + r.time + ' s · ' + r.rate + ' E/s · ' + amount(isotopeBatchEnergy(key)) + ' E · ' +
+      '<span class="recipe-name"><strong>' + r.name + '</strong><small>' + r.time + ' s · ' + powerText(r.rate) + ' · ' + energyText(isotopeBatchEnergy(key)) + ' · ' +
       r.units + ' units' + (r.needsReactor ? ' · needs a running reactor' : '') + '</small></span><span class="recipe-value" id="recipe-value-' + key + '"></span></button>';
   }).join('');
-  return stats([['STATUS', 'iso-status', 'Idle'], ['DRAWING', 'iso-draw', '0 E/s'], ['IN STOCK', 'iso-stock', '0']]) +
-    '<span class="section-label">BATCH</span><div class="storage-meter"><i id="iso-progress"></i></div><div class="inline-status" id="iso-progress-text"></div>' +
+  return stats([['STATUS', 'iso-status', 'Idle'], ['DRAWING', 'iso-draw', '0 kW'], ['IN STOCK', 'iso-stock', '0']]) +
+    '<span class="section-label">CURRENT BATCH · <b id="iso-current">None</b></span><div class="storage-meter"><i id="iso-progress"></i></div>' +
+    '<div class="inline-status" id="iso-progress-text"></div><div class="inline-status iso-next" id="iso-next" hidden></div>' +
+    '<span class="section-label">PRODUCTION</span><div class="mode-switch two" role="group" aria-label="Production mode">' +
+    '<button data-action="isotope-mode-single" id="iso-mode-single">SINGLE BATCH</button><button data-action="isotope-mode-continuous" id="iso-mode-continuous">CONTINUOUS</button></div>' +
+    '<p class="mode-text" id="iso-mode-text"></p>' +
     '<span class="section-label">ISOTOPE</span><div class="recipe-list">' + recipes + '</div><p class="mode-text" id="iso-text"></p>' +
     stats([['A BATCH SELLS FOR', 'iso-value', 'ϟ0'], ['ITS ELECTRICITY SOLD', 'iso-cost', 'ϟ0'], ['DIFFERENCE', 'iso-net', 'ϟ0']]) +
     '<div class="inline-status" id="iso-note"></div><div class="settings-row iso-controls">' +
     action('Start', 'isotope-start', {id: 'iso-start'}) + action('Pause', 'isotope-pause', {id: 'iso-pause', type: 'alt'}) +
-    action('Stop', 'isotope-stop', {id: 'iso-stop', type: 'alt'}) + '</div>' +
-    action('Repeat automatically: on', 'isotope-repeat', {full: true, type: 'alt', id: 'iso-repeat'});
+    action('Stop', 'isotope-stop', {id: 'iso-stop', type: 'alt'}) + '</div>';
 }
 const signed = value => (value >= 0 ? '+' : '−') + money(Math.abs(value), 0);
 function updateIsotopePanel(b) {
   const r = ISOTOPES[b.recipe], batch = isotopeBatchEnergy(b.recipe), share = b.progress / batch;
   const running = b.status === 'running', supply = b.supply ?? 1;
   setText('iso-status', isotopeStatus(b));
-  setText('iso-draw', compact(running && !b.hold ? r.rate * supply : 0) + ' E/s');
+  setText('iso-draw', powerText(running && !b.hold ? r.rate * supply : 0));
   setText('iso-stock', compact(game.materials[b.recipe]) + ' ' + r.symbol);
   setWidth('iso-progress', share * 100);
-  const left = (batch - b.progress) / r.rate;
-  setText('iso-progress-text', b.status === 'idle' ? 'Choose an isotope and press Start.' :
-    r.name + ' · ' + Math.floor(share * 100) + '% · ' + formatTime(Math.ceil(left)) + ' left at full power');
-  const time = plantTime(game), value = r.units * isotopePrice(b.recipe, time);
+  const left = (batch - b.progress) / r.rate, idle = b.status === 'idle';
+  setText('iso-current', idle ? 'None' : r.name.toUpperCase());
+  setText('iso-progress-text', idle ? 'Choose an isotope and press Start.' :
+    Math.floor(share * 100) + '% · ' + energyText(b.progress) + ' of ' + energyText(batch) + ' · ' + formatTime(Math.ceil(left)) + ' left at full power');
+  const after = isotopeNext(b);
+  $('iso-next').hidden = idle || (!b.next && !b.repeat);
+  setText('iso-next', 'NEXT BATCH · ' + ISOTOPES[after].name + (b.repeat ? '' : ' (when you start it)') + (b.next ? ' · chosen, after this batch' : ''));
+  for (const [key, on] of [['single', !b.repeat], ['continuous', b.repeat]]) {
+    $('iso-mode-' + key).classList.toggle('active', on); $('iso-mode-' + key).setAttribute('aria-pressed', String(on));
+  }
+  setText('iso-mode-text', b.repeat ? 'Makes batch after batch on its own, pausing when there is no electricity or no room in isotope storage and going on by itself.' :
+    'Makes one batch, stores it and stops. Press Start for another.');
+  const time = plantTime(game), value = r.units * isotopePrice(game, b.recipe, time);
   const surplus = floorSurplus(state), cost = surplus ? 0 : batch * electricityValue(state);
   for (const key of ISOTOPE_KEYS) {
     const button = $('recipe-' + key), item = ISOTOPES[key];
     button.classList.toggle('active', key === b.recipe);
-    button.disabled = b.status !== 'idle' && key !== b.recipe;
-    setText('recipe-value-' + key, money(item.units * isotopePrice(key, time), 0));
+    button.classList.toggle('queued', key === b.next);
+    setText('recipe-value-' + key, money(item.units * isotopePrice(game, key, time), 0));
   }
   setText('iso-text', r.text);
   setText('iso-value', money(value, 0));
@@ -5998,15 +6458,16 @@ function updateIsotopePanel(b) {
   setText('iso-net', signed(value - cost));
   $('iso-net').className = value >= cost ? 'gain' : 'loss';
   setText('iso-note', b.hold === 'reactor' ? r.name + ' needs a running reactor on this floor. It waits, and goes on by itself when one runs.' :
+    b.hold === 'storage' ? 'Isotope storage is full (' + amount(isotopeStock(game.materials)) + ' / ' + amount(isotopeCapacity(state)) +
+      ' units). It waits without drawing electricity and starts the next batch by itself when there is room.' :
     running && supply <= .001 ? 'No electricity in this floor\'s storage, so it is waiting. It starts again by itself when there is some.' :
     running && supply < .999 ? 'Not enough electricity in storage: working at ' + Math.round(supply * 100) + '%. It speeds up by itself when there is more.' :
     surplus ? 'This floor makes more than it can export, so electricity used here would otherwise be wasted.' :
-    'Electricity on this floor sells for ' + money(electricityValue(state)) + ' per E now; ' + r.name + ' pays ' + money(value / batch) + ' per E.');
+    'Electricity on this floor sells for ' + money(electricityValue(state)) + ' per kWh now; ' + r.name + ' pays ' + money(value / batch) + ' per kWh.');
   $('iso-start').disabled = b.status !== 'idle';
   $('iso-pause').disabled = b.status === 'idle';
   $('iso-pause').firstElementChild.textContent = b.status === 'paused' ? 'Resume' : 'Pause';
   $('iso-stop').disabled = b.status === 'idle';
-  $('iso-repeat').firstElementChild.textContent = 'Repeat automatically: ' + (b.repeat ? 'on' : 'off');
 }
 function isotopeAction(what) {
   const b = state.buildings.find(item => item.id === selectedId);
@@ -6018,8 +6479,8 @@ function isotopeAction(what) {
   else if (what === 'stop') {
     const lost = b.progress;
     changed = stopIsotope(b);
-    if (changed && lost > 0) toast('Batch stopped · the ' + compact(lost) + ' E it used is not refunded');
-  } else if (what === 'repeat') changed = setIsotopeRepeat(b, !b.repeat);
+    if (changed && lost > 0) toast('Batch stopped · the ' + energyText(lost) + ' it used is not refunded');
+  } else if (what === 'mode-single' || what === 'mode-continuous') changed = b.repeat !== (what === 'mode-continuous') && setIsotopeRepeat(b, what === 'mode-continuous');
   if (!changed) return;
   sound('ui'); updateMachine(); saveGame();
 }
@@ -6038,25 +6499,104 @@ function openMaterials() {
 function renderMaterials() {
   if (materialsMenu.hidden) return;
   const time = plantTime(game);
-  const signature = ISOTOPE_KEYS.map(key => game.materials[key] + ':' + isotopePrice(key, time)).join('|');
+  const stores = storageFacilities();
+  const signature = marketMinute(time) + '|' + ISOTOPE_KEYS.map(key => game.materials[key] + ':' + orderSignature(key)).join('|') + '|' + isotopeCapacity(state) + '|' +
+    stores.map(({b}) => b.level + ':' + (upgradeInfo(state, b)?.cost <= game.bank.flux)).join(',');
   if (signature === materialsSignature) return;
   materialsSignature = signature;
   const rows = ISOTOPE_KEYS.map(key => {
-    const item = ISOTOPES[key], owned = game.materials[key], price = isotopePrice(key, time);
+    const item = ISOTOPES[key], owned = game.materials[key], price = isotopePrice(game, key, time);
     const sell = [[1, '1'], [10, '10'], [Infinity, 'all']].map(([count, label]) => {
       const quote = isotopeQuote(game, key, count), allowed = owned > 0 && (count === Infinity || owned >= count);
       return action('Sell ' + (label === 'all' ? 'all' : label), 'materials-sell-' + key + '-' + label,
         {type: 'alt', disabled: !allowed, right: allowed ? money(quote.proceeds, 0) : ''});
     }).join('');
+    const change = price / item.price - 1, trend = change > .005 ? 'up' : change < -.005 ? 'down' : '';
     return '<div class="material-row"><span class="recipe-symbol">' + item.symbol + '</span><div class="material-name"><strong>' + item.name + '</strong>' +
       '<small>' + money(price) + ' per unit</small></div><div class="material-figure"><b>' + compact(owned) + '</b><small>IN STOCK</small></div>' +
-      '<div class="material-figure"><b>' + money(owned * price, 0) + '</b><small>VALUE</small></div><div class="material-sell">' + sell + '</div></div>';
+      '<div class="material-figure"><b>' + money(owned * price, 0) + '</b><small>VALUE</small></div><div class="material-sell">' + sell + '</div>' +
+      '<div class="material-market"><canvas class="history material-chart" id="material-chart-' + key + '" width="520" height="64" aria-label="' + item.name +
+      ' price over the last hour"></canvas><div class="material-quote"><span><small>NOW</small><b>' + money(price) + '</b></span><span><small>BASE</small><b>' +
+      money(item.price) + '</b></span><span class="' + trend + '"><small>VS BASE</small><b>' + (change >= 0 ? '+' : '') + (change * 100).toFixed(1) + '%</b></span></div></div>' +
+      orderMarkup(key) + '</div>';
   }).join('');
   materialsMenu.innerHTML = heading('Materials', MACHINES.isotope.color) + '<div class="panel-body">' +
     '<div class="tech-header"><h2>Materials</h2><span>COLLECTION VALUE ' + money(materialsValue(game), 0) + '</span></div>' +
-    '<p>Isotopes made by isotope laboratories on every floor, kept in one stock for the whole plant. Keep them, or sell them for Flux at the price shown on each button. Prices move a little once a minute.</p>' +
+    '<p>Isotopes made by isotope laboratories on every floor, kept in one stock for the whole plant. Keep them, or sell them for Flux at the price shown on each button. Prices change once a minute, wandering up to a quarter either side of the base price and always drifting back towards it. The charts show the last hour. An automatic sell order sells everything above its reserve whenever the price is at or above its minimum, checked every ' + ISOTOPE_ORDERS.interval + ' seconds, on every floor and while the game is closed.</p>' +
     '<p class="keep-legend"><span class="keep-tag">TEMPORARY</span> Lost if you begin again with Scientific Legacy. Isotope sales are not electricity sales: they do not count towards Legacy or programme objectives.</p>' +
-    '<div class="material-list">' + rows + '</div></div>';
+    storageMarkup(stores) + '<div class="material-list">' + rows + '</div></div>';
+  for (const key of ISOTOPE_KEYS) drawMaterialChart(key, time);
+}
+/* An isotope's automatic sell order: on or off, the lowest price it takes,
+   how many to keep back, how many it would sell now, and what it is doing. */
+const ORDER_STATUS = {disabled: 'DISABLED', price: 'WAITING FOR PRICE', stock: 'WAITING FOR STOCK', selling: 'SELLING'};
+function orderSignature(key) {
+  const order = game.isotopeOrders.items[key];
+  return order.on + ':' + order.min + ':' + order.reserve + ':' + order.sold + ':' + orderStatus(game, key);
+}
+function orderMarkup(key) {
+  const order = game.isotopeOrders.items[key], base = ISOTOPES[key].price, status = orderStatus(game, key);
+  const share = Math.round((order.min / base - 1) * 100), rules = ISOTOPE_ORDERS;
+  const step = (label, change, disabled, name) => '<button class="order-step" data-action="materials-order-' + key + '-' + change + '"' +
+    (disabled ? ' disabled' : '') + ' aria-label="' + name + '">' + label + '</button>';
+  return '<div class="material-order ' + status + '"><span class="order-label">AUTO SELL</span>' +
+    '<button class="order-toggle' + (order.on ? ' on' : '') + '" data-action="materials-order-' + key + '-toggle" aria-pressed="' + order.on + '">' + (order.on ? 'ON' : 'OFF') + '</button>' +
+    '<span class="order-field"><small>MIN PRICE</small><span class="order-stepper">' + step('−', 'price-down', order.min <= base * rules.lowest + .005, 'Lower the minimum price') +
+      '<b>' + money(order.min) + '</b>' + step('+', 'price-up', order.min >= base * rules.highest - .005, 'Raise the minimum price') + '</span><em>' + (share >= 0 ? '+' : '') + share + '% of base</em></span>' +
+    '<span class="order-field"><small>KEEP</small><span class="order-stepper">' + step('−', 'reserve-down', order.reserve <= 0, 'Keep fewer back') +
+      '<b>' + amount(order.reserve) + '</b>' + step('+', 'reserve-up', order.reserve >= rules.reserveMost, 'Keep more back') + '</span><em>units in reserve</em></span>' +
+    '<span class="order-field"><small>ELIGIBLE</small><b>' + amount(orderEligible(game, key)) + '</b><em>' + (order.sold ? amount(order.sold) + ' sold · ' + money(order.earned, 0) : 'none sold yet') + '</em></span>' +
+    '<span class="order-status">' + ORDER_STATUS[status] + '</span></div>';
+}
+function changeOrder(spec) {
+  const key = ISOTOPE_KEYS.find(name => spec.startsWith(name + '-'));
+  if (!key || !setIsotopeOrder(game, key, spec.slice(key.length + 1))) return;
+  sound('ui'); materialsSignature = ''; renderMaterials(); saveGame();
+}
+/* One isotope's price over the last hour, on a fixed scale of a quarter
+   either side of base, with base as a dashed line through the middle. */
+const materialHistory = new Float64Array(ISOTOPE_MARKET.history);
+function drawMaterialChart(key, time) {
+  const graph = $('material-chart-' + key);
+  if (!graph) return;
+  const g = graph.getContext('2d'), w = graph.width, h = graph.height, base = ISOTOPES[key].price, limit = ISOTOPE_MARKET.limit;
+  const n = isotopeHistory(game, key, materialHistory, time).length;
+  const x = i => 6 + i * (w - 12) / (n - 1), y = price => h / 2 - (price / base - 1) / limit * (h / 2 - 6);
+  g.clearRect(0, 0, w, h);
+  g.setLineDash([5, 5]); g.strokeStyle = '#9aa99c'; g.lineWidth = 1.2;
+  g.beginPath(); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(x(0), h);
+  for (let i = 0; i < n; i++) g.lineTo(x(i), y(materialHistory[i]));
+  g.lineTo(x(n - 1), h); g.closePath(); g.fillStyle = '#b7d2b25a'; g.fill();
+  g.beginPath();
+  for (let i = 0; i < n; i++) g[i ? 'lineTo' : 'moveTo'](x(i), y(materialHistory[i]));
+  g.strokeStyle = '#447c64'; g.lineWidth = 2.6; g.stroke();
+  g.beginPath(); g.arc(x(n - 1), y(materialHistory[n - 1]), 4, 0, Math.PI * 2); g.fillStyle = '#446f54'; g.fill();
+}
+/* Every isotope storage facility on every floor, for the Materials panel. */
+function storageFacilities() {
+  return Object.entries(game.worlds).flatMap(([world, floor]) => floor.buildings.filter(b => b.type === 'isostore').map(b => ({world, floor, b})));
+}
+function storageMarkup(stores) {
+  const capacity = isotopeCapacity(state), used = isotopeStock(game.materials), full = used >= capacity;
+  const list = stores.map(({world, floor, b}) => {
+    const next = upgradeInfo(floor, b);
+    return '<div class="store-row"><span>' + WORLDS[world].name + ' · ' + machineStage(b) + ' · ' + amount(storeCapacity(b)) + ' units</span>' +
+      (next ? action(next.name.replace('Fit ', '').replace(' compartments', ''), 'materials-upgrade-' + world + '-' + b.id,
+        {type: 'alt', disabled: next.cost > game.bank.flux, right: money(next.cost, 0)}) : '<small>MK-IV</small>') + '</div>';
+  }).join('');
+  return '<div class="store-box' + (full ? ' full' : '') + '"><div class="store-head"><span class="section-label">ISOTOPE STORAGE: ' +
+    amount(used) + ' / ' + amount(capacity) + ' UNITS</span><span class="section-label">' + amount(Math.max(0, capacity - used)) + ' FREE</span></div>' +
+    '<div class="storage-meter"><i style="width:' + Math.min(100, used / capacity * 100) + '%"></i></div>' +
+    (full ? '<p class="store-warning">Storage is full. Laboratories wait, drawing nothing, until isotopes are sold or more storage is built.</p>' : '') +
+    (list || '<p class="store-hint">' + ISOTOPE_SHELF + ' units on the laboratories\' racks. Build an isotope storage facility (' + money(MACHINES.isostore.cost, 0) +
+      ', from Construct) for 100 more; each can be upgraded to 2,000.</p>') + '</div>';
+}
+function upgradeStore(spec) {
+  const [world, id] = spec.split('-'), floor = game.worlds[world], b = floor?.buildings.find(item => item.id === Number(id));
+  if (!b || b.type !== 'isostore' || !upgradeBuilding(floor, b)) return;
+  sound('buy'); toast(WORLDS[world].name + ' isotope store upgraded to ' + machineStage(b));
+  materialsSignature = ''; renderMaterials(); saveGame();
 }
 function sellMaterial(spec) {
   const cut = spec.lastIndexOf('-'), key = spec.slice(0, cut), label = spec.slice(cut + 1);
@@ -6157,6 +6697,8 @@ function buttonAction(e) {
   else if (key === 'programme-complete') completeProgrammeStage();
   else if (key.startsWith('isotope-')) isotopeAction(key.slice(8));
   else if (key.startsWith('materials-sell-')) sellMaterial(key.slice(15));
+  else if (key.startsWith('materials-upgrade-')) upgradeStore(key.slice(18));
+  else if (key.startsWith('materials-order-')) changeOrder(key.slice(16));
   else if (key === 'programme-open') openProgramme();
   else if (key === 'programme-tracker') { game.settings.tracker = game.settings.tracker === false; trackerSignature = ''; updateProgramme(); saveGame(); }
   else if (key === 'reactor-controller' || key === 'reactor-auto') {
@@ -6321,10 +6863,10 @@ function updateResources(dt) {
     uiNumbers[key] = Math.abs(actual[key] - uiNumbers[key]) < .023 ? actual[key] : lerp(uiNumbers[key], actual[key], speed);
   }
   setText('flux-value', amount(uiNumbers.flux, 2));
-  setText('energy-value', compact(roundedEnergy(uiNumbers.energy)));
+  setText('energy-value', energyText(roundedEnergy(uiNumbers.energy)));
   const cap = totalCapacity(state);
-  setText('capacity-value', ' / ' + amount(cap));
-  setText('rate-value', amount(uiNumbers.rate, 1));
+  setText('capacity-value', ' / ' + energyText(cap));
+  setText('rate-value', powerText(uiNumbers.rate));
   setWidth('hud-energy', state.energy / cap * 100);
   setText('zoom-value', Math.round(camera.z * 100) + '%');
   const [x, y] = world(...center()).map(Math.round);
@@ -6349,6 +6891,7 @@ function frame(ms) {
     const dt = Math.min(.5, pending);
     advanceState(state, dt, {complete: researchCompleted, sale: result => sell(1, true, result), shutdown: reactorShutDown, discovery: discoveryFound});
     for (const floor of state.peers) advanceState(floor, dt, elsewhere);
+    runIsotopeOrders(game);
     pending -= dt;
   }
   const dt = Math.min(.1, elapsed);
