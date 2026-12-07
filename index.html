@@ -587,6 +587,10 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
 .material-figure { display: grid; gap: 1px; text-align: right; font: 600 12px var(--mono); }
 .material-sell { display: flex; gap: 4px; }
 .material-sell .action { flex: 1; justify-content: center; padding: 6px 6px; font-size: 11px; white-space: nowrap; gap: 6px; }
+.fuel-section { margin-top: 16px; padding-top: 12px; border-top: 1px solid #dfe5da; }
+.fuel-section > p { margin: 6px 0; }
+.fuel-row { display: grid; grid-template-columns: 34px minmax(110px, 1fr) 84px; gap: 10px; align-items: center; padding: 9px 10px;
+  border: 1px solid #dfe5da; border-radius: 4px; background: #f7f9fb; }
 .material-market { grid-column: 2 / -1; display: flex; align-items: center; gap: 12px; }
 .material-chart { flex: 1; min-width: 0; height: 40px; margin: 0; }
 .material-order { grid-column: 2 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; padding-top: 7px; border-top: 1px dashed #dfe5da; }
@@ -637,7 +641,7 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
         <span class="resource-icon output-icon" data-icon="output"></span><div><span class="resource-label">OUTPUT</span><div class="resource-value"><span id="rate-value">0 kW</span></div></div>
       </div>
     </div>
-    <div class="hud-end"><span id="save-status" class="save-status" role="status"><i></i><span>Autosave on</span></span><button id="discovery-button" class="hud-button plain" title="Scientific discoveries"><span class="hud-long">DISCOVERIES</span><span class="hud-short">FOUND</span> <span id="discovery-count">0/18</span></button><button id="materials-button" class="hud-button plain" title="Materials: isotopes in stock" hidden>MATERIALS</button><button id="library-button" class="hud-button plain" title="Library: how the real thing works">LIBRARY</button><button id="legacy-button" class="hud-button" title="Legacy: begin again for a lasting bonus" hidden></button><button id="settings-button" class="icon-button" aria-label="Settings" title="Settings" data-icon="settings"></button></div>
+    <div class="hud-end"><span id="save-status" class="save-status" role="status"><i></i><span>Autosave on</span></span><button id="discovery-button" class="hud-button plain" title="Scientific discoveries"><span class="hud-long">DISCOVERIES</span><span class="hud-short">FOUND</span> <span id="discovery-count">0/18</span></button><button id="materials-button" class="hud-button plain" title="Materials: isotopes and fusion fuel" hidden>MATERIALS</button><button id="library-button" class="hud-button plain" title="Library: how the real thing works">LIBRARY</button><button id="legacy-button" class="hud-button" title="Legacy: begin again for a lasting bonus" hidden></button><button id="settings-button" class="icon-button" aria-label="Settings" title="Settings" data-icon="settings"></button></div>
   </header>
   <div class="site-label" aria-hidden="true">
     <span class="site-marker"></span><div><strong id="site-name">MAINLAND</strong><span>DRAG GROUND TO PAN · DRAG BUILDINGS TO MOVE</span></div>
@@ -861,6 +865,20 @@ const MACHINES = {
       {name: 'Fit MK-III compartments', cost: 140000, store: 750, stage: 'MK-III'},
       {name: 'Fit MK-IV compartments', cost: 450000, store: 2000, stage: 'MK-IV'}
     ]
+  },
+  /* Fusion fuel processor (2.5). Makes deuterium or tritium, one batch at a
+     time, and its own shielded tanks hold fuel for the whole plant: `store`
+     grams at each stage, added to every other processor's and FUEL_BASE.
+     Priced among the late machines, below an advanced reactor. */
+  fuelproc: {
+    name: 'Fusion fuel processor', tag: 'Fuel Processor', category: 'Fusion facility', color: '#5f86a8',
+    description: 'A compact plant that separates deuterium from water and breeds tritium from lithium, then keeps both in shielded tanks for the coming fusion reactor. It draws from this floor\'s storage.',
+    short: 'Makes and stores deuterium and tritium.', size: 1, cost: 3500000, height: 92, store: 200, baseStage: 'MK-I tanks',
+    tech: 'fusionFuel', limit: 2, upgrades: [
+      {name: 'Fit MK-II tanks', cost: 1200000, store: 600, stage: 'MK-II tanks'},
+      {name: 'Fit MK-III tanks', cost: 4000000, store: 1500, stage: 'MK-III tanks'},
+      {name: 'Fit MK-IV tanks', cost: 12000000, store: 4000, stage: 'MK-IV tanks'}
+    ]
   }
 };
 const ECONOMY = {
@@ -935,7 +953,8 @@ const ECONOMY = {
   }
 };
 const BRANCHES = ['Atomic physics', 'Nuclear physics', 'Electrical engineering', 'Energy storage',
-  'Thermal management', 'Industrial infrastructure', 'Commercial operations', 'Automation', 'Expansion'];
+  'Thermal management', 'Industrial infrastructure', 'Commercial operations', 'Automation', 'Expansion',
+  'Fusion physics', 'Fusion fuel'];
 const TECH = {
   atomic: {branch: 0, col: 0, name: 'Improved atomic experimentation', flux: 320, time: 75, pre: [], boost: {manual: 1.20}, effect: '+20% electricity from timed experiments.'},
   fieldTuning: {branch: 0, col: 1, name: 'Field tuning', flux: 1820, time: 210, pre: ['atomic'], boost: {manual: 1.14}, effect: '+14% manual output. Unlocks the tuned chamber for the manual splitter.'},
@@ -984,7 +1003,18 @@ const TECH = {
   tidalArrays: {branch: 8, col: 1, name: 'Tidal arrays', flux: 190000, time: 1600, pre: ['marine', 'gridSync'], boost: {renewable: 1.15}, effect: '+15% output from tidal, wind and solar machines. Two more tidal turbine slots and variable-pitch blades.'},
   floatingPlants: {branch: 8, col: 2, name: 'Floating plants', flux: 520000, time: 2600, pre: ['tidalArrays', 'largeReactors'], effect: 'Unlocks the floating reactor on Seren Atoll.'},
   highland: {branch: 8, col: 3, name: 'High-altitude engineering', flux: 1500000, time: 3600, pre: ['floatingPlants', 'thermalRecirc'], exportRate: 2600, effect: 'Opens Corran Plateau, a third plant floor, with the wind turbine, the solar field and the observatory. Raises automatic exports to 9.36 GW.'},
-  gasCooling: {branch: 8, col: 4, name: 'High-temperature gas cooling', flux: 6000000, time: 7200, pre: ['highland', 'advancedReactors'], exportRate: 6000, effect: 'Unlocks the gas-cooled reactor on Corran Plateau. Raises automatic exports to 21.6 GW.'}
+  gasCooling: {branch: 8, col: 4, name: 'High-temperature gas cooling', flux: 6000000, time: 7200, pre: ['highland', 'advancedReactors'], exportRate: 6000, effect: 'Unlocks the gas-cooled reactor on Corran Plateau. Raises automatic exports to 21.6 GW.'},
+  /* Fusion (2.5). The road to the experimental tokamak, which is not built
+     yet: these prepare for it. Priced above everything in fission, between
+     about 3 minutes and an hour of a finished plant's income each, and timed
+     at 7 to 20 minutes alone on a finished plant's research network. None is
+     needed by anything outside fusion, and none is kept by the Archive perk. */
+  plasma: {branch: 9, col: 0, name: 'Plasma physics', flux: 2500000, time: 5400, pre: ['advancedReactors'], effect: 'The physics of gas so hot its atoms lose their electrons. Opens fusion research.'},
+  magneticConfinement: {branch: 9, col: 1, name: 'Magnetic confinement', flux: 6000000, time: 7200, pre: ['plasma'], effect: 'Holds plasma away from every wall with magnetic fields. Needed for the tokamak.'},
+  superconductors: {branch: 9, col: 2, name: 'Superconducting magnets', flux: 12000000, time: 9000, pre: ['magneticConfinement'], boost: {fuelDraw: .85}, effect: 'Magnet coils with no electrical resistance. Fusion fuel processors draw 15% less electricity for the same fuel.'},
+  tokamakDesign: {branch: 9, col: 3, name: 'Experimental tokamak design', flux: 25000000, time: 10800, pre: ['magneticConfinement', 'superconductors', 'fusionFuel'], effect: 'The finished blueprint for an experimental fusion reactor. It cannot be built yet: construction comes in a later update.'},
+  commercialFusion: {branch: 9, col: 4, name: 'Commercial fusion systems', flux: 60000000, time: 14400, pre: ['tokamakDesign'], boost: {fuelSpeed: 1.25}, effect: 'Industrial practice for fusion at scale. Fusion fuel processors work 25% faster. Commercial fusion reactors come in a later update.'},
+  fusionFuel: {branch: 10, col: 1, name: 'Fusion fuel engineering', flux: 8000000, time: 7200, pre: ['plasma'], effect: 'Unlocks the fusion fuel processor, which makes and stores deuterium and tritium for the coming tokamak.'},
 };
 
 /* Plant floors. Flux and research are shared between them; storage, machines
@@ -1074,6 +1104,22 @@ const ISOTOPE_MARKET = {step: 60, memory: .92, shock: .042, limit: .25, terms: 6
 const ISOTOPE_ORDERS = {interval: 10, priceStep: .05, lowest: .75, highest: 1.25, reserveStep: 5, reserveMost: 2000};
 /* Units the laboratories' own racks hold before any storage facility. */
 const ISOTOPE_SHELF = 50;
+/* Fusion fuel (2.5), counted in grams and kept in one stock for the whole
+   plant, apart from the isotopes. A processor makes one at a time, like an
+   isotope laboratory: `rate` E/s for `time` s, plus `flux` for chemicals and
+   handling when a batch begins. Deuterium is separated from water: cheap in
+   Flux and steady. Tritium is bred from lithium by the neutrons of a running
+   fission reactor on the same floor: twelve times the electricity per batch,
+   thirty times the Flux, a tenth of the grams. On a finished plant a
+   processor makes about 300 g of deuterium or 12 g of tritium an hour. */
+const FUELS = {
+  deuterium: {name: 'Deuterium', symbol: 'D', rate: 120, time: 120, units: 10, flux: 2000,
+    text: 'Hydrogen with a neutron in its nucleus as well as a proton. About one hydrogen atom in 6,400 in seawater is deuterium, so it is separated from ordinary water, a slow but well understood process.'},
+  tritium: {name: 'Tritium', symbol: 'T', rate: 600, time: 300, units: 1, flux: 60000, needsReactor: true,
+    text: 'Hydrogen with two neutrons. It is radioactive, with a half-life of about 12 years, so almost none exists naturally. It is bred by exposing lithium to the neutrons inside a running fission reactor.'}
+};
+/* Grams held before any processor's tanks: a few sealed cylinders. */
+const FUEL_BASE = 50;
 const RARITIES = {
   common: {name: 'Common', colour: '#7f8781', weight: 55},
   uncommon: {name: 'Uncommon', colour: '#5b9446', weight: 28},
@@ -1262,7 +1308,7 @@ function freshState(world = 'mainland') {
     world, energy: 0, time: 0, nextId: 4, lastAutoSale: 0, splitCount: 0,
     buildings: STARTERS.map(b => ({...b})), discovered: world === 'mainland' ? ['auto'] : [], projects: [], autoSell: true,
     bank: {flux: 0, earned: 0}, done: [], settings: {volume: .30, mute: false},
-    legacy: freshLegacy(), links: 0, peers: [], discoveries: {}, discoveryClock: 0, materials: freshMaterials()
+    legacy: freshLegacy(), links: 0, peers: [], discoveries: {}, discoveryClock: 0, materials: freshMaterials(), fuel: freshFuel()
   };
 }
 function freshLegacy() { return {points: 0, total: 0, resets: 0, past: 0, perks: {}}; }
@@ -1270,7 +1316,7 @@ function freshGame() {
   return linkGame({
     current: 'mainland', worlds: {mainland: freshState()}, bank: {flux: 0, earned: 0}, done: [],
     legacy: freshLegacy(), library: {}, settings: {volume: .30, mute: false}, discoveries: {}, ventures: freshVentures(),
-    programme: freshProgramme(), projects: [], materials: freshMaterials(), firstSteps: [], market: freshMarket(), isotopeOrders: freshIsotopeOrders()
+    programme: freshProgramme(), projects: [], materials: freshMaterials(), firstSteps: [], market: freshMarket(), isotopeOrders: freshIsotopeOrders(), fuel: freshFuel()
   });
 }
 function worldOpen(game, id) { return !WORLDS[id].tech || game.done.includes(WORLDS[id].tech); }
@@ -1283,7 +1329,7 @@ function linkGame(game) {
     const floor = game.worlds[id];
     floor.world = id; floor.bank = game.bank; floor.done = game.done;
     floor.settings = game.settings; floor.legacy = game.legacy; floor.discoveries = game.discoveries;
-    floor.programme = game.programme; floor.projects = game.projects; floor.materials = game.materials;
+    floor.programme = game.programme; floor.projects = game.projects; floor.materials = game.materials; floor.fuel = game.fuel;
     floor.links = open.length - 1;
     floor.peers = open.filter(other => other !== id).map(other => game.worlds[other]);
   }
@@ -1649,6 +1695,8 @@ function advanceState(state, dt, callbacks = {}) {
   } else state.coolingSupply = 1;
   // Isotope laboratories draw next, from what is left, before any export.
   isotopeStep(state, dt, share, ledger);
+  // Fusion fuel processors next, from what is left.
+  fuelStep(state, dt, share, ledger);
   // The research network: this floor's labs push every running project
   // on by their share, so the floors together give the network's speed,
   // split evenly between the projects. Offline the share is scaled here,
@@ -1715,7 +1763,7 @@ function advanceIdle(state, seconds, shares = {}) {
 function offlineProgress(game, seconds, shares = {}) {
   const projects = game.projects.map(project => ({key: project.key, before: 1 - project.remaining / TECH[project.key].time}));
   const summary = {away: Math.max(0, seconds), counted: 0, produced: 0, drawn: 0, sold: 0, flux: 0, research: projects, isotopes: {}, isotopeEnergy: 0,
-    orders: {}, efficiency: shares.production ?? ECONOMY.offlineProduction, researchEfficiency: shares.research ?? ECONOMY.offlineResearch};
+    fuel: {}, fuelEnergy: 0, fuelFlux: 0, orders: {}, efficiency: shares.production ?? ECONOMY.offlineProduction, researchEfficiency: shares.research ?? ECONOMY.offlineResearch};
   // Every floor steps through the same slice of time before the next slice,
   // and the isotope orders run between slices, so isotopes made on any floor,
   // the shared storage and the orders' sales all happen in the order they
@@ -1738,6 +1786,8 @@ function offlineProgress(game, seconds, shares = {}) {
     for (const key of ['produced', 'drawn', 'sold', 'flux']) summary[key] += ledger[key];
     summary.isotopeEnergy += ledger.isotopeEnergy || 0;
     for (const [key, n] of Object.entries(ledger.isotopes || {})) summary.isotopes[key] = (summary.isotopes[key] || 0) + n;
+    summary.fuelEnergy += ledger.fuelEnergy || 0; summary.fuelFlux += ledger.fuelFlux || 0;
+    for (const [key, n] of Object.entries(ledger.fuel || {})) summary.fuel[key] = (summary.fuel[key] || 0) + n;
   }
   for (const project of projects) {
     const still = game.projects.find(p => p.key === project.key);
@@ -1793,7 +1843,7 @@ function validPlacement(state, type, x, y, map = occupied(state.buildings)) {
 }
 function construct(state, type, x, y, map) {
   if (validPlacement(state, type, x, y, map)) return null;
-  const building = newIsotopeFields(newReactorFields({id: state.nextId++, type, x, y, level: 0, purchasedAt: state.time, paidFlux: MACHINES[type].cost}));
+  const building = newFuelFields(newIsotopeFields(newReactorFields({id: state.nextId++, type, x, y, level: 0, purchasedAt: state.time, paidFlux: MACHINES[type].cost})));
   state.bank.flux -= MACHINES[type].cost;
   state.buildings.push(building);
   discoverConstruction(state, type);
@@ -2062,6 +2112,140 @@ function isotopeStep(state, dt, share = 1, ledger) {
     }
     b.supply = b.status !== 'running' || wanted <= 0 ? 1 : Math.min(1, got / wanted);
   }
+}
+/* Fusion fuel (2.5). Deuterium and tritium, in grams, in one stock for the
+   whole plant (game.fuel, linked to every floor as floor.fuel), apart from
+   the isotopes and with its own capacity: FUEL_BASE plus the tanks of every
+   processor on every floor. A processor works like an isotope laboratory:
+   a recipe, Single batch or Continuous, a recipe chosen mid-batch waits for
+   the batch in hand, and room is promised to a batch before it begins. It
+   also pays its recipe's Flux when a batch begins, and tritium needs a
+   running fission reactor on the same floor. */
+const FUEL_KEYS = Object.keys(FUELS);
+function freshFuel() {
+  const stock = {};
+  for (const key of FUEL_KEYS) stock[key] = 0;
+  return stock;
+}
+function newFuelFields(building) {
+  if (building.type === 'fuelproc') Object.assign(building, {recipe: FUEL_KEYS[0], status: 'idle', progress: 0, repeat: true, next: null});
+  return building;
+}
+/* What a recipe costs on this floor: Superconducting magnets cut the draw
+   (and so the electricity a batch needs); Commercial fusion systems speed
+   it up (same electricity, sooner). */
+const fuelRate = (state, key) => FUELS[key].rate * technologyFactor(state, 'fuelDraw') * technologyFactor(state, 'fuelSpeed');
+const fuelTime = (state, key) => FUELS[key].time / technologyFactor(state, 'fuelSpeed');
+const fuelBatchEnergy = (state, key) => fuelRate(state, key) * fuelTime(state, key);
+function fuelCapacity(state) {
+  let capacity = FUEL_BASE;
+  for (const b of state.buildings) if (b.type === 'fuelproc') capacity += storeCapacity(b);
+  for (const floor of state.peers) for (const b of floor.buildings) if (b.type === 'fuelproc') capacity += storeCapacity(b);
+  return capacity;
+}
+function fuelStock(fuel) {
+  let grams = 0;
+  for (const key of FUEL_KEYS) grams += fuel[key];
+  return grams;
+}
+function floorFuelReserved(buildings, except) {
+  let grams = 0;
+  for (const b of buildings) {
+    if (b.type === 'fuelproc' && b !== except && b.status !== 'idle' && b.progress > 0) grams += FUELS[b.recipe].units;
+  }
+  return grams;
+}
+function fuelReserved(state, except) {
+  let grams = floorFuelReserved(state.buildings, except);
+  for (const floor of state.peers) grams += floorFuelReserved(floor.buildings, except);
+  return grams;
+}
+const fuelRoom = (state, building) => building.progress > 0 ||
+  fuelStock(state.fuel) + fuelReserved(state, building) + FUELS[building.recipe].units <= fuelCapacity(state);
+const reactorRunning = state => state.buildings.some(b => isReactor(b.type) && !b.shutdown);
+/* Why a running processor is not making anything now: 'reactor', 'storage',
+   'flux' (cannot pay for the next batch), or ''. */
+function fuelHold(state, building) {
+  if (building.status !== 'running') return '';
+  if (FUELS[building.recipe].needsReactor && !reactorRunning(state)) return 'reactor';
+  if (!fuelRoom(state, building)) return 'storage';
+  if (building.progress <= 0 && state.bank.flux < FUELS[building.recipe].flux) return 'flux';
+  return '';
+}
+const isLine = building => building.type === 'isotope' || building.type === 'fuelproc';
+const lineRecipes = building => building.type === 'fuelproc' ? FUELS : ISOTOPES;
+function selectFuel(building, key) {
+  if (building.type !== 'fuelproc' || !Object.hasOwn(FUELS, key)) return false;
+  // Nothing drawn or paid yet (idle, or waiting before its first kilowatt-hour):
+  // there is no batch in hand, so the choice applies at once.
+  if (building.status === 'idle' || building.progress <= 0) { building.recipe = key; building.next = null; return true; }
+  const next = key === building.recipe ? null : key;
+  if (next === building.next) return false;
+  building.next = next;
+  return true;
+}
+function startFuel(building, key = building.recipe) {
+  if (building.type !== 'fuelproc' || building.status !== 'idle' || !Object.hasOwn(FUELS, key)) return false;
+  building.recipe = key; building.next = null;
+  building.status = 'running'; building.progress = 0;
+  return true;
+}
+/* Stopping throws the batch away: neither its electricity nor its Flux is
+   refunded. A recipe chosen for next becomes the one selected. */
+function stopFuel(building) {
+  if (building.type !== 'fuelproc' || building.status === 'idle') return false;
+  building.status = 'idle'; building.progress = 0; building.supply = 1;
+  if (building.next) { building.recipe = building.next; building.next = null; }
+  return true;
+}
+function setFuelRepeat(building, on) {
+  if (building.type !== 'fuelproc') return false;
+  building.repeat = !!on;
+  return true;
+}
+/* One step for every processor on a floor, exactly as isotopeStep, plus the
+   Flux paid as each batch begins (never twice: progress above nought means
+   paid, and that is saved). */
+function fuelStep(state, dt, share = 1, ledger) {
+  for (const b of state.buildings) {
+    if (b.type !== 'fuelproc') continue;
+    b.hold = fuelHold(state, b);
+    if (b.status !== 'running' || b.hold) { b.supply = b.status === 'running' ? 0 : 1; continue; }
+    const key = b.recipe, recipe = FUELS[key], batch = fuelBatchEnergy(state, key);
+    let budget = fuelRate(state, key) * dt * share;
+    const wanted = budget;
+    let got = 0;
+    while (budget > 1e-12) {
+      if (!fuelRoom(state, b)) { b.hold = 'storage'; break; }
+      if (b.progress <= 0) {
+        // Nothing to draw this step: do not pay for a batch that cannot start.
+        if (state.energy <= 0) break;
+        if (state.bank.flux < recipe.flux) { b.hold = 'flux'; break; }
+        state.bank.flux -= recipe.flux;
+        if (ledger) ledger.fuelFlux = (ledger.fuelFlux || 0) + recipe.flux;
+      }
+      const take = Math.min(budget, Math.max(0, batch - b.progress), Math.max(0, state.energy));
+      state.energy -= take; b.progress += take; budget -= take; got += take;
+      if (ledger) ledger.fuelEnergy = (ledger.fuelEnergy || 0) + take;
+      // A paid batch that has drawn nothing yet still counts as begun.
+      if (b.progress <= 0) b.progress = 1e-9;
+      if (b.progress < batch - 1e-7) break;
+      b.progress = 0;
+      state.fuel[b.recipe] += recipe.units;
+      if (ledger) { ledger.fuel = ledger.fuel || {}; ledger.fuel[b.recipe] = (ledger.fuel[b.recipe] || 0) + recipe.units; }
+      if (b.next) { b.recipe = b.next; b.next = null; }
+      if (!b.repeat) { b.status = 'idle'; break; }
+      if (b.recipe !== key) break;
+    }
+    b.supply = b.status !== 'running' || wanted <= 0 ? 1 : Math.min(1, got / wanted);
+  }
+}
+/* Takes fuel from the plant's stock, all or nothing, never below nought.
+   For the experimental tokamak to come; nothing uses it yet. */
+function takeFuel(game, key, grams) {
+  if (!Object.hasOwn(FUELS, key) || !Number.isFinite(grams) || grams < 0 || game.fuel[key] < grams) return false;
+  game.fuel[key] -= grams;
+  return true;
 }
 /* The isotope market (2.4). Prices are a pure function of the save's market
    seed, the isotope and the minute of plant time, so they are the same after
@@ -2454,6 +2638,8 @@ function beginAgain(game) {
   game.materials = freshMaterials();
   // So are the automatic isotope sell orders. Electricity standing orders are untouched.
   game.isotopeOrders = freshIsotopeOrders();
+  // Fusion fuel goes with them; the processors went with the plant.
+  game.fuel = freshFuel();
   linkGame(game);
   return gained;
 }
@@ -2468,7 +2654,7 @@ function serializeGame(game, indent) {
   return JSON.stringify({
     version: 3, balance: SAVE_BALANCE, current: game.current, flux: game.bank.flux, earned: game.bank.earned, done: game.done,
     legacy: game.legacy, library: game.library, settings: game.settings, discoveries: game.discoveries, ventures: game.ventures,
-    programme: game.programme, research: game.projects, materials: game.materials, market: game.market, isotopeOrders: game.isotopeOrders, firstSteps: game.firstSteps, worlds, savedAt: Date.now()
+    programme: game.programme, research: game.projects, materials: game.materials, market: game.market, isotopeOrders: game.isotopeOrders, fuel: game.fuel, firstSteps: game.firstSteps, worlds, savedAt: Date.now()
   }, null, indent);
 }
 const LEGACY_RESEARCH_TIME = {
@@ -2564,6 +2750,15 @@ function parseGame(raw) {
     if (Number.isInteger(seed) && seed >= 0 && seed < 4294967296) game.market.seed = seed;
     // Automatic isotope sell orders (2.4). Older saves have none: all off.
     parseIsotopeOrders(game.isotopeOrders, saved.isotopeOrders);
+    // Fusion fuel in stock (2.5). Older saves have none.
+    if (saved.fuel !== undefined) {
+      if (!saved.fuel || typeof saved.fuel !== 'object') badSave();
+      for (const key of FUEL_KEYS) {
+        const n = saved.fuel[key] ?? 0;
+        if (!Number.isSafeInteger(n) || n < 0) badSave();
+        game.fuel[key] = n;
+      }
+    }
     // Isotopes in stock (2.0). Older saves have none.
     if (saved.materials !== undefined) {
       if (!saved.materials || typeof saved.materials !== 'object') badSave();
@@ -2724,6 +2919,25 @@ function parseWorld(saved, id, doneList, version) {
       // The recipe chosen for after this batch (2.4). Older saves have none.
       if (b.next != null) {
         if (!Object.hasOwn(ISOTOPES, b.next)) bad();
+        if (building.status !== 'idle' && b.next !== building.recipe) building.next = b.next;
+      }
+    }
+    if (b.type === 'fuelproc') {
+      // Fusion fuel processors (2.5), checked like laboratories. Progress is
+      // checked against the largest a batch can be, before any technology
+      // cuts it; a batch already past a smaller size finishes on the next step.
+      newFuelFields(building);
+      if (b.recipe !== undefined && !Object.hasOwn(FUELS, b.recipe)) bad();
+      if (b.status !== undefined && !['idle', 'running', 'paused'].includes(b.status)) bad();
+      if (b.recipe !== undefined) building.recipe = b.recipe;
+      if (b.status !== undefined) building.status = b.status;
+      if (b.progress !== undefined) {
+        if (!validQuantity(b.progress) || b.progress >= FUELS[building.recipe].rate * FUELS[building.recipe].time) bad();
+        building.progress = building.status === 'idle' ? 0 : b.progress;
+      }
+      if (b.repeat !== undefined) building.repeat = b.repeat === true;
+      if (b.next != null) {
+        if (!Object.hasOwn(FUELS, b.next)) bad();
         if (building.status !== 'idle' && b.next !== building.recipe) building.next = b.next;
       }
     }
@@ -2896,7 +3110,19 @@ const LIBRARY = {
   branch8: {group: "Technology", title: "Expansion",
     short: "Opens other plant floors, each with its own machines.",
     how: "Offshore engineering opens Seren Atoll and High-altitude engineering opens Corran Plateau. Flux and technologies are shared between floors; storage, machines and the price are not. Every other open floor lifts output everywhere by a tenth. Real grids are tied together for the same reason: the weather, the price and the demand are different somewhere else.",
-    deep: "Electricity prices differ from place to place, because the weather, the mix of power stations and the time of day all differ. An interconnector is a high capacity link between two grids that lets power flow from the cheaper side to the dearer one, which evens the prices out and lets each side lean on the other in a shortage. Over long distances, and always under the sea, these links use direct current at very high voltage instead of the alternating current of the grids themselves. A long cable behaves like a capacitor, and with alternating current it must be charged and discharged fifty times a second, which over more than a few tens of kilometres under water uses up the cable's capacity before much useful power gets through. Direct current has no such loss. It also lets two grids trade without having to keep their frequencies in step. At each end a converter station covering several football pitches turns one kind of current into the other using stacks of power electronics. Links of this kind now run for hundreds of kilometres: the cable between Norway and Britain is about 720 kilometres long and carries 1,400 megawatts."}
+    deep: "Electricity prices differ from place to place, because the weather, the mix of power stations and the time of day all differ. An interconnector is a high capacity link between two grids that lets power flow from the cheaper side to the dearer one, which evens the prices out and lets each side lean on the other in a shortage. Over long distances, and always under the sea, these links use direct current at very high voltage instead of the alternating current of the grids themselves. A long cable behaves like a capacitor, and with alternating current it must be charged and discharged fifty times a second, which over more than a few tens of kilometres under water uses up the cable's capacity before much useful power gets through. Direct current has no such loss. It also lets two grids trade without having to keep their frequencies in step. At each end a converter station covering several football pitches turns one kind of current into the other using stacks of power electronics. Links of this kind now run for hundreds of kilometres: the cable between Norway and Britain is about 720 kilometres long and carries 1,400 megawatts."},
+  fuelproc: {group: "Machines", title: "Fusion fuel processor",
+    short: "Makes deuterium and tritium, and keeps them for the coming fusion reactor.",
+    how: "A processor makes one fuel at a time in batches, like an isotope laboratory: it draws a steady amount of electricity from its own floor's storage and pays a sum of Flux as each batch begins, for chemicals and handling. Deuterium is cheap and quick; tritium needs twelve times the electricity and thirty times the Flux for a tenth of the grams, and only works while a fission reactor runs on the same floor. Its shielded tanks add to one fuel store for the whole plant, kept apart from the isotopes, and can be enlarged three times. When the tanks are full it waits, drawing nothing, and starts again by itself when there is room. The fuel is for the experimental tokamak, which comes in a later update.",
+    deep: "Deuterium is hydrogen with a neutron as well as a proton in its nucleus. About one hydrogen atom in 6,400 is deuterium, so the oceans hold an almost limitless supply, and it is separated from ordinary water by processes that take advantage of the slightly heavier atom: exchange between water and hydrogen sulphide at two temperatures, then distillation or electrolysis to finish. Canada made most of the world's heavy water this way for its CANDU reactors. Tritium, with two neutrons, is another matter. It is radioactive, giving off a weak beta particle, with a half-life of about 12.3 years, so there is almost none in nature. It is made by neutrons: some comes as a by-product from heavy water reactors, and it can be bred deliberately by placing lithium-6 where neutrons are plentiful, since a lithium-6 nucleus that captures a neutron splits into a helium nucleus and a tritium nucleus. The whole world's civil stock is only a few tens of kilograms, which is why future fusion power stations plan to breed their own tritium in a lithium blanket wrapped round the plasma."},
+  branch9: {group: "Technology", title: "Fusion physics",
+    short: "Joining light nuclei, and holding a plasma hot enough to do it.",
+    how: "Plasma physics opens the branch. Magnetic confinement and Superconducting magnets lead to the Experimental tokamak design, the blueprint for the first fusion reactor; Commercial fusion systems prepares for fusion at scale. No fusion reactor can be built yet: these come in a later update. Superconducting magnets also cut the electricity fuel processors need, and Commercial fusion systems makes them work faster.",
+    deep: "Fission splits heavy nuclei; fusion joins light ones. The easiest reaction joins deuterium and tritium into a helium nucleus and a fast neutron, releasing about 17.6 million electron volts, several million times more energy per kilogram than burning coal. The difficulty is that nuclei are positively charged and repel each other, so they must collide very fast, which means a temperature of around 150 million degrees, ten times hotter than the centre of the Sun. At that temperature the gas is a plasma, its electrons stripped from their nuclei, and no material wall can touch it. A tokamak, a Soviet design from the 1950s whose name is a Russian acronym, holds the plasma in a ring shaped chamber with magnetic fields: coils around the ring and a current driven through the plasma itself twist the field lines so that charged particles follow them round and round without reaching the wall. Heating comes from that current, from beams of fast neutral atoms and from radio waves. The test of success is the triple product of density, temperature and how long the heat is held, which must pass a threshold known as the Lawson criterion. Large magnets carrying huge currents would waste enormous power as heat in copper, so modern machines use superconducting coils of niobium alloys cooled by liquid helium to about four degrees above absolute zero, where their resistance vanishes. The JET tokamak in England set a record of 69 megajoules of fusion energy in 2023, and ITER, being built in southern France, aims to produce ten times the heating power it is given."},
+  branch10: {group: "Technology", title: "Fusion fuel",
+    short: "Making and keeping deuterium and tritium.",
+    how: "Fusion fuel engineering, after Plasma physics, unlocks the fusion fuel processor. Fuel is counted in grams and kept in one stock for the whole plant, apart from the isotopes, with its own capacity: 50 g in sealed cylinders plus every processor's tanks. It is not sold; it waits for the experimental tokamak.",
+    deep: "A fusion power station needs remarkably little fuel. The deuterium and tritium in a tokamak's plasma at any moment weigh well under a gram, and a large power station would burn a few hundred grams a day. Deuterium is no problem: there is enough in seawater for millions of years. Tritium is the limit. Because it decays, losing about five per cent a year, it cannot be stockpiled for long, and the present supply, mostly a by-product of Canadian heavy water reactors, would not keep many fusion power stations running. Designs therefore surround the plasma with a blanket containing lithium. The fast neutrons from fusion reach the blanket, where some are captured by lithium and breed new tritium, which is extracted and fed back into the plasma. Each fusion reaction uses one tritium nucleus and makes one neutron, so the blanket has to make slightly more than one tritium for every neutron it receives, helped by materials such as beryllium or lead that multiply neutrons. Showing this breeding cycle works is one of the main jobs of ITER's test blanket modules. Tritium also has to be handled carefully: it is mildly radioactive, and as hydrogen it seeps through many metals, so it is kept in sealed, shielded systems and often stored bound into metal as a hydride."}
 };
 const LIBRARY_GROUPS = ['The basics', 'Machines', 'Technology'];
 /* The page for a machine type, a technology or a page's own key. */
@@ -2963,7 +3189,12 @@ function buildStage(stage) {
     stageStarters(corran, 3, 4, 3);
     stagePlant(corran, [['auto', 0, 3, 2], ['auto', 1, 3, 2], ...row('storage', -2, -3, 3, 4), ['lab', -3, 1, 2],
       ...row('wind', 4, -3, 4, 1), ['solar', 4, -1, 1], ['solar', 6, -1, 1],
-      ['observatory', 2, 1, 0], ['observatory', 2, 2, 0], ['gas', 4, 2, 1]]);
+      ['observatory', 2, 1, 0], ['observatory', 2, 2, 0], ['gas', 4, 2, 1], ['fuelproc', 3, 0, 2], ['fuelproc', 3, -1, 0]]);
+    // Two fusion fuel processors (2.5) by the gas-cooled reactor: tritium batch after batch, and one deuterium batch.
+    const [tritium, deuterium] = corran.buildings.filter(b => b.type === 'fuelproc').map(newFuelFields);
+    Object.assign(tritium, {recipe: 'tritium', status: 'running', progress: 40000, repeat: true});
+    Object.assign(deuterium, {recipe: 'deuterium', status: 'running', progress: 6000, repeat: false});
+    Object.assign(game.fuel, {deuterium: 420, tritium: 18});
     game.bank.flux = 26400000; game.bank.earned = 61000000;
     Object.assign(game.legacy, {points: 4, total: 6, resets: 1, past: 7200000, perks: {notes: 1}});
   }
@@ -3011,7 +3242,7 @@ const starterCable = [[.5, 1.23], [.5, .48], [-.5, .48], [-.5, -.48], [.5, -.48]
 const CABLE_HUBS = ['battery', 'storage', 'exchange'];
 function wired(type) {
   const spec = MACHINES[type];
-  return !!spec && (['manual', 'auto', 'battery', 'storage', 'exchange', 'isotope', 'intake'].includes(type) ||
+  return !!spec && (['manual', 'auto', 'battery', 'storage', 'exchange', 'isotope', 'intake', 'fuelproc'].includes(type) ||
     isReactor(type) || isTower(type) || spec.kind === 'renewable');
 }
 function cableNetwork(buildings) {
@@ -3483,6 +3714,49 @@ function isotopeArt(ctx, t, active, progress, selected) {
     ctx.restore();
   }
 }
+/* The fusion fuel processor (2.5): a compact processing block with a
+   shielded cylinder tank beside it, a second and third tank at higher tank
+   stages, pipework between them, and small blue lamps that step along while
+   it works. Selected, a thin bar shows the batch. */
+function fuelProcessorArt(ctx, t, active, progress, selected, level) {
+  // The processing block, its roof and a vent.
+  solid(ctx, .12, .14, .40, .44, 12, 30, 'white');
+  solid(ctx, .14, .16, .36, .40, 42, 4, 'light');
+  vents(ctx, .52, .22, 22, 3, .16, 'right');
+  face(ctx, .16, .58, 14, .14, 18, '#d9dfd6', 'left', '#aeb8af');
+  // A row of blue lamps on a dark panel on the front: they step along while it works.
+  face(ctx, .30, .58, 29, .20, 9, '#3f4c55', 'left', '#2d383f');
+  for (let i = 0; i < 4; i++) {
+    const on = active ? .5 + .5 * Math.max(0, Math.sin(t * 3.2 - i * .9)) : .3;
+    light(ctx, .33 + i * .045, .58, 33.5, active ? '#8fd0ff' : '#9aa6ad', on, 2.1);
+  }
+  // Tanks: one at MK-I, two from MK-II, three at MK-IV, each shielded with a
+  // dark band and capped in metal.
+  const tanks = level >= 3 ? 3 : level >= 1 ? 2 : 1, height = 30 + Math.min(level, 3) * 5;
+  const spots = [[.72, .70], [.72, .34], [.40, .78]];
+  // Pipework from the block to each tank, behind the tanks.
+  pipe(ctx, [[.50, .48, 26], [.64, .62, 26]], 'metal', 3);
+  if (tanks > 1) pipe(ctx, [[.50, .30, 30], [.64, .32, 30]], 'metal', 3);
+  if (tanks > 2) pipe(ctx, [[.34, .58, 22], [.38, .70, 22]], 'metal', 3);
+  for (let i = 0; i < tanks; i++) {
+    const [x, y] = spots[i];
+    cylinder(ctx, x, y, 12, 4, 11.5, 'metal');
+    cylinder(ctx, x, y, 16, height, 10, 'white');
+    cylinder(ctx, x, y, 16 + height * .55, 3, 10.6, 'metal');
+    cylinder(ctx, x, y, 16 + height, 3, 8, 'metal');
+    light(ctx, x, y, 19 + height, active ? '#8fcbf2' : '#c9cfc6', active ? .55 + .3 * Math.sin(t * 1.7 + i) : .4, 1.8);
+  }
+  // A status lamp on the roof.
+  light(ctx, .26, .28, 49, active ? '#7fc4ef' : '#c9cfc6', active ? .9 : .5, 2.1);
+  if (selected && progress >= 0) {
+    const [bx, by] = floorPoint(.4, .4, 74);
+    ctx.save();
+    ctx.fillStyle = '#dfe5dccc'; ctx.fillRect(bx - 15, by, 30, 4);
+    ctx.fillStyle = '#5f86a8'; ctx.fillRect(bx - 15, by, 30 * clamp(progress, 0, 1), 4);
+    ctx.strokeStyle = '#9aa89c'; ctx.lineWidth = .6; ctx.strokeRect(bx - 15, by, 30, 4);
+    ctx.restore();
+  }
+}
 function coolingTower(ctx, x, y, t, active, upgraded) {
   cylinder(ctx, x, y, 16, 12, 26, 'metal');
   cylinder(ctx, x, y, 28, 42, 18, 'white', 25);
@@ -3742,6 +4016,7 @@ function drawMachine(ctx, building, opts = {}) {
   if (type === 'lab') labArt(ctx, t, opts.research, opts.crew || [], level);
   if (type === 'isotope') isotopeArt(ctx, t, opts.active, opts.progress ?? -1, opts.selected);
   if (type === 'isostore') isotopeStoreArt(ctx, t, level, opts.store || 0);
+  if (type === 'fuelproc') fuelProcessorArt(ctx, t, opts.active, opts.progress ?? -1, opts.selected, level);
   if (WORLD_ART[type]) WORLD_ART[type](ctx, t, opts.active, level, opts.sun);
   if (spec.reactorTier !== undefined) {
     ctx.save();
@@ -5090,10 +5365,11 @@ function renderWorld(t, dt) {
     }
     const reactor = isReactor(b.type);
     const working = isTower(b.type) ? (state.coolingSupply ?? 1) > 0 && reactorsInRange(state, b) > 0 :
-      b.type === 'isotope' ? b.status === 'running' && !b.hold && (b.supply ?? 1) > 0 : active && !(reactor && b.shutdown);
+      isLine(b) ? b.status === 'running' && !b.hold && (b.supply ?? 1) > 0 : active && !(reactor && b.shutdown);
     drawMachine(ctx, b, {time: still ? 0 : t, active: working, fill, crew, research: state.projects.length > 0, selected: b.id === selectedId,
       heat: reactor ? b.heat ?? 0 : 0, shutdown: reactor && !!b.shutdown,
-      progress: b.type === 'isotope' && b.status !== 'idle' ? b.progress / isotopeBatchEnergy(b.recipe) : -1,
+      progress: b.status === undefined || b.status === 'idle' ? -1 : b.type === 'isotope' ? b.progress / isotopeBatchEnergy(b.recipe) :
+        b.type === 'fuelproc' ? b.progress / fuelBatchEnergy(state, b.recipe) : -1,
       store: b.type === 'isostore' ? isotopeStock(state.materials) / isotopeCapacity(state) : 0,
       sun: daylight(state, MACHINES[b.type]),
       hovered: b.id === hoverId, pulse: b.type === 'manual' ? Math.max(0, 1 - (t - lastSplit) / .54) : 0,
@@ -5557,6 +5833,8 @@ function renderMachine(b) {
       '<div class="inline-status" id="reactor-note"></div>' + upgradeMarkup(b);
   } else if (b.type === 'isotope') {
     inner = isotopePanel(b);
+  } else if (b.type === 'fuelproc') {
+    inner = fuelPanel(b) + upgradeMarkup(b);
   } else if (b.type === 'isostore') {
     inner = stats([['PLANT STORE', 'store-used', '0 / 50'], ['FREE', 'store-free', '50'], ['THIS FACILITY', 'store-own', '100']]) +
       '<div class="storage-meter"><i id="store-meter"></i></div><p id="store-note"></p>' + upgradeMarkup(b);
@@ -5593,7 +5871,7 @@ function updateUpgrade(b, prefix = '') {
   else if (upgrade.rate) effect = powerText(upgrade.rate) + ' base output' +
     (b.type === 'auto' && b.level === 0 && !done(state, 'selling') ? ' · Faster standing orders' : '');
   else if (upgrade.cooling) effect = '−' + upgrade.cooling + ' heat · ' + powerText(upgrade.draw);
-  else if (upgrade.store) effect = 'Holds ' + amount(upgrade.store) + ' isotope units';
+  else if (upgrade.store) effect = b.type === 'fuelproc' ? 'Tanks hold ' + amount(upgrade.store) + ' g of fusion fuel' : 'Holds ' + amount(upgrade.store) + ' isotope units';
   else if (b.type === 'lab') effect = 'Best-equipped lab adds to research speed';
   setText(prefix + 'upgrade-note', locked ? 'Requires ' + TECH[upgrade.tech].name :
     (effect && missing > 0 ? effect + ' · ' : effect) + (missing > 0 ? money(missing) + ' more' : ''));
@@ -5688,6 +5966,9 @@ function updateMachine() {
       (done(state, 'selling') ? 'Auto-selling' : 'Standing orders at a discount') + ' · Up to ' + powerText(rate));
   } else if (b.type === 'isotope') {
     updateIsotopePanel(b);
+  } else if (b.type === 'fuelproc') {
+    updateFuelPanel(b);
+    updateUpgrade(b);
   } else if (b.type === 'isostore') {
     const capacity = isotopeCapacity(state), used = isotopeStock(game.materials);
     setText('store-used', amount(used) + ' / ' + amount(capacity));
@@ -5808,7 +6089,7 @@ function updateBuild() {
       if (!revealed[index]) return '<button class="build-item undiscovered" disabled aria-label="Undiscovered building">' +
         preview + '<strong aria-hidden="true">???</strong></button>';
       const effect = spec.rate ? '+' + powerText(spec.rate) : spec.capacity ? '+' + energyText(spec.capacity) + ' storage' :
-        spec.cooling ? '−' + spec.cooling + ' heat · ' + powerText(spec.draw) : spec.store ? '+' + spec.store + ' isotope units' :
+        spec.cooling ? '−' + spec.cooling + ' heat · ' + powerText(spec.draw) : spec.store ? '+' + spec.store + (type === 'fuelproc' ? ' g fuel tanks' : ' isotope units') :
         spec.aura ? Object.entries(spec.aura).map(([stat, by]) => '+' + Math.round((by - 1) * 100) + '% ' + stat).join(' ') : 'Technology tree';
       return '<button class="build-item" data-action="place-' + type + '" id="build-' + type + '">' + preview + '<span><strong>' +
         spec.name + '</strong><small>' + spec.short + '</small><small class="build-rule" id="rule-' + type + '"></small></span><span class="build-price">' + money(spec.cost, 0) +
@@ -6192,6 +6473,8 @@ function showAway(summary) {
       n + ' ' + ISOTOPES[key].symbol).join(', ') + ' · ' + energyText(summary.isotopeEnergy) + ' used</dd>' : '') +
     (Object.keys(summary.orders || {}).length ? '<dt>Isotopes sold by order</dt><dd>' + Object.entries(summary.orders).map(([key, line]) =>
       line.count + ' ' + ISOTOPES[key].symbol).join(', ') + ' · ' + money(Object.values(summary.orders).reduce((sum, line) => sum + line.flux, 0), 0) + '</dd>' : '') +
+    (Object.keys(summary.fuel || {}).length ? '<dt>Fusion fuel made</dt><dd>' + Object.entries(summary.fuel).map(([key, n]) =>
+      n + ' g ' + FUELS[key].symbol).join(', ') + ' · ' + energyText(summary.fuelEnergy) + ' and ' + money(summary.fuelFlux, 0) + ' used</dd>' : '') +
     '<dt>Research progress</dt><dd>' + (rows ? Math.round(summary.researchEfficiency * 100) + '% speed' : 'Nothing running') + '</dd></dl>' +
     (rows ? '<ul>' + rows + '</ul>' : '') +
     '<p>Away, the plant runs at ' + Math.round(summary.efficiency * 100) + '% of its electricity and research at ' + Math.round(summary.researchEfficiency * 100) +
@@ -6280,6 +6563,8 @@ function machineNow(b) {
   if (b.type === 'lab') return state.projects.length ? 'Network researching ' + state.projects.map(p => TECH[p.key].name).join(', ') : 'No project running';
   if (b.type === 'manual') return 'Click, then Space on the mark';
   if (b.type === 'isostore') return storeCapacity(b) + ' isotope units · plant store ' + amount(isotopeStock(game.materials)) + ' / ' + amount(isotopeCapacity(state));
+  if (b.type === 'fuelproc') return fuelStatus(b) + (b.status === 'idle' ? '' : ' · ' + FUELS[b.recipe].name + ' ' +
+    Math.floor(Math.min(1, b.progress / fuelBatchEnergy(state, b.recipe)) * 100) + '%') + ' · tanks ' + amount(storeCapacity(b)) + ' g';
   if (b.type === 'isotope') return isotopeStatus(b) + (b.status === 'idle' ? '' : ' · ' + ISOTOPES[b.recipe].name + ' ' +
     Math.floor(b.progress / isotopeBatchEnergy(b.recipe) * 100) + '%');
   if (isTower(b.type)) {
@@ -6397,6 +6682,135 @@ function showNextDiscovery() {
 $('discovery-button').addEventListener('click', openDiscoveries);
 $('discovery-note').addEventListener('click', () => { openDiscoveries(); });
 
+/* Fusion fuel processors (2.5): the production panel, like a laboratory's. */
+function fuelStatus(b) {
+  if (b.status === 'idle') return 'Idle';
+  if (b.status === 'paused') return 'Paused';
+  if (b.hold === 'reactor') return 'Waiting for a reactor';
+  if (b.hold === 'storage') return 'Fuel tanks full';
+  if (b.hold === 'flux') return 'Waiting for Flux';
+  return (b.supply ?? 1) < .999 ? 'Short of electricity' : 'Running';
+}
+function fuelPanel(b) {
+  const recipes = FUEL_KEYS.map(key => {
+    const r = FUELS[key];
+    return '<button class="recipe" data-action="fuel-pick-' + key + '" id="fuel-recipe-' + key + '"><span class="recipe-symbol">' + r.symbol + '</span>' +
+      '<span class="recipe-name"><strong>' + r.name + '</strong><small id="fuel-recipe-text-' + key + '"></small></span><span class="recipe-value">' + r.units + ' g</span></button>';
+  }).join('');
+  return stats([['STATUS', 'fuel-status', 'Idle'], ['DRAWING', 'fuel-draw', '0 kW'], ['IN STOCK', 'fuel-stock', '0 g']]) +
+    '<span class="section-label">CURRENT BATCH · <b id="fuel-current">None</b></span><div class="storage-meter"><i id="fuel-progress"></i></div>' +
+    '<div class="inline-status" id="fuel-progress-text"></div><div class="inline-status iso-next" id="fuel-next" hidden></div>' +
+    '<span class="section-label">PRODUCTION</span><div class="mode-switch two" role="group" aria-label="Production mode">' +
+    '<button data-action="fuel-mode-single" id="fuel-mode-single">SINGLE BATCH</button><button data-action="fuel-mode-continuous" id="fuel-mode-continuous">CONTINUOUS</button></div>' +
+    '<span class="section-label">FUEL</span><div class="recipe-list">' + recipes + '</div><p class="mode-text" id="fuel-text"></p>' +
+    stats([['A BATCH NEEDS', 'fuel-energy', '0 kWh'], ['AND COSTS', 'fuel-flux', 'ϟ0'], ['PLANT TANKS', 'fuel-tanks', '0 / 0 g']]) +
+    '<div class="inline-status" id="fuel-note"></div><div class="settings-row iso-controls">' +
+    action('Start', 'fuel-start', {id: 'fuel-start'}) + action('Pause', 'fuel-pause', {id: 'fuel-pause', type: 'alt'}) +
+    action('Stop', 'fuel-stop', {id: 'fuel-stop', type: 'alt'}) + '</div>';
+}
+function updateFuelPanel(b) {
+  const r = FUELS[b.recipe], batch = fuelBatchEnergy(state, b.recipe), rate = fuelRate(state, b.recipe), share = Math.min(1, b.progress / batch);
+  const running = b.status === 'running', supply = b.supply ?? 1, idle = b.status === 'idle';
+  setText('fuel-status', fuelStatus(b));
+  setText('fuel-draw', powerText(running && !b.hold ? rate * supply : 0));
+  setText('fuel-stock', amount(game.fuel[b.recipe]) + ' g ' + r.symbol);
+  setWidth('fuel-progress', share * 100);
+  setText('fuel-current', idle ? 'None' : r.name.toUpperCase());
+  setText('fuel-progress-text', idle ? 'Choose a fuel and press Start.' :
+    Math.floor(share * 100) + '% · ' + energyText(Math.min(b.progress, batch)) + ' of ' + energyText(batch) + ' · ' +
+    formatTime(Math.ceil(Math.max(0, batch - b.progress) / rate)) + ' left at full power');
+  $('fuel-next').hidden = idle || (!b.next && !b.repeat);
+  setText('fuel-next', 'NEXT BATCH · ' + FUELS[b.next || b.recipe].name + (b.next ? ' · chosen, after this batch' : ''));
+  for (const [key, on] of [['single', !b.repeat], ['continuous', b.repeat]]) {
+    $('fuel-mode-' + key).classList.toggle('active', on); $('fuel-mode-' + key).setAttribute('aria-pressed', String(on));
+  }
+  for (const key of FUEL_KEYS) {
+    const button = $('fuel-recipe-' + key), item = FUELS[key];
+    button.classList.toggle('active', key === b.recipe);
+    button.classList.toggle('queued', key === b.next);
+    setText('fuel-recipe-text-' + key, formatTime(Math.ceil(fuelTime(state, key))) + ' · ' + powerText(fuelRate(state, key)) + ' · ' +
+      energyText(fuelBatchEnergy(state, key)) + ' · ' + money(item.flux, 0) + (item.needsReactor ? ' · needs a running reactor' : ''));
+  }
+  setText('fuel-text', r.text);
+  setText('fuel-energy', energyText(batch));
+  setText('fuel-flux', money(r.flux, 0));
+  setText('fuel-tanks', amount(fuelStock(game.fuel)) + ' / ' + amount(fuelCapacity(state)) + ' g');
+  setText('fuel-note', b.hold === 'reactor' ? 'Tritium is bred by a running fission reactor\'s neutrons, so it needs one on this floor. It waits, and goes on by itself when one runs.' :
+    b.hold === 'storage' ? 'The plant\'s fuel tanks are full. It waits without drawing electricity or Flux, and starts the next batch by itself when there is room.' :
+    b.hold === 'flux' ? 'A ' + r.name.toLowerCase() + ' batch costs ' + money(r.flux, 0) + ' to begin. It waits, drawing nothing, and begins by itself when the bank has it.' :
+    running && supply <= .001 ? 'No electricity in this floor\'s storage, so it is waiting. It starts again by itself when there is some.' :
+    running && supply < .999 ? 'Not enough electricity in storage: working at ' + Math.round(supply * 100) + '%. It speeds up by itself when there is more.' :
+    'Fuel for the experimental tokamak, which comes in a later update. It is kept, not sold.');
+  $('fuel-start').disabled = b.status !== 'idle';
+  $('fuel-pause').disabled = b.status === 'idle';
+  $('fuel-pause').firstElementChild.textContent = b.status === 'paused' ? 'Resume' : 'Pause';
+  $('fuel-stop').disabled = b.status === 'idle';
+}
+function fuelAction(what) {
+  const b = state.buildings.find(item => item.id === selectedId);
+  if (b?.type !== 'fuelproc') return;
+  let changed = false;
+  if (what.startsWith('pick-')) changed = selectFuel(b, what.slice(5));
+  else if (what === 'start') changed = startFuel(b);
+  else if (what === 'pause') changed = b.status === 'paused' ? resumeIsotope(b) : pauseIsotope(b);
+  else if (what === 'stop') {
+    const lost = b.progress;
+    changed = stopFuel(b);
+    if (changed && lost > 0) toast('Batch stopped · its electricity and Flux are not refunded');
+  } else if (what === 'mode-single' || what === 'mode-continuous') changed = b.repeat !== (what === 'mode-continuous') && setFuelRepeat(b, what === 'mode-continuous');
+  if (!changed) return;
+  sound('ui'); updateMachine(); saveGame();
+}
+/* MATERIALS: which parts to show. */
+const isotopesShown = () => done(state, 'isotopes') || ISOTOPE_KEYS.some(key => game.materials[key] > 0);
+const fuelShown = () => done(state, 'fusionFuel') || fuelStock(game.fuel) > 0;
+function fuelProcessors() {
+  return Object.entries(game.worlds).flatMap(([world, floor]) => floor.buildings.filter(b => b.type === 'fuelproc').map(b => ({world, floor, b})));
+}
+/* Grams an hour each fuel is being made at: every running processor with
+   nothing holding it, at full power on its floor. Not scaled by the moment's
+   electricity supply, which moves every frame and would rebuild the panel. */
+function fuelRates() {
+  const rates = {};
+  for (const key of FUEL_KEYS) rates[key] = 0;
+  for (const {floor, b} of fuelProcessors()) {
+    if (b.status === 'running' && !b.hold) rates[b.recipe] += FUELS[b.recipe].units * 3600 / fuelTime(floor, b.recipe);
+  }
+  return rates;
+}
+function fuelSignature() {
+  if (!fuelShown()) return '';
+  const rates = fuelRates();
+  return FUEL_KEYS.map(key => game.fuel[key] + ':' + Math.round(rates[key] * 10)).join(',') + ':' + fuelCapacity(state) + ':' +
+    fuelProcessors().map(({b}) => b.level + b.status + b.hold + (upgradeInfo(state, b)?.cost <= game.bank.flux)).join(',');
+}
+function fuelMarkup() {
+  if (!fuelShown()) return '';
+  const capacity = fuelCapacity(state), used = fuelStock(game.fuel), full = used >= capacity, rates = fuelRates(), processors = fuelProcessors();
+  const active = processors.filter(({b}) => b.status === 'running' && !b.hold).length;
+  const rows = FUEL_KEYS.map(key => {
+    const item = FUELS[key];
+    return '<div class="fuel-row"><span class="recipe-symbol">' + item.symbol + '</span><div class="material-name"><strong>' + item.name + '</strong><small>' +
+      (rates[key] ? amount(Math.round(rates[key] * 10) / 10) + ' g an hour at full power' : 'not being made') + '</small></div>' +
+      '<div class="material-figure"><b>' + amount(game.fuel[key]) + ' g</b><small>IN STOCK</small></div></div>';
+  }).join('');
+  const tanks = processors.map(({world, floor, b}) => {
+    const next = upgradeInfo(floor, b);
+    return '<div class="store-row"><span>' + WORLDS[world].name + ' · ' + machineStage(b) + ' · ' + amount(storeCapacity(b)) + ' g</span>' +
+      (next ? action(next.name.replace('Fit ', ''), 'materials-tank-' + world + '-' + b.id,
+        {type: 'alt', disabled: next.cost > game.bank.flux, right: money(next.cost, 0)}) : '<small>MK-IV</small>') + '</div>';
+  }).join('');
+  return '<div class="fuel-section"><span class="section-label">FUSION FUEL</span>' +
+    '<p>Deuterium and tritium for the experimental tokamak, which comes in a later update. Made by fusion fuel processors on any floor, kept in one stock for the whole plant, apart from the isotopes. Fuel is kept, not sold.</p>' +
+    '<p class="keep-legend"><span class="keep-tag">TEMPORARY</span> Lost if you begin again with Scientific Legacy.</p>' +
+    '<div class="store-box' + (full ? ' full' : '') + '"><div class="store-head"><span class="section-label">FUEL TANKS: ' + amount(used) + ' / ' +
+    amount(capacity) + ' G</span><span class="section-label">' + active + ' OF ' + processors.length + ' PROCESSORS MAKING FUEL</span></div>' +
+    '<div class="storage-meter"><i style="width:' + Math.min(100, used / capacity * 100) + '%"></i></div>' +
+    (full ? '<p class="store-warning">The tanks are full. Processors wait, drawing nothing, until a bigger tank is fitted or another processor is built.</p>' : '') +
+    (tanks || '<p class="store-hint">' + FUEL_BASE + ' g in sealed cylinders. Build a fusion fuel processor (' + money(MACHINES.fuelproc.cost, 0) +
+      ', from Construct) to make fuel; its tanks add ' + MACHINES.fuelproc.store + ' g and can be enlarged to ' + amount(MACHINES.fuelproc.upgrades.at(-1).store) + ' g.</p>') +
+    '</div><div class="material-list">' + rows + '</div></div>';
+}
 /* Isotope laboratories (2.0): the production panel. */
 function isotopeStatus(b) {
   if (b.status === 'idle') return 'Idle';
@@ -6487,7 +6901,7 @@ function isotopeAction(what) {
 /* MATERIALS: the plant's isotopes, one stock for every floor. */
 let materialsSignature = '';
 function updateMaterials() {
-  $('materials-button').hidden = !(done(state, 'isotopes') || ISOTOPE_KEYS.some(key => game.materials[key] > 0));
+  $('materials-button').hidden = !(isotopesShown() || fuelShown());
   renderMaterials();
 }
 function openMaterials() {
@@ -6500,7 +6914,7 @@ function renderMaterials() {
   if (materialsMenu.hidden) return;
   const time = plantTime(game);
   const stores = storageFacilities();
-  const signature = marketMinute(time) + '|' + ISOTOPE_KEYS.map(key => game.materials[key] + ':' + orderSignature(key)).join('|') + '|' + isotopeCapacity(state) + '|' +
+  const signature = fuelSignature() + '|' + marketMinute(time) + '|' + ISOTOPE_KEYS.map(key => game.materials[key] + ':' + orderSignature(key)).join('|') + '|' + isotopeCapacity(state) + '|' +
     stores.map(({b}) => b.level + ':' + (upgradeInfo(state, b)?.cost <= game.bank.flux)).join(',');
   if (signature === materialsSignature) return;
   materialsSignature = signature;
@@ -6520,12 +6934,13 @@ function renderMaterials() {
       money(item.price) + '</b></span><span class="' + trend + '"><small>VS BASE</small><b>' + (change >= 0 ? '+' : '') + (change * 100).toFixed(1) + '%</b></span></div></div>' +
       orderMarkup(key) + '</div>';
   }).join('');
+  const isotopes = isotopesShown();
   materialsMenu.innerHTML = heading('Materials', MACHINES.isotope.color) + '<div class="panel-body">' +
-    '<div class="tech-header"><h2>Materials</h2><span>COLLECTION VALUE ' + money(materialsValue(game), 0) + '</span></div>' +
-    '<p>Isotopes made by isotope laboratories on every floor, kept in one stock for the whole plant. Keep them, or sell them for Flux at the price shown on each button. Prices change once a minute, wandering up to a quarter either side of the base price and always drifting back towards it. The charts show the last hour. An automatic sell order sells everything above its reserve whenever the price is at or above its minimum, checked every ' + ISOTOPE_ORDERS.interval + ' seconds, on every floor and while the game is closed.</p>' +
+    '<div class="tech-header"><h2>Materials</h2><span>' + (isotopes ? 'COLLECTION VALUE ' + money(materialsValue(game), 0) : 'FUSION FUEL') + '</span></div>' +
+    (isotopes ? '<p>Isotopes made by isotope laboratories on every floor, kept in one stock for the whole plant. Keep them, or sell them for Flux at the price shown on each button. Prices change once a minute, wandering up to a quarter either side of the base price and always drifting back towards it. The charts show the last hour. An automatic sell order sells everything above its reserve whenever the price is at or above its minimum, checked every ' + ISOTOPE_ORDERS.interval + ' seconds, on every floor and while the game is closed.</p>' +
     '<p class="keep-legend"><span class="keep-tag">TEMPORARY</span> Lost if you begin again with Scientific Legacy. Isotope sales are not electricity sales: they do not count towards Legacy or programme objectives.</p>' +
-    storageMarkup(stores) + '<div class="material-list">' + rows + '</div></div>';
-  for (const key of ISOTOPE_KEYS) drawMaterialChart(key, time);
+    storageMarkup(stores) + '<div class="material-list">' + rows + '</div>' : '') + fuelMarkup() + '</div>';
+  if (isotopes) for (const key of ISOTOPE_KEYS) drawMaterialChart(key, time);
 }
 /* An isotope's automatic sell order: on or off, the lowest price it takes,
    how many to keep back, how many it would sell now, and what it is doing. */
@@ -6594,8 +7009,8 @@ function storageMarkup(stores) {
 }
 function upgradeStore(spec) {
   const [world, id] = spec.split('-'), floor = game.worlds[world], b = floor?.buildings.find(item => item.id === Number(id));
-  if (!b || b.type !== 'isostore' || !upgradeBuilding(floor, b)) return;
-  sound('buy'); toast(WORLDS[world].name + ' isotope store upgraded to ' + machineStage(b));
+  if (!b || (b.type !== 'isostore' && b.type !== 'fuelproc') || !upgradeBuilding(floor, b)) return;
+  sound('buy'); toast(WORLDS[world].name + (b.type === 'fuelproc' ? ' fuel processor tanks upgraded to ' : ' isotope store upgraded to ') + machineStage(b));
   materialsSignature = ''; renderMaterials(); saveGame();
 }
 function sellMaterial(spec) {
@@ -6627,7 +7042,7 @@ function openLegacy() {
 }
 function renderLegacy() {
   const legacy = game.legacy, pending = legacyPending(game);
-  const signature = [pending, legacy.points, legacy.total, legacyConfirming, JSON.stringify(legacy.perks), Math.round(materialsValue(game))].join('|');
+  const signature = [pending, legacy.points, legacy.total, legacyConfirming, JSON.stringify(legacy.perks), Math.round(materialsValue(game)), fuelStock(game.fuel)].join('|');
   if (signature !== legacySignature) {
     legacySignature = signature;
     const offer = pending ?
@@ -6648,7 +7063,8 @@ function renderLegacy() {
       '% electricity, +' + Math.round(ECONOMY.legacyPointBonus * 100) + '% sale value and +' + Math.round(ECONOMY.legacyPointBonus * 100) + '% research speed, on every floor, for good.</p>' +
       '<span class="section-label">IF YOU BEGAN AGAIN NOW</span><p>' + offer + '</p><div class="inline-status" id="legacy-next"></div>' +
       '<div class="legacy-lists"><div><span class="section-label">YOU LOSE</span><ul><li>Every machine on every floor</li><li>Every technology</li><li>Common and Uncommon discoveries</li><li>The other floors, until researched again</li><li>Flux in the bank</li><li>A running experiment or uncollected result, not refunded</li>' +
-      (done(state, 'isotopes') || materialsValue(game) > 0 ? '<li>Isotopes in stock, worth ' + money(materialsValue(game), 0) + ' now, and any batch being made</li>' : '') + '</ul></div>' +
+      (done(state, 'isotopes') || materialsValue(game) > 0 ? '<li>Isotopes in stock, worth ' + money(materialsValue(game), 0) + ' now, and any batch being made</li>' : '') +
+      (fuelShown() ? '<li>Fusion fuel in stock, ' + amount(game.fuel.deuterium) + ' g of deuterium and ' + amount(game.fuel.tritium) + ' g of tritium, and every processor with its tanks</li>' : '') + '</ul></div>' +
       '<div><span class="section-label">YOU KEEP</span><ul><li>Legacy points and perks</li><li>Anything read in the Library</li><li>Rare and rarer discoveries</li><li>Settings</li></ul></div></div>' +
       '<div class="settings-row">' + (legacyConfirming ?
         action('Yes, begin again', 'legacy-confirm', {type: 'danger'}) + action('Keep this plant', 'legacy-cancel', {type: 'alt'}) :
@@ -6696,6 +7112,8 @@ function buttonAction(e) {
   else if (key === 'split') splitAtom();
   else if (key === 'programme-complete') completeProgrammeStage();
   else if (key.startsWith('isotope-')) isotopeAction(key.slice(8));
+  else if (key.startsWith('fuel-')) fuelAction(key.slice(5));
+  else if (key.startsWith('materials-tank-')) upgradeStore(key.slice(15));
   else if (key.startsWith('materials-sell-')) sellMaterial(key.slice(15));
   else if (key.startsWith('materials-upgrade-')) upgradeStore(key.slice(18));
   else if (key.startsWith('materials-order-')) changeOrder(key.slice(16));
