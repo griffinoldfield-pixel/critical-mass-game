@@ -626,6 +626,24 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
   .material-order { grid-column: 1 / -1; }
   .material-chart { flex-basis: 100%; }
 }
+/* The experimental tokamak (2.7). */
+.plasma-meter > i { background: #8a7ee0; }
+.plasma-meter > i.starting { background: #7f9fe0; }
+.plasma-meter > i.stable { background: #7a6cc0; }
+.plasma-meter > i.unstable { background: #c66ccc; }
+.plasma-meter > i.shutdown, .plasma-meter > i.offline { background: #98a39c; }
+#tok-net.positive { color: #47762d; }
+#tok-net.negative { color: #a14a2c; }
+.tok-milestones { display: grid; gap: 5px; margin: 6px 0 4px; }
+.tok-milestone { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; padding: 6px 8px; border: 1px solid #e1e6dc; border-radius: 4px;
+  font: 500 10.5px var(--mono); color: #66716a; }
+.tok-milestone span { display: grid; gap: 2px; }
+.tok-milestone small { font: 400 11px/1.35 var(--sans); color: #6a756e; letter-spacing: 0; }
+.tok-milestone b { font-weight: 600; white-space: nowrap; }
+.tok-milestone.reached { border-color: #b9b0ea; background: #f2f0fb; color: #4a3f8f; }
+.milestone-heading { margin-top: 18px; }
+.discovery-note.milestone { box-shadow: 0 0 0 2px #7a6cc055, 0 10px 30px #3b2f8a33; }
+.discovery-note.milestone.arrive { animation-duration: 8s; }
 </style>
 
 </head>
@@ -895,6 +913,17 @@ const MACHINES = {
       {name: 'Fit MK-III tanks', cost: 4000000, store: 1500, stage: 'MK-III tanks'},
       {name: 'Fit MK-IV tanks', cost: 12000000, store: 4000, stage: 'MK-IV tanks'}
     ]
+  },
+  /* Experimental tokamak (2.7). The first fusion reactor: one to a floor,
+     paid for in Flux and 20 advanced reactor modules, both taken once when it
+     is built. It has no fixed rate: what it makes and draws is worked out
+     from its plasma every step. See TOKAMAK below. Priced at about half an
+     hour of a finished plant's income, a little above the research for it. */
+  tokamak: {
+    name: 'Experimental tokamak', tag: 'Tokamak', category: 'Fusion facility', color: '#7a6cc0', kind: 'fusion', fusion: true,
+    description: 'A ring of superconducting magnets around a vacuum chamber, built to hold deuterium and tritium plasma hot enough to fuse. It draws heavily on this floor\'s storage to heat and hold the plasma, and makes electricity only while the plasma burns.',
+    short: 'Fusion power, if you can hold the plasma.', size: 3, cost: 30000000, parts: {modules: 20}, height: 150, baseStage: 'Experimental',
+    tech: 'tokamakDesign', limit: 1
   }
 };
 const ECONOMY = {
@@ -1023,15 +1052,14 @@ const TECH = {
   floatingPlants: {branch: 8, col: 2, name: 'Floating plants', flux: 520000, time: 2600, pre: ['tidalArrays', 'largeReactors'], effect: 'Unlocks the floating reactor on Seren Atoll.'},
   highland: {branch: 8, col: 3, name: 'High-altitude engineering', flux: 1500000, time: 3600, pre: ['floatingPlants', 'thermalRecirc'], exportRate: 2600, effect: 'Opens Corran Plateau, a third plant floor, with the wind turbine, the solar field and the observatory. Raises automatic exports to 9.36 GW.'},
   gasCooling: {branch: 8, col: 4, name: 'High-temperature gas cooling', flux: 6000000, time: 7200, pre: ['highland', 'advancedReactors'], exportRate: 6000, effect: 'Unlocks the gas-cooled reactor on Corran Plateau. Raises automatic exports to 21.6 GW.'},
-  /* Fusion (2.5). The road to the experimental tokamak, which is not built
-     yet: these prepare for it. Priced above everything in fission, between
+  /* Fusion (2.5). The road to the experimental tokamak, built since 2.7. Priced above everything in fission, between
      about 3 minutes and an hour of a finished plant's income each, and timed
      at 7 to 20 minutes alone on a finished plant's research network. None is
      needed by anything outside fusion, and none is kept by the Archive perk. */
   plasma: {branch: 9, col: 0, name: 'Plasma physics', flux: 2500000, time: 5400, pre: ['advancedReactors'], effect: 'The physics of gas so hot its atoms lose their electrons. Opens fusion research.'},
   magneticConfinement: {branch: 9, col: 1, name: 'Magnetic confinement', flux: 6000000, time: 7200, pre: ['plasma'], effect: 'Holds plasma away from every wall with magnetic fields. Needed for the tokamak.'},
   superconductors: {branch: 9, col: 2, name: 'Superconducting magnets', flux: 12000000, time: 9000, pre: ['magneticConfinement'], boost: {fuelDraw: .85}, effect: 'Magnet coils with no electrical resistance. Fusion fuel processors draw 15% less electricity for the same fuel.'},
-  tokamakDesign: {branch: 9, col: 3, name: 'Experimental tokamak design', flux: 25000000, time: 10800, pre: ['magneticConfinement', 'superconductors', 'fusionFuel'], parts: {modules: 20}, effect: 'The finished blueprint for an experimental fusion reactor. It cannot be built yet: construction comes in a later update, and will take 20 advanced reactor modules.'},
+  tokamakDesign: {branch: 9, col: 3, name: 'Experimental tokamak design', flux: 25000000, time: 10800, pre: ['magneticConfinement', 'superconductors', 'fusionFuel'], parts: {modules: 20}, effect: 'Unlocks the experimental tokamak, the first fusion reactor, built with 20 advanced reactor modules.'},
   commercialFusion: {branch: 9, col: 4, name: 'Commercial fusion systems', flux: 60000000, time: 14400, pre: ['tokamakDesign'], boost: {fuelSpeed: 1.25}, effect: 'Industrial practice for fusion at scale. Fusion fuel processors work 25% faster. Commercial fusion reactors come in a later update.'},
   fusionFuel: {branch: 10, col: 1, name: 'Fusion fuel engineering', flux: 8000000, time: 7200, pre: ['plasma'], effect: 'Unlocks the fusion fuel processor, which makes and stores deuterium and tritium for the coming tokamak.'},
 };
@@ -1139,6 +1167,68 @@ const FUELS = {
 };
 /* Grams held before any processor's tanks: a few sealed cylinders. */
 const FUEL_BASE = 50;
+/* The experimental tokamak (2.7). A simplified game model, not engineering:
+   - Heating (0 to 100%) sets where the plasma's temperature is heading; the
+     plasma follows over about warmSeconds (coolSeconds when falling). Below
+     `ignition` it does not fuse at all.
+   - Fusion rises with temperature above ignition, steeply at first and then
+     more slowly: burn = ((plasma - ignition) / (1 - ignition)) ^ burnPower,
+     0 to 1.
+   - Confinement (0 to 100%) holds the plasma. A hotter plasma needs more:
+     need = need[0] + need[1] × plasma². Stability heads for
+       over + overSlope × (confinement - need), at most 1, with confinement
+       to spare, and
+       over - underSlope × (need - confinement), at least 0, without,
+     over about settleSeconds. A start becomes a running plasma once it is
+     past ignition and within a tenth of where the heating is taking it. Advanced magnetic control multiplies the
+     confinement a setting gives.
+   - Gross electricity = gross × burn × stability × the floor's output bonus,
+     in E/s. Fuel burns in proportion to burn, `fuel` grams an hour of each at
+     a full burn; short of either, output falls in proportion, and with none
+     the plasma goes out safely.
+   - Electricity drawn = heating × heatingSetting + magnets × confinement +
+     auxiliary, in E/s, whenever the plasma is starting or running, taken
+     from the floor's storage after the generators fill it. What it could not
+     get scales down the heating and confinement the plasma sees next step.
+   - Net = gross - drawn. Without upgrades the best net on a finished plant
+     is a sliver above nothing, near 65% heating and 65% confinement; flat
+     out it loses. All three upgrades make it a modest gain, well below an
+     advanced fission reactor.
+   - If the plasma stays below ignition, or stability stays below
+     disruptBelow, for quenchSeconds, it is shut down safely. A start that
+     has not reached ignition after startLimit seconds is abandoned. Restart
+     once the old plasma has dispersed below restartBelow.
+   Nothing is random, so the same settings always give the same result. */
+const TOKAMAK = {
+  gross: 750, heating: 700, magnets: 380, auxiliary: 60,
+  ignition: .30, burnPower: .5, need: [.10, .85], over: .9, overSlope: .5, underSlope: 2.2,
+  warmSeconds: 15, coolSeconds: 8, settleSeconds: 5, stableAt: .75, disruptBelow: .30, quenchSeconds: 15, startLimit: 90,
+  restartBelow: .05, step: .05, defaultHeating: .50, defaultConfinement: .50,
+  fuel: {deuterium: 30, tritium: 3},
+  /* The basic plasma controller: unlocked by First sustained fusion, fitted
+     per tokamak. Every `interval` seconds it moves confinement one step
+     towards what the heating set point needs plus `margin`, and steps the
+     heating down when the floor cannot supply it or the magnets are at
+     their limit. It never starts or restarts a plasma. */
+  controller: {flux: 3000000, parts: {precision: 4}, interval: 2, margin: .10}
+};
+/* Upgrades fitted to one tokamak, paid for once in components and Flux. */
+const TOKAMAK_UPGRADES = {
+  heating: {name: 'Improved plasma heating', parts: {modules: 4}, flux: 6000000, tech: 'plasma', heating: .75,
+    effect: 'Plasma heating draws 25% less electricity at every setting.'},
+  magnets: {name: 'Advanced magnetic control', parts: {precision: 16}, flux: 10000000, tech: 'superconductors', confinement: 1.15,
+    effect: 'Each per cent of confinement holds the plasma 15% better, so the same stability takes less magnet power.'},
+  injection: {name: 'Fuel injection optimisation', parts: {precision: 8, panels: 20}, flux: 8000000, tech: 'commercialFusion', fuel: .75,
+    effect: 'Burns 25% less deuterium and tritium for the same fusion output.'}
+};
+/* Fusion milestones (2.7), kept for good, through Scientific Legacy. Each is
+   counted from real operation, one unbroken spell of plant time. */
+const FUSION_MILESTONES = {
+  sustained: {name: 'First sustained fusion', seconds: 120,
+    text: 'A tokamak held a stable, fully fuelled plasma for two minutes without a break.', reward: 'Unlocks the basic plasma controller.'},
+  positive: {name: 'Net positive', seconds: 300,
+    text: 'A tokamak made more electricity than it drew, heating, magnets and all, for five minutes without a break.', reward: 'A first: fusion paid its own way.'}
+};
 /* Manufactured components (2.6). A materials processor turns isotopes (and,
    for modules, precision components) into components, one recipe at a time
    like an isotope laboratory: `rate` E/s for `time` s, taking `inputs` when a
@@ -1356,7 +1446,8 @@ function freshState(world = 'mainland') {
     world, energy: 0, time: 0, nextId: 4, lastAutoSale: 0, splitCount: 0,
     buildings: STARTERS.map(b => ({...b})), discovered: world === 'mainland' ? ['auto'] : [], projects: [], autoSell: true,
     bank: {flux: 0, earned: 0}, done: [], settings: {volume: .30, mute: false},
-    legacy: freshLegacy(), links: 0, peers: [], discoveries: {}, discoveryClock: 0, materials: freshMaterials(), fuel: freshFuel(), components: freshComponents(), componentUpgrades: freshComponentUpgrades()
+    legacy: freshLegacy(), links: 0, peers: [], discoveries: {}, discoveryClock: 0, materials: freshMaterials(), fuel: freshFuel(), components: freshComponents(), componentUpgrades: freshComponentUpgrades(),
+    milestones: freshMilestones()
   };
 }
 function freshLegacy() { return {points: 0, total: 0, resets: 0, past: 0, perks: {}}; }
@@ -1365,7 +1456,7 @@ function freshGame() {
     current: 'mainland', worlds: {mainland: freshState()}, bank: {flux: 0, earned: 0}, done: [],
     legacy: freshLegacy(), library: {}, settings: {volume: .30, mute: false}, discoveries: {}, ventures: freshVentures(),
     programme: freshProgramme(), projects: [], materials: freshMaterials(), firstSteps: [], market: freshMarket(), isotopeOrders: freshIsotopeOrders(), fuel: freshFuel(),
-    components: freshComponents(), componentUpgrades: freshComponentUpgrades()
+    components: freshComponents(), componentUpgrades: freshComponentUpgrades(), milestones: freshMilestones()
   });
 }
 function worldOpen(game, id) { return !WORLDS[id].tech || game.done.includes(WORLDS[id].tech); }
@@ -1379,7 +1470,7 @@ function linkGame(game) {
     floor.world = id; floor.bank = game.bank; floor.done = game.done;
     floor.settings = game.settings; floor.legacy = game.legacy; floor.discoveries = game.discoveries;
     floor.programme = game.programme; floor.projects = game.projects; floor.materials = game.materials; floor.fuel = game.fuel;
-    floor.components = game.components; floor.componentUpgrades = game.componentUpgrades;
+    floor.components = game.components; floor.componentUpgrades = game.componentUpgrades; floor.milestones = game.milestones;
     floor.links = open.length - 1;
     floor.peers = open.filter(other => other !== id).map(other => game.worlds[other]);
   }
@@ -1455,6 +1546,8 @@ function daylight(state, spec) {
 function machineOutput(state, building, global = technologyFactor(state, 'output'),
   kind = technologyFactor(state, machineKind(building.type))) {
   const spec = MACHINES[building.type];
+  // A tokamak's output is worked out from its plasma each step, bonuses included.
+  if (spec.fusion) return building.gross || 0;
   if (!spec.rate) return 0;
   const base = spec.upgrades?.[building.level - 1]?.rate ?? spec.rate;
   return base * global * kind * daylight(state, spec) * reactorFactor(building);
@@ -1527,8 +1620,8 @@ function coolingDemand(state) {
 }
 /* E/s the towers actually drew in the last step. */
 function coolingDraw(state) { return coolingDemand(state) * (state.coolingSupply ?? 1); }
-/* What reaches storage: production less what the towers draw. */
-function netOutput(state) { return totalOutput(state) - coolingDraw(state); }
+/* What reaches storage: production less what the towers and tokamaks draw. */
+function netOutput(state) { return totalOutput(state) - coolingDraw(state) - tokamakDraw(state); }
 const coolingShares = [];
 const strongestFirst = (a, b) => b - a;
 function reactorCooling(state, reactor) {
@@ -1659,6 +1752,7 @@ function totalOutput(state) {
   const reactor = technologyFactor(state, 'reactor'), renewable = technologyFactor(state, 'renewable');
   let total = 0;
   for (const b of state.buildings) {
+    if (MACHINES[b.type].fusion) { total += b.gross || 0; continue; }
     if (!MACHINES[b.type].rate) continue;
     const kind = machineKind(b.type);
     total += machineOutput(state, b, global, kind === 'auto' ? auto : kind === 'reactor' ? reactor : renewable);
@@ -1737,6 +1831,8 @@ function advanceState(state, dt, callbacks = {}) {
   // Offline, every flow of electricity is scaled by productionShare; at
   // the controls it is 1. ledger, when given, adds up what happened.
   const share = callbacks.productionShare ?? 1, ledger = callbacks.ledger;
+  // Tokamak plasmas first, so this step's fusion is generated with the rest.
+  tokamakStep(state, dt, share, ledger, callbacks);
   const made = gainEnergy(state, totalOutput(state) * dt * share);
   if (ledger) ledger.produced += made;
   // Cooling towers draw from storage after this step's production is in it,
@@ -1748,6 +1844,8 @@ function advanceState(state, dt, callbacks = {}) {
     state.energy = Math.max(0, state.energy - wanted * state.coolingSupply);
     if (ledger) ledger.drawn += wanted * state.coolingSupply;
   } else state.coolingSupply = 1;
+  // Tokamak heating, magnets and auxiliaries next.
+  tokamakDrawStep(state, dt, share, ledger);
   // Isotope laboratories draw next, from what is left, before any export.
   isotopeStep(state, dt, share, ledger);
   // Fusion fuel processors next, from what is left.
@@ -1820,7 +1918,8 @@ function advanceIdle(state, seconds, shares = {}) {
 function offlineProgress(game, seconds, shares = {}) {
   const projects = game.projects.map(project => ({key: project.key, before: 1 - project.remaining / TECH[project.key].time}));
   const summary = {away: Math.max(0, seconds), counted: 0, produced: 0, drawn: 0, sold: 0, flux: 0, research: projects, isotopes: {}, isotopeEnergy: 0,
-    fuel: {}, fuelEnergy: 0, fuelFlux: 0, components: {}, componentEnergy: 0, componentInputs: {}, orders: {}, efficiency: shares.production ?? ECONOMY.offlineProduction, researchEfficiency: shares.research ?? ECONOMY.offlineResearch};
+    fuel: {}, fuelEnergy: 0, fuelFlux: 0, components: {}, componentEnergy: 0, componentInputs: {}, orders: {},
+    fusion: 0, fusionDrawn: 0, fusionFuel: {}, milestones: [], efficiency: shares.production ?? ECONOMY.offlineProduction, researchEfficiency: shares.research ?? ECONOMY.offlineResearch};
   // Every floor steps through the same slice of time before the next slice,
   // and the isotope orders run between slices, so isotopes made on any floor,
   // the shared storage and the orders' sales all happen in the order they
@@ -1848,6 +1947,9 @@ function offlineProgress(game, seconds, shares = {}) {
     summary.componentEnergy += ledger.componentEnergy || 0;
     for (const [key, n] of Object.entries(ledger.components || {})) summary.components[key] = (summary.components[key] || 0) + n;
     for (const [key, n] of Object.entries(ledger.componentInputs || {})) summary.componentInputs[key] = (summary.componentInputs[key] || 0) + n;
+    summary.fusion += ledger.fusion || 0; summary.fusionDrawn += ledger.fusionDrawn || 0;
+    for (const [key, n] of Object.entries(ledger.fusionFuel || {})) summary.fusionFuel[key] = (summary.fusionFuel[key] || 0) + n;
+    summary.milestones.push(...(ledger.milestones || []));
   }
   for (const project of projects) {
     const still = game.projects.find(p => p.key === project.key);
@@ -1874,6 +1976,7 @@ function constructionBlocker(state, type) {
   if (spec.tech && !done(state, spec.tech)) return 'Requires ' + TECH[spec.tech].name;
   if (spec.needsReactor && !state.buildings.some(b => isReactor(b.type))) return 'Build a reactor on this floor first';
   if (spec.needs && !state.buildings.some(b => b.type === spec.needs)) return 'Build the ' + MACHINES[spec.needs].name.toLowerCase() + ' first';
+  if (spec.parts && !hasParts(state, spec.parts)) return 'Needs ' + partsShort(state, spec.parts);
   const expansions = Object.entries(spec.extraSlots || {});
   const limit = expansions.reduce((n, [key, slots]) => n + (done(state, key) ? slots : 0), spec.limit);
   const count = state.buildings.filter(b => b.type === type).length;
@@ -1903,8 +2006,10 @@ function validPlacement(state, type, x, y, map = occupied(state.buildings)) {
 }
 function construct(state, type, x, y, map) {
   if (validPlacement(state, type, x, y, map)) return null;
-  const building = newFabricatorFields(newFuelFields(newIsotopeFields(newReactorFields({id: state.nextId++, type, x, y, level: 0, purchasedAt: state.time, paidFlux: MACHINES[type].cost}))));
+  const building = newTokamakFields(newFabricatorFields(newFuelFields(newIsotopeFields(newReactorFields({id: state.nextId++, type, x, y, level: 0, purchasedAt: state.time, paidFlux: MACHINES[type].cost})))));
   state.bank.flux -= MACHINES[type].cost;
+  // Components are taken once, here, and not given back by dismantling.
+  if (MACHINES[type].parts) takeParts(state, MACHINES[type].parts);
   state.buildings.push(building);
   discoverConstruction(state, type);
   return building;
@@ -2466,6 +2571,275 @@ function buyPrecision(state) {
   state.componentUpgrades.precision++;
   return true;
 }
+/* The experimental tokamak (2.7). See TOKAMAK in data.js for the model.
+   Kept on the building: status ('offline', 'starting', 'running' or
+   'shutdown'), the two settings, the plasma's temperature and stability,
+   the share of its electricity it got last step (supply), what it made last
+   step (gross, burn), the fuel loaded into its injectors (whole grams are
+   taken from the plant's stock, so the stock stays whole and never goes
+   below nought), the clocks that count spells of trouble and of success,
+   and the reason for the last shutdown. A tokamak is not a fission reactor:
+   no core temperature, no cooling towers, no fittings. */
+const isTokamak = building => building.type === 'tokamak';
+const TOKAMAK_FUELS = ['deuterium', 'tritium'];
+function freshMilestones() { return {sustained: null, positive: null}; }
+function newTokamakFields(building) {
+  if (isTokamak(building)) Object.assign(building, {status: 'offline', heating: TOKAMAK.defaultHeating, confinement: TOKAMAK.defaultConfinement,
+    plasma: 0, stability: 0, supply: 1, gross: 0, burn: 0, fuelShare: 1, quench: 0, clock: 0, stableFor: 0, positiveFor: 0,
+    loaded: {deuterium: 0, tritium: 0}, reason: '', controller: false, auto: false, controlClock: 0,
+    mods: {heating: false, magnets: false, injection: false}});
+  return building;
+}
+const tokamakLive = building => building.status === 'starting' || building.status === 'running';
+/* Electricity asked for, in E/s, part by part. Nothing unless the plasma is starting or running. */
+const tokamakHeatingDraw = b => tokamakLive(b) ? TOKAMAK.heating * b.heating * (b.mods.heating ? TOKAMAK_UPGRADES.heating.heating : 1) : 0;
+const tokamakMagnetDraw = b => tokamakLive(b) ? TOKAMAK.magnets * b.confinement : 0;
+const tokamakAuxiliaryDraw = b => tokamakLive(b) ? TOKAMAK.auxiliary : 0;
+const tokamakInput = b => tokamakHeatingDraw(b) + tokamakMagnetDraw(b) + tokamakAuxiliaryDraw(b);
+/* What it drew last step, after any shortage, and the floor's total. */
+const tokamakDrawn = b => tokamakInput(b) * (b.supply ?? 1);
+function tokamakDraw(state) {
+  let draw = 0;
+  for (const b of state.buildings) if (isTokamak(b)) draw += tokamakDrawn(b);
+  return draw;
+}
+/* Net electricity, E/s: what it makes less everything it asks for. */
+const tokamakNet = b => (b.gross || 0) - tokamakInput(b);
+const confinementNeed = plasma => TOKAMAK.need[0] + TOKAMAK.need[1] * plasma * plasma;
+const confinementFactor = b => b.mods.magnets ? TOKAMAK_UPGRADES.magnets.confinement : 1;
+/* The confinement the plasma actually feels: the setting, scaled by the
+   electricity the magnets got and by Advanced magnetic control. */
+const effectiveConfinement = (b, supply = b.supply ?? 1) => Math.min(1, b.confinement * supply * confinementFactor(b));
+function stabilityTarget(plasma, confinement) {
+  const t = TOKAMAK, margin = confinement - confinementNeed(plasma);
+  return margin >= 0 ? Math.min(1, t.over + t.overSlope * margin) : Math.max(0, t.over - t.underSlope * -margin);
+}
+function burnRate(plasma) {
+  const t = TOKAMAK;
+  return plasma < t.ignition ? 0 : ((plasma - t.ignition) / (1 - t.ignition)) ** t.burnPower;
+}
+const fuelFactor = b => b.mods.injection ? TOKAMAK_UPGRADES.injection.fuel : 1;
+/* Grams an hour of one fuel at a given burn. */
+const tokamakFuelRate = (b, key, burn = b.burn) => TOKAMAK.fuel[key] * burn * fuelFactor(b);
+/* The settled state for the current settings with full electricity: what
+   the panel shows as where the plasma is heading. */
+function tokamakForecast(state, b, out = {}) {
+  const plasma = b.heating, stability = stabilityTarget(plasma, effectiveConfinement(b, 1)), burn = burnRate(plasma);
+  out.plasma = plasma; out.stability = stability; out.burn = burn;
+  out.gross = TOKAMAK.gross * burn * stability * technologyFactor(state, 'output');
+  out.input = TOKAMAK.heating * b.heating * (b.mods.heating ? TOKAMAK_UPGRADES.heating.heating : 1) + TOKAMAK.magnets * b.confinement + TOKAMAK.auxiliary;
+  out.net = out.gross - out.input;
+  return out;
+}
+/* Hours the fuel in stock (and loaded) would last at a burn. Infinity with no burn. */
+function tokamakFuelHours(state, b, burn = b.burn) {
+  let hours = Infinity;
+  for (const key of TOKAMAK_FUELS) {
+    const rate = tokamakFuelRate(b, key, burn);
+    if (rate > 0) hours = Math.min(hours, (state.fuel[key] + b.loaded[key]) / rate);
+  }
+  return hours;
+}
+/* Fills the injectors and burns `amount` (burn × seconds) of fuel. Returns
+   the share of what was wanted that there was fuel for, the same for both
+   fuels, so one never burns without the other. */
+function feedTokamak(state, b, amount, ledger) {
+  let share = 1;
+  for (const key of TOKAMAK_FUELS) {
+    const need = TOKAMAK.fuel[key] / 3600 * amount * fuelFactor(b);
+    if (b.loaded[key] < need) {
+      const grams = Math.min(state.fuel[key], Math.ceil(need - b.loaded[key] - 1e-12));
+      state.fuel[key] -= grams; b.loaded[key] += grams;
+    }
+    if (need > 0) share = Math.min(share, b.loaded[key] / need);
+  }
+  share = clamp(share, 0, 1);
+  for (const key of TOKAMAK_FUELS) {
+    const used = TOKAMAK.fuel[key] / 3600 * amount * fuelFactor(b) * share;
+    b.loaded[key] = Math.max(0, b.loaded[key] - used);
+    if (ledger && used > 0) { const burnt = ledger.fusionFuel || (ledger.fusionFuel = {}); burnt[key] = (burnt[key] || 0) + used; }
+  }
+  return share;
+}
+/* Why a tokamak cannot be started now, or ''. */
+function tokamakStartBlocker(state, b) {
+  if (!isTokamak(b)) return 'Not a tokamak';
+  if (tokamakLive(b)) return 'Already running';
+  if (b.status === 'shutdown' && b.plasma >= TOKAMAK.restartBelow) return 'The last plasma is still dispersing';
+  for (const key of TOKAMAK_FUELS) if (state.fuel[key] + b.loaded[key] < 1e-9) return 'Needs ' + FUELS[key].name.toLowerCase() + ' in stock';
+  return '';
+}
+function startTokamak(state, b) {
+  if (tokamakStartBlocker(state, b)) return false;
+  Object.assign(b, {status: 'starting', clock: 0, quench: 0, stableFor: 0, positiveFor: 0, reason: '', supply: 1});
+  return true;
+}
+/* A safe shutdown: the plasma is let go, output and fuel stop at once, and
+   the reason is kept for the panel. */
+function shutdownTokamak(b, reason) {
+  if (!tokamakLive(b)) return false;
+  Object.assign(b, {status: 'shutdown', reason, quench: 0, clock: 0, stableFor: 0, positiveFor: 0, gross: 0, burn: 0, fuelShare: 1, supply: 1});
+  return true;
+}
+const stopTokamak = b => isTokamak(b) && shutdownTokamak(b, 'operator');
+const tokamakSetting = value => clamp(Math.round(value / TOKAMAK.step) * TOKAMAK.step, 0, 1);
+function setTokamakHeating(b, value) {
+  if (!isTokamak(b) || typeof value !== 'number' || !Number.isFinite(value)) return false;
+  b.heating = Math.round(tokamakSetting(value) * 100) / 100;
+  return true;
+}
+function setTokamakConfinement(b, value) {
+  if (!isTokamak(b) || typeof value !== 'number' || !Number.isFinite(value)) return false;
+  b.confinement = Math.round(tokamakSetting(value) * 100) / 100;
+  return true;
+}
+/* One step of every tokamak's plasma on a floor, before the generators fill
+   storage, so this step's fusion is counted with them. The electricity it
+   asks for is taken afterwards, in tokamakDrawStep. Exact for any dt. */
+function tokamakStep(state, dt, share = 1, ledger, callbacks = {}) {
+  let output = -1;
+  for (const b of state.buildings) {
+    if (!isTokamak(b)) continue;
+    const t = TOKAMAK;
+    if (!tokamakLive(b)) {
+      b.plasma *= Math.exp(-dt / t.coolSeconds);
+      b.stability *= Math.exp(-dt / t.settleSeconds);
+      if (b.plasma < 1e-4) b.plasma = 0;
+      b.gross = 0; b.burn = 0; b.fuelShare = 1;
+      continue;
+    }
+    if (b.controller && b.auto) controlTokamak(b, dt);
+    if (output < 0) output = technologyFactor(state, 'output');
+    const supply = b.supply ?? 1, heading = b.heating * supply;
+    b.plasma = heading + (b.plasma - heading) * Math.exp(-dt / (heading > b.plasma ? t.warmSeconds : t.coolSeconds));
+    const settle = stabilityTarget(b.plasma, effectiveConfinement(b, supply));
+    b.stability = settle + (b.stability - settle) * Math.exp(-dt / t.settleSeconds);
+    b.burn = burnRate(b.plasma);
+    b.fuelShare = b.burn > 0 ? feedTokamak(state, b, b.burn * dt * share, ledger) : 1;
+    b.gross = t.gross * b.burn * b.stability * b.fuelShare * output;
+    if (ledger) ledger.fusion = (ledger.fusion || 0) + b.gross * dt * share;
+    if (b.status === 'starting') {
+      b.clock += dt;
+      if (b.plasma >= t.ignition && b.plasma >= .9 * heading) { b.status = 'running'; b.clock = 0; }
+      else if (b.clock >= t.startLimit) {
+        shutdownTokamak(b, supply < .5 ? 'electricity' : 'ignition');
+        callbacks.tokamak?.(b, state, 'shutdown');
+      }
+      continue;
+    }
+    // Out of fuel: the plasma goes out at once, safely.
+    if (b.burn > 0 && b.fuelShare <= 0) {
+      shutdownTokamak(b, 'fuel-' + TOKAMAK_FUELS.find(key => state.fuel[key] + b.loaded[key] < 1e-9));
+      callbacks.tokamak?.(b, state, 'shutdown');
+      continue;
+    }
+    const cold = b.plasma < t.ignition, wild = b.stability < t.disruptBelow;
+    b.quench = cold || wild ? b.quench + dt : 0;
+    if (b.quench >= t.quenchSeconds) {
+      shutdownTokamak(b, cold ? (supply < .9 ? 'electricity' : 'cold') : (supply < .9 ? 'electricity' : 'unstable'));
+      callbacks.tokamak?.(b, state, 'shutdown');
+      continue;
+    }
+    b.stableFor = !cold && b.stability >= t.stableAt && b.fuelShare >= .999 ? b.stableFor + dt : 0;
+    b.positiveFor = tokamakNet(b) > 0 ? b.positiveFor + dt : 0;
+    for (const key in FUSION_MILESTONES) {
+      const counted = key === 'sustained' ? b.stableFor : b.positiveFor;
+      if (state.milestones && !state.milestones[key] && counted >= FUSION_MILESTONES[key].seconds) {
+        state.milestones[key] = {at: Date.now()};
+        if (ledger) (ledger.milestones || (ledger.milestones = [])).push(key);
+        callbacks.milestone?.(key, b, state);
+      }
+    }
+  }
+}
+/* The electricity every tokamak on the floor asked for, from storage after
+   the generators and the cooling towers. Short of it, each gets the same
+   share, and next step its plasma feels heating and confinement scaled by
+   that share. */
+function tokamakDrawStep(state, dt, share = 1, ledger) {
+  for (const b of state.buildings) {
+    if (!isTokamak(b)) continue;
+    const wanted = tokamakInput(b) * dt * share;
+    if (wanted <= 0) { b.supply = 1; continue; }
+    b.supply = Math.min(1, Math.max(0, state.energy) / wanted);
+    state.energy = Math.max(0, state.energy - wanted * b.supply);
+    if (ledger) ledger.fusionDrawn = (ledger.fusionDrawn || 0) + wanted * b.supply;
+  }
+}
+/* The basic plasma controller. Steps confinement towards what the plasma
+   at the heating set point needs, plus a margin, one step every interval;
+   steps heating down when it got too little electricity or when even full
+   confinement would not be enough. Moving confinement by hand switches it
+   off; heating is the set point and stays the player's. */
+function controlTokamak(b, dt) {
+  const c = TOKAMAK.controller, step = TOKAMAK.step;
+  b.controlClock = (b.controlClock || 0) + dt;
+  const want = Math.min(1, Math.ceil(((confinementNeed(b.heating) + c.margin) / confinementFactor(b)) / step - 1e-9) * step);
+  const short = (b.supply ?? 1) < .95, limit = (confinementNeed(b.heating) + c.margin) / confinementFactor(b) > 1 + 1e-9;
+  b.controlStatus = short ? 'Reducing heating: short of electricity' : limit ? 'Reducing heating: magnets at their limit' :
+    Math.abs(b.confinement - want) > 1e-9 ? 'Adjusting confinement' : 'Holding the plasma';
+  while (b.controlClock >= c.interval) {
+    b.controlClock -= c.interval;
+    if ((short || limit) && b.heating > TOKAMAK.ignition + step - 1e-9) setTokamakHeating(b, b.heating - step);
+    else if (b.confinement < want - 1e-9) setTokamakConfinement(b, b.confinement + step);
+    else if (b.confinement > want + 1e-9) setTokamakConfinement(b, b.confinement - step);
+    else { b.controlClock = Math.min(b.controlClock, c.interval); break; }
+  }
+}
+/* Components named in a parts list that the plant is short of, as words,
+   or ''. */
+function partsShort(state, parts) {
+  for (const key in parts) if (state.components[key] < parts[key]) return componentShort(key, parts[key] - state.components[key]);
+  return '';
+}
+const hasParts = (state, parts) => !partsShort(state, parts);
+function takeParts(state, parts) { for (const key in parts) state.components[key] -= parts[key]; }
+const partsText = parts => Object.entries(parts).map(([key, n]) => n + ' ' + COMPONENTS[key].symbol).join(' + ');
+function tokamakUpgradeBlocker(state, b, kind) {
+  const up = TOKAMAK_UPGRADES[kind];
+  if (!up || !isTokamak(b)) return 'Unknown upgrade';
+  if (b.mods[kind]) return 'Already fitted';
+  if (!done(state, up.tech)) return 'Requires ' + TECH[up.tech].name;
+  const short = partsShort(state, up.parts);
+  if (short) return 'Needs ' + short;
+  if (state.bank.flux < up.flux) return 'Needs ' + Math.ceil(up.flux - state.bank.flux).toLocaleString('en-US') + ' more Flux';
+  return '';
+}
+function upgradeTokamak(state, b, kind) {
+  if (tokamakUpgradeBlocker(state, b, kind)) return false;
+  const up = TOKAMAK_UPGRADES[kind];
+  takeParts(state, up.parts); state.bank.flux -= up.flux;
+  b.mods[kind] = true;
+  return true;
+}
+function plasmaControllerBlocker(state, b) {
+  const c = TOKAMAK.controller;
+  if (!isTokamak(b)) return 'Only for tokamaks';
+  if (b.controller) return 'Already fitted';
+  if (!state.milestones?.sustained) return 'Unlocked by ' + FUSION_MILESTONES.sustained.name;
+  const short = partsShort(state, c.parts);
+  if (short) return 'Needs ' + short;
+  if (state.bank.flux < c.flux) return 'Needs ' + Math.ceil(c.flux - state.bank.flux).toLocaleString('en-US') + ' more Flux';
+  return '';
+}
+function buyPlasmaController(state, b) {
+  if (plasmaControllerBlocker(state, b)) return false;
+  takeParts(state, TOKAMAK.controller.parts); state.bank.flux -= TOKAMAK.controller.flux;
+  b.controller = true; b.auto = true; b.controlClock = 0;
+  return true;
+}
+function setTokamakAuto(b, on) {
+  if (!isTokamak(b) || !b.controller) return false;
+  b.auto = !!on; b.controlClock = 0;
+  return true;
+}
+/* What the panel calls the state: OFFLINE, STARTING, STABLE, UNSTABLE or SHUTDOWN. */
+function tokamakState(b) {
+  if (b.status === 'offline') return 'offline';
+  if (b.status === 'shutdown') return 'shutdown';
+  if (b.status === 'starting') return 'starting';
+  return b.plasma >= TOKAMAK.ignition && b.stability >= TOKAMAK.stableAt && b.fuelShare >= .999 && (b.supply ?? 1) >= .999 ? 'stable' : 'unstable';
+}
 /* The isotope market (2.4). Prices are a pure function of the save's market
    seed, the isotope and the minute of plant time, so they are the same after
    saving and loading, carry on while the game is closed (plant time runs on
@@ -2865,6 +3239,8 @@ function beginAgain(game) {
   // Components and research precision too; reactor fittings went with the reactors.
   game.components = freshComponents();
   game.componentUpgrades = freshComponentUpgrades();
+  // Tokamaks and their upgrades went with the plant. Fusion milestones are
+  // history and stay, and so does the plasma controller they unlock.
   linkGame(game);
   return gained;
 }
@@ -2880,7 +3256,7 @@ function serializeGame(game, indent) {
     version: 3, balance: SAVE_BALANCE, current: game.current, flux: game.bank.flux, earned: game.bank.earned, done: game.done,
     legacy: game.legacy, library: game.library, settings: game.settings, discoveries: game.discoveries, ventures: game.ventures,
     programme: game.programme, research: game.projects, materials: game.materials, market: game.market, isotopeOrders: game.isotopeOrders, fuel: game.fuel,
-    components: game.components, componentUpgrades: game.componentUpgrades, firstSteps: game.firstSteps, worlds, savedAt: Date.now()
+    components: game.components, componentUpgrades: game.componentUpgrades, milestones: game.milestones, firstSteps: game.firstSteps, worlds, savedAt: Date.now()
   }, null, indent);
 }
 const LEGACY_RESEARCH_TIME = {
@@ -2989,6 +3365,11 @@ function parseGame(raw) {
       const level = saved.componentUpgrades?.precision ?? 0;
       if (!Number.isInteger(level) || level < 0 || level > RESEARCH_PRECISION.levels.length) badSave();
       game.componentUpgrades.precision = level;
+    }
+    // Fusion milestones (2.7). Older saves have none; anything odd is left out.
+    for (const key of Object.keys(FUSION_MILESTONES)) {
+      const at = saved.milestones?.[key]?.at;
+      if (validQuantity(at)) game.milestones[key] = {at};
     }
     // Fusion fuel in stock (2.5). Older saves have none.
     if (saved.fuel !== undefined) {
@@ -3181,6 +3562,30 @@ function parseWorld(saved, id, doneList, version) {
         if (!Object.hasOwn(COMPONENTS, b.next)) bad();
         if (building.status !== 'idle' && b.next !== building.recipe) building.next = b.next;
       }
+    }
+    if (b.type === 'tokamak') {
+      // Experimental tokamaks (2.7). A bad setting or state is a bad save;
+      // a missing one takes the default.
+      newTokamakFields(building);
+      if (b.status !== undefined && !['offline', 'starting', 'running', 'shutdown'].includes(b.status)) bad();
+      if (b.status !== undefined) building.status = b.status;
+      for (const key of ['heating', 'confinement', 'plasma', 'stability', 'supply']) {
+        if (b[key] === undefined) continue;
+        if (!validQuantity(b[key]) || b[key] > 1) bad();
+        building[key] = b[key];
+      }
+      setTokamakHeating(building, building.heating); setTokamakConfinement(building, building.confinement);
+      for (const key of ['quench', 'clock', 'stableFor', 'positiveFor', 'controlClock']) if (validQuantity(b[key])) building[key] = b[key];
+      for (const key of TOKAMAK_FUELS) {
+        const grams = b.loaded?.[key];
+        if (grams === undefined) continue;
+        if (!validQuantity(grams) || grams > 1e6) bad();
+        building.loaded[key] = grams;
+      }
+      if (typeof b.reason === 'string' && b.reason.length < 40) building.reason = b.reason;
+      for (const key of Object.keys(TOKAMAK_UPGRADES)) building.mods[key] = b.mods?.[key] === true;
+      building.controller = b.controller === true;
+      building.auto = building.controller && b.auto === true;
     }
     if (b.type === 'fuelproc') {
       // Fusion fuel processors (2.5), checked like laboratories. Progress is
@@ -3375,17 +3780,21 @@ const LIBRARY = {
     short: "Turns isotopes into components for reactors and research.",
     how: "A processor makes one component at a time, like an isotope laboratory. As a batch begins it takes the isotopes it needs from the plant's stock, so a sell order can no longer reach them, and while that batch waits to begin, sell orders keep its isotopes back for it; Stop gives them back. Shielding panels come from carbon-14, precision components from cobalt-60 and iodine-131, and advanced reactor modules from molybdenum-99 and precision components. Ten panels shield a reactor so it makes 10% less heat; three modules enhance one so it makes 8% more electricity; precision components raise the whole research network's speed by 5% a level. These recipes are a game's shorthand: real reactor parts are not made of medical isotopes.",
     deep: "Real nuclear plants do depend on specialised manufacturing, just not of this kind. Radiation shielding is mostly bulk material: concrete, often with heavy aggregate such as iron ore or barytes, steel, lead and water, and for neutrons, materials rich in hydrogen or boron, such as polyethylene and borated steel, which slow neutrons down and then absorb them. Precision matters most in the fuel: uranium oxide pellets are pressed and sintered to tolerances of a few micrometres and sealed in zirconium alloy tubes, because a pellet that swells unevenly can split its cladding. Isotopes do find industrial uses, but as tools rather than ingredients: cobalt-60 sources inspect welds by gamma radiography, iridium-192 does the same on site, and radioactive tracers follow flows through pipes and furnaces. The game borrows the idea that an isotope industry feeds the rest of the plant and leaves the chemistry out."},
+  tokamak: {group: "Machines", title: "Experimental tokamak",
+    short: "The first fusion reactor: it makes electricity only while you hold the plasma.",
+    how: "This is a simplified game model, not an engineering simulation of a tokamak. Two settings run it. Plasma heating sets how hot the plasma gets: below 30% it never ignites, and above that fusion rises quickly at first, then more slowly, while the heating's electricity rises in step with the setting. Magnetic confinement holds the plasma: a hotter plasma needs more of it, and stability falls fast when there is not enough, while every per cent of magnet power costs electricity too. Gross output is fusion times stability; net output is gross less heating, magnets and the auxiliary systems, and it can be negative. Without upgrades the best net is barely above nothing, near 65% on both settings, and running flat out loses electricity; the three upgrades make it a modest gain, still well short of an advanced fission reactor. It burns deuterium and tritium from the plant's fuel store in proportion to its fusion, never while offline. A start heats the plasma for under a minute before it runs. Too little fuel, too little electricity in the floor's storage, too little heating or too little confinement for fifteen seconds and the plasma is released safely; nothing is damaged and it can be restarted once the old plasma has dispersed. Twenty advanced reactor modules go into building it and are not given back if it is dismantled. The fuel processors' own electricity and Flux are not counted in its net output.",
+    deep: "Real tokamaks are judged by a ratio called Q: fusion power out divided by heating power put into the plasma. JET in England reached about Q = 0.67 in 1997; the National Ignition Facility in California, which uses lasers rather than magnets, passed Q = 1 for the energy reaching its fuel in December 2022; ITER in France is designed for Q = 10. Even Q = 1 is not a power station. Fusion power leaves mostly as fast neutrons, which must be stopped in a blanket and turned into heat and then electricity at perhaps 40% efficiency, and the plant itself needs power for its magnets, cryogenic plant, pumps and heating systems, which draw from the grid far more than the heating that reaches the plasma. Engineers therefore distinguish scientific breakeven, where fusion power equals heating power, from engineering breakeven, where the whole plant exports more electricity than it takes in, which no fusion device has yet reached. The plasma itself is restless. Heating it harder raises the pressure the magnetic field must hold, and past certain limits instabilities grow within milliseconds; the most violent, a disruption, dumps the plasma's energy into the wall, and modern machines use mitigation systems such as massive gas injection to end the discharge gracefully instead. Fuel is a small mass: a fusion power station making a gigawatt of electricity would burn well under a kilogram of deuterium and tritium a day. The game's heating, confinement and stability, and its fuel rates, are invented numbers chosen to make those trade-offs playable, not to reproduce any real machine."},
   fuelproc: {group: "Machines", title: "Fusion fuel processor",
     short: "Makes deuterium and tritium, and keeps them for the coming fusion reactor.",
-    how: "A processor makes one fuel at a time in batches, like an isotope laboratory: it draws a steady amount of electricity from its own floor's storage and pays a sum of Flux as each batch begins, for chemicals and handling. Deuterium is cheap and quick; tritium needs twelve times the electricity and thirty times the Flux for a tenth of the grams, and only works while a fission reactor runs on the same floor. Its shielded tanks add to one fuel store for the whole plant, kept apart from the isotopes, and can be enlarged three times. When the tanks are full it waits, drawing nothing, and starts again by itself when there is room. The fuel is for the experimental tokamak, which comes in a later update.",
+    how: "A processor makes one fuel at a time in batches, like an isotope laboratory: it draws a steady amount of electricity from its own floor's storage and pays a sum of Flux as each batch begins, for chemicals and handling. Deuterium is cheap and quick; tritium needs twelve times the electricity and thirty times the Flux for a tenth of the grams, and only works while a fission reactor runs on the same floor. Its shielded tanks add to one fuel store for the whole plant, kept apart from the isotopes, and can be enlarged three times. When the tanks are full it waits, drawing nothing, and starts again by itself when there is room. The fuel is burnt by the experimental tokamak.",
     deep: "Deuterium is hydrogen with a neutron as well as a proton in its nucleus. About one hydrogen atom in 6,400 is deuterium, so the oceans hold an almost limitless supply, and it is separated from ordinary water by processes that take advantage of the slightly heavier atom: exchange between water and hydrogen sulphide at two temperatures, then distillation or electrolysis to finish. Canada made most of the world's heavy water this way for its CANDU reactors. Tritium, with two neutrons, is another matter. It is radioactive, giving off a weak beta particle, with a half-life of about 12.3 years, so there is almost none in nature. It is made by neutrons: some comes as a by-product from heavy water reactors, and it can be bred deliberately by placing lithium-6 where neutrons are plentiful, since a lithium-6 nucleus that captures a neutron splits into a helium nucleus and a tritium nucleus. The whole world's civil stock is only a few tens of kilograms, which is why future fusion power stations plan to breed their own tritium in a lithium blanket wrapped round the plasma."},
   branch9: {group: "Technology", title: "Fusion physics",
     short: "Joining light nuclei, and holding a plasma hot enough to do it.",
-    how: "Plasma physics opens the branch. Magnetic confinement and Superconducting magnets lead to the Experimental tokamak design, the blueprint for the first fusion reactor; Commercial fusion systems prepares for fusion at scale. No fusion reactor can be built yet: these come in a later update. Superconducting magnets also cut the electricity fuel processors need, and Commercial fusion systems makes them work faster.",
+    how: "Plasma physics opens the branch. Magnetic confinement and Superconducting magnets lead to the Experimental tokamak design, the blueprint for the first fusion reactor; Commercial fusion systems prepares for fusion at scale. The experimental tokamak design unlocks the experimental tokamak, the first fusion reactor; commercial fusion reactors come in a later update. Superconducting magnets also cut the electricity fuel processors need, and Commercial fusion systems makes them work faster.",
     deep: "Fission splits heavy nuclei; fusion joins light ones. The easiest reaction joins deuterium and tritium into a helium nucleus and a fast neutron, releasing about 17.6 million electron volts, several million times more energy per kilogram than burning coal. The difficulty is that nuclei are positively charged and repel each other, so they must collide very fast, which means a temperature of around 150 million degrees, ten times hotter than the centre of the Sun. At that temperature the gas is a plasma, its electrons stripped from their nuclei, and no material wall can touch it. A tokamak, a Soviet design from the 1950s whose name is a Russian acronym, holds the plasma in a ring shaped chamber with magnetic fields: coils around the ring and a current driven through the plasma itself twist the field lines so that charged particles follow them round and round without reaching the wall. Heating comes from that current, from beams of fast neutral atoms and from radio waves. The test of success is the triple product of density, temperature and how long the heat is held, which must pass a threshold known as the Lawson criterion. Large magnets carrying huge currents would waste enormous power as heat in copper, so modern machines use superconducting coils of niobium alloys cooled by liquid helium to about four degrees above absolute zero, where their resistance vanishes. The JET tokamak in England set a record of 69 megajoules of fusion energy in 2023, and ITER, being built in southern France, aims to produce ten times the heating power it is given."},
   branch10: {group: "Technology", title: "Fusion fuel",
     short: "Making and keeping deuterium and tritium.",
-    how: "Fusion fuel engineering, after Plasma physics, unlocks the fusion fuel processor. Fuel is counted in grams and kept in one stock for the whole plant, apart from the isotopes, with its own capacity: 50 g in sealed cylinders plus every processor's tanks. It is not sold; it waits for the experimental tokamak.",
+    how: "Fusion fuel engineering, after Plasma physics, unlocks the fusion fuel processor. Fuel is counted in grams and kept in one stock for the whole plant, apart from the isotopes, with its own capacity: 50 g in sealed cylinders plus every processor's tanks. It is not sold; the experimental tokamak burns it.",
     deep: "A fusion power station needs remarkably little fuel. The deuterium and tritium in a tokamak's plasma at any moment weigh well under a gram, and a large power station would burn a few hundred grams a day. Deuterium is no problem: there is enough in seawater for millions of years. Tritium is the limit. Because it decays, losing about five per cent a year, it cannot be stockpiled for long, and the present supply, mostly a by-product of Canadian heavy water reactors, would not keep many fusion power stations running. Designs therefore surround the plasma with a blanket containing lithium. The fast neutrons from fusion reach the blanket, where some are captured by lithium and breed new tritium, which is extracted and fed back into the plasma. Each fusion reaction uses one tritium nucleus and makes one neutron, so the blanket has to make slightly more than one tritium for every neutron it receives, helped by materials such as beryllium or lead that multiply neutrons. Showing this breeding cycle works is one of the main jobs of ITER's test blanket modules. Tritium also has to be handled carefully: it is mildly radioactive, and as hydrogen it seeps through many metals, so it is kept in sealed, shielded systems and often stored bound into metal as a hydride."}
 };
 const LIBRARY_GROUPS = ['The basics', 'Machines', 'Technology'];
@@ -3468,6 +3877,14 @@ function buildStage(stage) {
     Object.assign(tritium, {recipe: 'tritium', status: 'running', progress: 40000, repeat: true});
     Object.assign(deuterium, {recipe: 'deuterium', status: 'running', progress: 6000, repeat: false});
     Object.assign(game.fuel, {deuterium: 420, tritium: 18});
+    // An experimental tokamak (2.7) beside them, burning steadily near its
+    // sweet spot with Improved plasma heating fitted, and the first
+    // milestone already reached, so the plasma controller can be bought.
+    stagePlant(corran, [['tokamak', 8, -1, 0]]);
+    const tokamak = newTokamakFields(corran.buildings.find(b => b.type === 'tokamak'));
+    Object.assign(tokamak, {status: 'running', heating: .65, confinement: .6, plasma: .65, stability: .97, stableFor: 900, positiveFor: 0});
+    tokamak.mods.heating = true;
+    game.milestones.sustained = {at: Date.UTC(2026, 11, 7, 16)};
     game.bank.flux = 26400000; game.bank.earned = 61000000;
     Object.assign(game.legacy, {points: 4, total: 6, resets: 1, past: 7200000, perks: {notes: 1}});
   }
@@ -3515,7 +3932,7 @@ const starterCable = [[.5, 1.23], [.5, .48], [-.5, .48], [-.5, -.48], [.5, -.48]
 const CABLE_HUBS = ['battery', 'storage', 'exchange'];
 function wired(type) {
   const spec = MACHINES[type];
-  return !!spec && (['manual', 'auto', 'battery', 'storage', 'exchange', 'isotope', 'intake', 'fuelproc', 'fabricator'].includes(type) ||
+  return !!spec && (['manual', 'auto', 'battery', 'storage', 'exchange', 'isotope', 'intake', 'fuelproc', 'fabricator', 'tokamak'].includes(type) ||
     isReactor(type) || isTower(type) || spec.kind === 'renewable');
 }
 function cableNetwork(buildings) {
@@ -4312,6 +4729,100 @@ function towerArt(ctx, t, active, level) {
   face(ctx, .61, .86, 16, .16, 7, '#3d5043', 'left', '#75887a');
   light(ctx, .80, .75, 32, level >= 2 ? '#a8ecea' : '#cfe8e6', active ? .75 : .3, 2.4);
 }
+/* The experimental tokamak (2.7): a pale-grey vacuum vessel on a deep
+   plinth, ringed by twelve toroidal field coils, with the central solenoid
+   rising through the middle, a heating beam line on one side and cryogenic
+   tanks behind. The plasma shows as a ring of light round the vessel's top:
+   blue and growing while it starts, violet with a slow travelling bright
+   spot while stable, flickering magenta while unstable, a fading grey once
+   shut down, nothing at all offline. Every colour is made once, here. */
+const PLASMA_RGB = {starting: '104,150,255', stable: '134,116,255', unstable: '204,104,228', shutdown: '150,152,176'};
+const PLASMA_TINTS = {};
+for (const [key, rgb] of Object.entries(PLASMA_RGB)) PLASMA_TINTS[key] = Array.from({length: 21}, (_, i) => 'rgba(' + rgb + ',' + i / 20 + ')');
+const plasmaTint = (key, alpha) => PLASMA_TINTS[key][Math.round(clamp(alpha, 0, 1) * 20)];
+const TOKAMAK_CENTRE = 1.5, COIL_RADIUS = .74;
+const TOKAMAK_COILS = Array.from({length: 12}, (_, i) => {
+  const a = i / 12 * Math.PI * 2;
+  return {x: TOKAMAK_CENTRE + Math.cos(a) * COIL_RADIUS, y: TOKAMAK_CENTRE + Math.sin(a) * COIL_RADIUS};
+}).sort((p, q) => (p.x + p.y) - (q.x + q.y));
+function ellipseStroke(ctx, x, y, rx, ry, color, width, from = 0, to = Math.PI * 2) {
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, from, to);
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+}
+function tokamakCoil(ctx, c, magnets) {
+  solid(ctx, c.x - .06, c.y - .06, .12, .12, 24, 50, 'metal');
+  solid(ctx, c.x - .065, c.y - .065, .13, .13, 74, 4, magnets ? 'blue' : 'light');
+}
+function tokamakArt(ctx, t, mods, plasma, stability, phase) {
+  const centre = TOKAMAK_CENTRE, depth = centre * 2;
+  // Plinth and deck.
+  solid(ctx, .2, .2, 2.6, 2.6, 15, 9, 'dark');
+  solid(ctx, .26, .26, 2.48, 2.48, 24, 5, 'light');
+  // A soft glow on the deck while plasma burns.
+  if (phase === 'stable' || phase === 'unstable') {
+    const [gx, gy] = floorPoint(centre, centre, 29);
+    oval(ctx, gx, gy, 124, 58, plasmaTint(phase, .06 + .06 * stability));
+  }
+  // Cryogenic tanks and the power block behind the vessel.
+  for (const [x, y] of [[.55, .48], [.95, .38]]) {
+    cylinder(ctx, x, y, 29, 34, 10, 'white');
+    cylinder(ctx, x, y, 63, 3, 8, 'metal');
+  }
+  solid(ctx, 2.02, .36, .62, .4, 29, 30, 'white');
+  solid(ctx, 2.05, .39, .56, .34, 59, 4, 'metal');
+  vents(ctx, 2.64, .42, 44, 3, .3, 'right');
+  // Coils behind the vessel's middle, then the vessel, then the rest.
+  let i = 0;
+  for (; i < TOKAMAK_COILS.length && TOKAMAK_COILS[i].x + TOKAMAK_COILS[i].y < depth; i++) tokamakCoil(ctx, TOKAMAK_COILS[i], mods?.magnets);
+  cylinder(ctx, centre, centre, 29, 10, 74, 'metal', 76);
+  cylinder(ctx, centre, centre, 39, 34, 70, 'white', 74);
+  const [px, py] = floorPoint(centre, centre, 73);
+  oval(ctx, px, py, 70, 33.6, '#e8ece6', '#9aa79c');
+  oval(ctx, px, py, 57, 27.4, '#39434a', '#58646a');
+  // The plasma ring.
+  if (phase && phase !== 'offline' && plasma > .005) {
+    const p = clamp(plasma, 0, 1);
+    let glow = phase === 'starting' ? .25 + .6 * p : phase === 'shutdown' ? p * 1.4 : .45 + .5 * p * (.6 + .4 * stability);
+    if (phase === 'unstable') glow *= .62 + .38 * Math.sin(t * 23) * Math.sin(t * 7.3);
+    else if (phase === 'stable') glow *= .93 + .07 * Math.sin(t * 2.1);
+    ctx.save();
+    ellipseStroke(ctx, px, py, 44, 21.1, plasmaTint(phase, glow * .32), 15);
+    ellipseStroke(ctx, px, py, 44, 21.1, plasmaTint(phase, glow * .85), 5.5);
+    ellipseStroke(ctx, px, py, 44, 21.1, plasmaTint(phase, glow * .55 + .2), 1.6);
+    if (phase === 'stable' || phase === 'unstable') {
+      const a = t * (phase === 'stable' ? 1.25 : 3.1);
+      ellipseStroke(ctx, px, py, 44, 21.1, plasmaTint(phase, Math.min(1, glow + .25)), 4, a, a + .9);
+    }
+    ctx.restore();
+  }
+  oval(ctx, px, py, 30, 14.4, '#cfd6cf', '#8e9b91');
+  // The central solenoid.
+  cylinder(ctx, centre, centre, 73, 34, 15, 'metal');
+  cylinder(ctx, centre, centre, 107, 5, 17, 'white');
+  const lamp = phase === 'stable' ? '#a99cff' : phase === 'starting' ? '#8fb6ff' : phase === 'unstable' ? '#e28be8' : '#c9cfc6';
+  light(ctx, centre, centre, 115, lamp, phase && phase !== 'offline' && phase !== 'shutdown' ? .7 + .25 * Math.sin(t * 3) : .4, 4);
+  for (; i < TOKAMAK_COILS.length; i++) tokamakCoil(ctx, TOKAMAK_COILS[i], mods?.magnets);
+  // The heating beam line, on the right, longer with Improved plasma heating.
+  solid(ctx, 2.38, 1.28, .38, .44, 24, 34, 'white');
+  solid(ctx, 2.41, 1.31, .32, .38, 58, 4, 'metal');
+  pipe(ctx, [[2.38, 1.5, 44], [2.16, 1.5, 44]], mods?.heating ? 'purple' : 'metal', 7);
+  if (mods?.heating) {
+    solid(ctx, 2.42, 2.0, .3, .34, 24, 28, 'white');
+    pipe(ctx, [[2.42, 2.17, 40], [2.12, 2.06, 40]], 'purple', 6);
+  }
+  // Fuel injectors on the left, doubled by Fuel injection optimisation.
+  pipe(ctx, [[.5, 1.62, 44], [.82, 1.62, 44]], mods?.injection ? 'teal' : 'metal', 4);
+  if (mods?.injection) pipe(ctx, [[.5, 1.32, 50], [.8, 1.36, 50]], 'teal', 4);
+  cylinder(ctx, .42, 1.62, 29, 22, 9, 'light');
+  // The control desk on the front edge, lamps lit by state.
+  solid(ctx, 1.08, 2.5, .86, .24, 24, 16, 'white');
+  face(ctx, 1.12, 2.742, 28, .76, 8, '#373a52', 'left', '#7b7f96');
+  for (let k = 0; k < 6; k++) {
+    const on = phase === 'stable' || (phase === 'starting' && k < 1 + p6(plasma)) || (phase === 'unstable' && (k % 2 === 0 || Math.sin(t * 9) > 0));
+    face(ctx, 1.16 + .12 * k, 2.746, 31, .07, 3, on ? lamp : '#6f7488');
+  }
+}
+const p6 = plasma => Math.floor(clamp(plasma, 0, 1) * 5);
 const WORLD_ART = {tower: towerArt, tidal: tidalArt, intake: intakeArt, floating: floatingArt, wind: windArt, solar: solarArt,
   observatory: observatoryArt, gas: gasArt};
 function drawMachine(ctx, building, opts = {}) {
@@ -4333,6 +4844,7 @@ function drawMachine(ctx, building, opts = {}) {
   if (type === 'isostore') isotopeStoreArt(ctx, t, level, opts.store || 0);
   if (type === 'fabricator') fabricatorArt(ctx, t, opts.active, opts.progress ?? -1, opts.selected);
   if (type === 'fuelproc') fuelProcessorArt(ctx, t, opts.active, opts.progress ?? -1, opts.selected, level);
+  if (type === 'tokamak') tokamakArt(ctx, t, building.mods, opts.plasma ?? (opts.active ? .7 : 0), opts.stability ?? 1, opts.plasmaState ?? (opts.active ? 'stable' : 'offline'));
   if (WORLD_ART[type]) WORLD_ART[type](ctx, t, opts.active, level, opts.sun);
   if (spec.reactorTier !== undefined) {
     ctx.save();
@@ -5684,6 +6196,7 @@ function renderWorld(t, dt) {
       isLine(b) ? b.status === 'running' && !b.hold && (b.supply ?? 1) > 0 : active && !(reactor && b.shutdown);
     drawMachine(ctx, b, {time: still ? 0 : t, active: working, fill, crew, research: state.projects.length > 0, selected: b.id === selectedId,
       heat: reactor ? b.heat ?? 0 : 0, shutdown: reactor && !!b.shutdown,
+      plasma: b.type === 'tokamak' ? b.plasma : 0, stability: b.type === 'tokamak' ? b.stability : 0, plasmaState: b.type === 'tokamak' ? tokamakState(b) : '',
       progress: b.status === undefined || b.status === 'idle' ? -1 : b.type === 'isotope' ? b.progress / isotopeBatchEnergy(b.recipe) :
         b.type === 'fuelproc' ? b.progress / fuelBatchEnergy(state, b.recipe) :
         b.type === 'fabricator' ? b.progress / componentBatchEnergy(b.recipe) : -1,
@@ -6155,6 +6668,8 @@ function renderMachine(b) {
     inner = fuelPanel(b) + upgradeMarkup(b);
   } else if (b.type === 'fabricator') {
     inner = fabricatorPanel(b);
+  } else if (isTokamak(b)) {
+    inner = tokamakPanel(b);
   } else if (b.type === 'isostore') {
     inner = stats([['PLANT STORE', 'store-used', '0 / 50'], ['FREE', 'store-free', '50'], ['THIS FACILITY', 'store-own', '100']]) +
       '<div class="storage-meter"><i id="store-meter"></i></div><p id="store-note"></p>' + upgradeMarkup(b);
@@ -6288,6 +6803,8 @@ function updateMachine() {
     updateIsotopePanel(b);
   } else if (b.type === 'fabricator') {
     updateFabricatorPanel(b);
+  } else if (isTokamak(b)) {
+    updateTokamakPanel(b);
   } else if (b.type === 'fuelproc') {
     updateFuelPanel(b);
     updateUpgrade(b);
@@ -6321,7 +6838,7 @@ function updateMachine() {
     setText('reactor-mode-text', mode.text);
     setText('reactor-mode-output', '×' + mode.output.toFixed(2));
     setText('reactor-mode-heat', '×' + mode.heat.toFixed(2));
-    setText('reactor-resting', b.shutdown ? '—' : Math.round(Math.min(limits.shutdown, reactorTargetHeat(state, b))));
+    setText('reactor-resting', b.shutdown ? 'Off' : Math.round(Math.min(limits.shutdown, reactorTargetHeat(state, b))));
     setText('reactor-efficiency', b.shutdown ? '0%' : Math.round(reactorEfficiency(heat) * 100) + '%');
     updateControl(b);
     updateFittings(b);
@@ -6413,7 +6930,8 @@ function updateBuild() {
         preview + '<strong aria-hidden="true">???</strong></button>';
       const effect = spec.rate ? '+' + powerText(spec.rate) : spec.capacity ? '+' + energyText(spec.capacity) + ' storage' :
         spec.cooling ? '−' + spec.cooling + ' heat · ' + powerText(spec.draw) : spec.store ? '+' + spec.store + (type === 'fuelproc' ? ' g fuel tanks' : ' isotope units') :
-        spec.aura ? Object.entries(spec.aura).map(([stat, by]) => '+' + Math.round((by - 1) * 100) + '% ' + stat).join(' ') : 'Technology tree';
+        spec.aura ? Object.entries(spec.aura).map(([stat, by]) => '+' + Math.round((by - 1) * 100) + '% ' + stat).join(' ') :
+        spec.fusion ? '+ ' + partsText(spec.parts) : 'Technology tree';
       return '<button class="build-item" data-action="place-' + type + '" id="build-' + type + '">' + preview + '<span><strong>' +
         spec.name + '</strong><small>' + spec.short + '</small><small class="build-rule" id="rule-' + type + '"></small></span><span class="build-price">' + money(spec.cost, 0) +
         '<small>' + effect + '</small></span></button>';
@@ -6801,6 +7319,9 @@ function showAway(summary) {
       n + ' ' + COMPONENTS[key].symbol).join(', ') + ' · ' + energyText(summary.componentEnergy) + ' used</dd>' : '') +
     (Object.keys(summary.fuel || {}).length ? '<dt>Fusion fuel made</dt><dd>' + Object.entries(summary.fuel).map(([key, n]) =>
       n + ' g ' + FUELS[key].symbol).join(', ') + ' · ' + energyText(summary.fuelEnergy) + ' and ' + money(summary.fuelFlux, 0) + ' used</dd>' : '') +
+    (summary.fusion > 0 || summary.fusionDrawn > 0 ? '<dt>Tokamak electricity</dt><dd>' + energyText(summary.fusion) + ' made · ' + energyText(summary.fusionDrawn) +
+      ' drawn · ' + Object.entries(summary.fusionFuel || {}).map(([key, g]) => gramsText(g) + ' ' + FUELS[key].symbol).join(', ') + ' burnt</dd>' : '') +
+    ((summary.milestones || []).length ? '<dt>Fusion milestones</dt><dd>' + summary.milestones.map(key => FUSION_MILESTONES[key].name).join(', ') + '</dd>' : '') +
     '<dt>Research progress</dt><dd>' + (rows ? Math.round(summary.researchEfficiency * 100) + '% speed' : 'Nothing running') + '</dd></dl>' +
     (rows ? '<ul>' + rows + '</ul>' : '') +
     '<p>Away, the plant runs at ' + Math.round(summary.efficiency * 100) + '% of its electricity and research at ' + Math.round(summary.researchEfficiency * 100) +
@@ -6889,6 +7410,7 @@ function machineNow(b) {
   if (b.type === 'lab') return state.projects.length ? 'Network researching ' + state.projects.map(p => TECH[p.key].name).join(', ') : 'No project running';
   if (b.type === 'manual') return 'Click, then Space on the mark';
   if (b.type === 'isostore') return storeCapacity(b) + ' isotope units · plant store ' + amount(isotopeStock(game.materials)) + ' / ' + amount(isotopeCapacity(state));
+  if (isTokamak(b)) return tokamakStatusText(b) + (tokamakLive(b) ? ' · ' + powerText(b.gross) + ' gross · ' + signedPower(tokamakNet(b)) + ' net' : '');
   if (b.type === 'fabricator') return fabricatorStatus(b) + (b.status === 'idle' ? '' : ' · ' + COMPONENTS[b.recipe].name + ' ' +
     Math.floor(Math.min(1, b.progress / componentBatchEnergy(b.recipe)) * 100) + '%');
   if (b.type === 'fuelproc') return fuelStatus(b) + (b.status === 'idle' ? '' : ' · ' + FUELS[b.recipe].name + ' ' +
@@ -6981,7 +7503,14 @@ function renderDiscoveries() {
     '<div class="tech-header"><h2>Discoveries</h2><span>DISCOVERIES: ' + found + ' / ' + total + '</span></div>' +
     '<p>Found at random while splitting atoms by hand, running reactors and finishing research. Each one\'s bonus works from the moment it is found.</p>' +
     '<p class="keep-legend"><span class="keep-tag">TEMPORARY</span> Resets with Scientific Legacy. <span class="keep-tag permanent">PERMANENT</span> Survives Scientific Legacy.</p>' +
-    '<div class="rarity-filter">' + filters + '</div><div class="discovery-grid">' + shown.map(discoveryCard).join('') + '</div></div>';
+    '<div class="rarity-filter">' + filters + '</div><div class="discovery-grid">' + shown.map(discoveryCard).join('') + '</div>' + milestoneStrip() + '</div>';
+}
+/* Fusion milestones (2.7), under the discoveries once fusion research has begun or one is reached. */
+function milestoneStrip() {
+  if (!done(state, 'plasma') && !Object.values(game.milestones).some(Boolean)) return '';
+  return '<h2 class="milestone-heading">Fusion milestones</h2><div class="tok-milestones">' + Object.entries(FUSION_MILESTONES).map(([key, m]) =>
+    '<div class="tok-milestone' + (game.milestones[key] ? ' reached' : '') + '"><span>' + m.name + '<small>' + m.text + '</small></span><b>' +
+    (game.milestones[key] ? 'Reached ' + discoveryDate(game.milestones[key].at) : 'Not yet') + '</b></div>').join('') + '</div>';
 }
 /* The notice: one at a time, small, at the bottom right, in the rarity's
    colour. Several found together wait their turn. */
@@ -6998,18 +7527,199 @@ function showNextDiscovery() {
   const id = discoveryQueue.shift(), note = $('discovery-note');
   if (!id) { discoveryShowing = false; note.hidden = true; return; }
   discoveryShowing = true;
-  const words = discoveryNotice(id);
+  // A fusion milestone (2.7) uses the same notice, in the tokamak's violet.
+  const milestone = id.startsWith('milestone:') ? id.slice(10) : '';
+  const words = milestone ? {heading: 'FUSION MILESTONE', name: FUSION_MILESTONES[milestone].name, rarity: 'SCIENTIFIC FIRST', colour: MACHINES.tokamak.color,
+    line: FUSION_MILESTONES[milestone].text + ' ' + FUSION_MILESTONES[milestone].reward, keep: 'Kept for good, through Scientific Legacy.'} : discoveryNotice(id);
   note.style.setProperty('--rarity', words.colour);
-  note.innerHTML = '<span class="discovery-icon">' + discoveryIcon(DISCOVERIES[id].icon) + '</span><div><small>' + words.heading +
+  note.classList.toggle('milestone', !!milestone);
+  note.innerHTML = '<span class="discovery-icon">' + discoveryIcon(milestone ? (milestone === 'sustained' ? 'loop' : 'surplus') : DISCOVERIES[id].icon) + '</span><div><small>' + words.heading +
     '</small><strong>' + words.name + '</strong><b>' + words.rarity + '</b><span>' + words.line + '</span><em>' + words.keep + '</em></div>';
   note.hidden = false;
   note.classList.remove('arrive'); void note.offsetWidth; note.classList.add('arrive');
-  sound('discover');
-  setTimeout(showNextDiscovery, 5600);
+  sound(milestone ? 'research' : 'discover');
+  setTimeout(showNextDiscovery, milestone ? 8000 : 5600);
 }
 $('discovery-button').addEventListener('click', openDiscoveries);
 $('discovery-note').addEventListener('click', () => { openDiscoveries(); });
 
+/* The experimental tokamak (2.7): its control panel. */
+const TOKAMAK_STATES = {offline: 'Offline', starting: 'Starting', stable: 'Stable', unstable: 'Unstable', shutdown: 'Shutdown'};
+const SHUTDOWN_REASONS = {
+  operator: 'Shut down by the operator.',
+  ignition: 'The plasma never reached ignition: heating must be above ' + Math.round(TOKAMAK.ignition * 100) + '% to start.',
+  cold: 'The plasma fell below ignition temperature and went out. Keep heating above ' + Math.round(TOKAMAK.ignition * 100) + '%.',
+  unstable: 'The plasma was too unstable for too long and was released safely. Raise confinement or lower heating before restarting.',
+  electricity: 'Not enough electricity in this floor\'s storage to heat and hold the plasma, so it was released safely.',
+  'fuel-deuterium': 'Out of deuterium: the plasma went out safely.',
+  'fuel-tritium': 'Out of tritium: the plasma went out safely.'
+};
+const pct = fraction => Math.round(fraction * 100) + '%';
+const signedPower = rate => (rate < 0 ? '−' : '+') + powerText(Math.abs(rate));
+const gramsText = g => (g >= 100 ? amount(g, 0) : g >= 10 ? amount(g, 1) : amount(g, 2)) + ' g';
+const forecast = {};
+function tokamakStatusText(b) {
+  return TOKAMAK_STATES[tokamakState(b)];
+}
+/* Why the plasma is not stable, in words, or ''. */
+function tokamakProblem(b) {
+  const t = TOKAMAK, s = tokamakState(b);
+  if (s === 'starting') return b.heating < t.ignition ? 'Heating is below the ' + pct(t.ignition) + ' needed to ignite the plasma. Raise it, or the start is abandoned.' :
+    (b.supply ?? 1) < .999 ? 'Short of electricity: the plasma is heating slowly.' :
+    'Heating the plasma towards ' + pct(b.heating) + '. Fusion begins past ' + pct(t.ignition) + '.';
+  if (s !== 'unstable') return '';
+  if ((b.supply ?? 1) < .999) return 'Short of electricity: heating and magnets are getting ' + pct(b.supply) + ' of what they need. Lower the settings or store more.';
+  if (b.fuelShare < .999) return 'Running out of fuel: output is falling with it.';
+  if (b.plasma < t.ignition) return 'The plasma is below ignition and not fusing. Raise heating above ' + pct(t.ignition) + '.';
+  const need = confinementNeed(Math.max(b.plasma, b.heating)) / confinementFactor(b);
+  if (effectiveConfinement(b) < confinementNeed(b.plasma)) return 'Confinement is too weak for this heating: about ' +
+    pct(Math.min(1, Math.ceil(need / t.step) * t.step)) + ' would hold it. Raise confinement or lower heating.';
+  return 'The plasma is settling.';
+}
+function tokamakPanel(b) {
+  const t = TOKAMAK;
+  const slider = (id, label, value) => '<label class="power-control"><span class="section-label">' + label + ' · <b id="' + id + '-value"></b></span>' +
+    '<input id="' + id + '" type="range" min="0" max="100" step="' + t.step * 100 + '" value="' + Math.round(value * 100) + '" aria-label="' + label.toLowerCase() + '"></label>';
+  return stats([['STATUS', 'tok-status', 'Offline'], ['PLASMA', 'tok-plasma', '0%'], ['STABILITY', 'tok-stability', '0%']]) +
+    '<span class="section-label">PLASMA STABILITY</span><div class="heat-meter plasma-meter" aria-hidden="true"><i id="tok-stability-bar"></i>' +
+    '<b style="left:' + t.disruptBelow * 100 + '%"></b><b style="left:' + t.stableAt * 100 + '%"></b></div>' +
+    '<div class="inline-status" id="tok-note" aria-live="polite"></div>' +
+    '<div class="settings-row iso-controls">' + action('Start plasma', 'tok-start', {id: 'tok-start'}) +
+    action('Shut down', 'tok-stop', {id: 'tok-stop', type: 'alt'}) + '</div>' +
+    '<span class="section-label">ELECTRICITY</span>' +
+    stats([['GROSS OUTPUT', 'tok-gross', '0 W'], ['TOTAL INPUT', 'tok-input', '0 W'], ['NET OUTPUT', 'tok-net', '0 W']]) +
+    stats([['HEATING', 'tok-heat-draw', '0 W'], ['MAGNETS', 'tok-magnet-draw', '0 W'], ['AUXILIARY', 'tok-aux-draw', '0 W']]) +
+    slider('tok-heating', 'PLASMA HEATING', b.heating) + '<div class="power-scale"><span>0%</span><span style="left:' + t.ignition * 100 + '%">IGNITION</span><span>100%</span></div>' +
+    slider('tok-confinement', 'MAGNETIC CONFINEMENT', b.confinement) + '<div class="power-scale"><span>0%</span><span></span><span>100%</span></div>' +
+    '<p class="mode-text" id="tok-forecast"></p>' +
+    '<span class="section-label">FUSION FUEL</span>' +
+    stats([['DEUTERIUM', 'tok-d', '0 g'], ['TRITIUM', 'tok-t', '0 g'], ['TIME LEFT', 'tok-time', 'None']]) +
+    '<div class="inline-status" id="tok-burn"></div>' +
+    '<span class="section-label">PLASMA CONTROLLER</span><div id="tok-control-box"></div>' +
+    '<div id="tok-upgrade-box"></div><div id="tok-milestone-box"></div>';
+}
+function updateTokamakPanel(b) {
+  const t = TOKAMAK, s = tokamakState(b), live = tokamakLive(b);
+  setText('tok-status', TOKAMAK_STATES[s]);
+  setText('tok-plasma', pct(b.plasma));
+  setText('tok-stability', live ? pct(b.stability) : '0%');
+  const bar = $('tok-stability-bar');
+  bar.style.width = (live ? b.stability : 0) * 100 + '%';
+  bar.className = s;
+  const input = tokamakInput(b), net = tokamakNet(b);
+  setText('tok-gross', powerText(b.gross));
+  setText('tok-input', powerText(input));
+  setText('tok-net', live ? signedPower(net) : powerText(0));
+  $('tok-net').className = live && net > 0 ? 'positive' : live && net < 0 ? 'negative' : '';
+  setText('tok-heat-draw', powerText(tokamakHeatingDraw(b)));
+  setText('tok-magnet-draw', powerText(tokamakMagnetDraw(b)));
+  setText('tok-aux-draw', powerText(tokamakAuxiliaryDraw(b)));
+  setText('tok-heating-value', pct(b.heating));
+  setText('tok-confinement-value', pct(b.confinement) + (b.controller && b.auto ? ' · AUTOMATIC' : ''));
+  for (const key of ['heating', 'confinement']) {
+    const slider = $('tok-' + key);
+    if (slider && document.activeElement !== slider && Number(slider.value) !== Math.round(b[key] * 100)) slider.value = Math.round(b[key] * 100);
+  }
+  tokamakForecast(state, b, forecast);
+  setText('tok-forecast', forecast.burn <= 0 ? 'At this heating the plasma cannot ignite: it needs more than ' + pct(t.ignition) + '.' :
+    'With full electricity these settings settle at ' + pct(forecast.stability) + ' stability: ' + powerText(forecast.gross) + ' gross, ' +
+    powerText(forecast.input) + ' in, ' + signedPower(forecast.net) + ' net.' + (forecast.stability < t.stableAt ? ' Not stable: confinement is too weak for this heating.' : ''));
+  const problem = tokamakProblem(b);
+  setText('tok-note', s === 'offline' ? 'Set heating above ' + pct(t.ignition) + ' and enough confinement to hold it, then start the plasma.' :
+    s === 'shutdown' ? (SHUTDOWN_REASONS[b.reason] || 'Shut down.') + (b.plasma >= t.restartBelow ? ' The plasma is dispersing.' : ' Ready to restart.') :
+    s === 'stable' ? 'Plasma confined and burning.' : problem);
+  const blocker = tokamakStartBlocker(state, b);
+  $('tok-start').hidden = live;
+  $('tok-start').disabled = !!blocker;
+  $('tok-start').firstElementChild.textContent = b.status === 'shutdown' ? 'Restart plasma' : 'Start plasma';
+  $('tok-stop').disabled = !live;
+  setText('tok-d', gramsText(state.fuel.deuterium + b.loaded.deuterium));
+  setText('tok-t', gramsText(state.fuel.tritium + b.loaded.tritium));
+  // At the burn it has now, or, offline, at the one these settings would give.
+  const burn = live ? b.burn : burnRate(b.heating), hours = tokamakFuelHours(state, b, burn);
+  setText('tok-time', !Number.isFinite(hours) ? 'None burning' : formatTime(Math.floor(hours * 3600)));
+  setText('tok-burn', burn <= 0 ? (blocker && !live ? blocker + '.' : 'No fuel burns until the plasma passes ignition.') :
+    (live ? 'Burning ' : 'Would burn ') + gramsText(tokamakFuelRate(b, 'deuterium', burn)) + ' of deuterium and ' + gramsText(tokamakFuelRate(b, 'tritium', burn)) +
+    ' of tritium an hour' + (live ? '' : ' at this heating') + ', from the plant\'s fuel store.');
+  updateTokamakControl(b);
+  updateTokamakUpgrades(b);
+  updateTokamakMilestones(b);
+}
+function updateTokamakControl(b) {
+  const box = $('tok-control-box');
+  if (!box) return;
+  const mode = b.controller ? (b.auto ? 'on' : 'off') : 'none';
+  if (box.dataset.mode !== mode) {
+    box.dataset.mode = mode;
+    const c = TOKAMAK.controller;
+    box.innerHTML = mode === 'none' ?
+      action('Fit basic plasma controller', 'tok-controller', {full: true, id: 'tok-controller-buy', right: partsText(c.parts) + ' + ' + money(c.flux, 0)}) +
+        '<div class="inline-status" id="tok-controller-note"></div>' :
+      action(b.auto ? 'Disable plasma controller' : 'Enable plasma controller', 'tok-auto', {full: true, type: b.auto ? 'alt' : ''}) +
+        '<div class="inline-status" id="tok-controller-note"></div>';
+  }
+  if (mode === 'none') {
+    const blocker = plasmaControllerBlocker(state, b);
+    $('tok-controller-buy').disabled = !!blocker;
+    setText('tok-controller-note', (blocker ? blocker + '. ' : '') + 'Holds confinement a safe margin above what your heating needs, and eases heating off when electricity runs short. It does not look for the best output.');
+    return;
+  }
+  setText('tok-controller-note', !b.auto ? 'Manual: you set both.' : !tokamakLive(b) ? 'Waiting: it never starts a plasma itself.' :
+    (b.controlStatus || 'Holding the plasma') + '. Heating is your set point; moving confinement by hand switches it off.');
+}
+function updateTokamakUpgrades(b) {
+  const box = $('tok-upgrade-box');
+  if (!box) return;
+  const signature = Object.keys(TOKAMAK_UPGRADES).map(kind => b.mods[kind] ? 'on' : tokamakUpgradeBlocker(state, b, kind)).join('|');
+  if (box.dataset.signature === signature) return;
+  box.dataset.signature = signature;
+  box.innerHTML = '<span class="section-label">EXPERIMENTAL UPGRADES</span>' + Object.entries(TOKAMAK_UPGRADES).map(([kind, up]) => {
+    const blocker = tokamakUpgradeBlocker(state, b, kind);
+    return '<div class="fitting">' + (b.mods[kind] ? '<p><b>' + up.name + ' fitted.</b> ' + up.effect + '</p>' :
+      action(up.name, 'tok-up-' + kind, {full: true, disabled: !!blocker, right: partsText(up.parts) + ' + ' + money(up.flux, 0)}) +
+      '<p class="fitting-note">' + up.effect + (blocker ? ' <i>' + blocker + '.</i>' : '') + '</p>') + '</div>';
+  }).join('');
+}
+function updateTokamakMilestones(b) {
+  const box = $('tok-milestone-box');
+  if (!box) return;
+  let html = '<span class="section-label">FUSION MILESTONES</span><div class="tok-milestones">';
+  for (const [key, m] of Object.entries(FUSION_MILESTONES)) {
+    const got = game.milestones[key], counted = key === 'sustained' ? b.stableFor : b.positiveFor;
+    html += '<div class="tok-milestone' + (got ? ' reached' : '') + '"><span>' + m.name + '</span><b>' + (got ? 'Reached ' + discoveryDate(got.at) :
+      formatTime(Math.floor(Math.min(counted, m.seconds))) + ' of ' + formatTime(m.seconds)) + '</b></div>';
+  }
+  html += '</div>';
+  if (box.dataset.shown !== html) { box.innerHTML = html; box.dataset.shown = html; }
+}
+function tokamakAction(what) {
+  const b = state.buildings.find(item => item.id === selectedId);
+  if (!b || !isTokamak(b)) return;
+  let changed = false, buy = false;
+  if (what === 'start') { changed = startTokamak(state, b); if (changed) pop(b, 'PLASMA START', '#7a6cc0', 14); }
+  else if (what === 'stop') { changed = stopTokamak(b); if (changed) pop(b, 'SHUTDOWN', '#6b6f86', 12); }
+  else if (what === 'controller') changed = buy = buyPlasmaController(state, b);
+  else if (what === 'auto') changed = setTokamakAuto(b, !b.auto);
+  else if (what.startsWith('up-')) {
+    changed = buy = upgradeTokamak(state, b, what.slice(3));
+    if (changed) toast(TOKAMAK_UPGRADES[what.slice(3)].name + ' fitted');
+  }
+  if (!changed) return;
+  sound(buy ? 'buy' : 'ui'); updateMachine(); saveGame();
+}
+/* Something happened to a tokamak in the simulation, on any floor. */
+function tokamakEvent(b, floor, what) {
+  if (what !== 'shutdown') return;
+  pop(floor === state ? b : null, 'PLASMA RELEASED', '#6b6f86', 12);
+  toast('Experimental tokamak' + (floor === state ? '' : ' on ' + WORLDS[floor.world].name) + ' shut down safely · ' + (SHUTDOWN_REASONS[b.reason] || ''));
+  sound('ui'); saveGame();
+}
+function milestoneReached(key, b, floor) {
+  pop(floor === state ? b : null, FUSION_MILESTONES[key].name.toUpperCase(), '#7a6cc0', 20);
+  discoveryQueue.push('milestone:' + key);
+  saveGame();
+  if (!discoveryShowing) showNextDiscovery();
+}
 /* Materials processors (2.6): the production panel, like a laboratory's. */
 const inputName = key => (ISOTOPES[key] || COMPONENTS[key]).name;
 const inputsText = key => Object.entries(COMPONENTS[key].inputs).map(([input, n]) => n + ' ' + inputName(input)).join(' + ');
@@ -7228,7 +7938,7 @@ function updateFuelPanel(b) {
     b.hold === 'flux' ? 'A ' + r.name.toLowerCase() + ' batch costs ' + money(r.flux, 0) + ' to begin. It waits, drawing nothing, and begins by itself when the bank has it.' :
     running && supply <= .001 ? 'No electricity in this floor\'s storage, so it is waiting. It starts again by itself when there is some.' :
     running && supply < .999 ? 'Not enough electricity in storage: working at ' + Math.round(supply * 100) + '%. It speeds up by itself when there is more.' :
-    'Fuel for the experimental tokamak, which comes in a later update. It is kept, not sold.');
+    'Fuel for the experimental tokamak, which burns it from this store. It is kept, not sold.');
   $('fuel-start').disabled = b.status !== 'idle';
   $('fuel-pause').disabled = b.status === 'idle';
   $('fuel-pause').firstElementChild.textContent = b.status === 'paused' ? 'Resume' : 'Pause';
@@ -7266,10 +7976,16 @@ function fuelRates() {
   }
   return rates;
 }
+/* Grams an hour the plant's tokamaks are burning now, all floors. */
+function fuelBurning(key) {
+  let grams = 0;
+  for (const floor of Object.values(game.worlds)) for (const b of floor.buildings) if (isTokamak(b) && tokamakLive(b)) grams += tokamakFuelRate(b, key);
+  return grams;
+}
 function fuelSignature() {
   if (!fuelShown()) return '';
   const rates = fuelRates();
-  return FUEL_KEYS.map(key => game.fuel[key] + ':' + Math.round(rates[key] * 10)).join(',') + ':' + fuelCapacity(state) + ':' +
+  return FUEL_KEYS.map(key => game.fuel[key] + ':' + Math.round(rates[key] * 10) + ':' + Math.round(fuelBurning(key) * 10)).join(',') + ':' + fuelCapacity(state) + ':' +
     fuelProcessors().map(({b}) => b.level + b.status + b.hold + (upgradeInfo(state, b)?.cost <= game.bank.flux)).join(',');
 }
 function fuelMarkup() {
@@ -7279,7 +7995,8 @@ function fuelMarkup() {
   const rows = FUEL_KEYS.map(key => {
     const item = FUELS[key];
     return '<div class="fuel-row"><span class="recipe-symbol">' + item.symbol + '</span><div class="material-name"><strong>' + item.name + '</strong><small>' +
-      (rates[key] ? amount(Math.round(rates[key] * 10) / 10) + ' g an hour at full power' : 'not being made') + '</small></div>' +
+      (rates[key] ? amount(Math.round(rates[key] * 10) / 10) + ' g an hour at full power' : 'not being made') +
+      (fuelBurning(key) > 0 ? ' · tokamaks burning ' + amount(Math.round(fuelBurning(key) * 10) / 10) + ' g an hour' : '') + '</small></div>' +
       '<div class="material-figure"><b>' + amount(game.fuel[key]) + ' g</b><small>IN STOCK</small></div></div>';
   }).join('');
   const tanks = processors.map(({world, floor, b}) => {
@@ -7289,7 +8006,7 @@ function fuelMarkup() {
         {type: 'alt', disabled: next.cost > game.bank.flux, right: money(next.cost, 0)}) : '<small>MK-IV</small>') + '</div>';
   }).join('');
   return '<div class="fuel-section"><span class="section-label">FUSION FUEL</span>' +
-    '<p>Deuterium and tritium for the experimental tokamak, which comes in a later update. Made by fusion fuel processors on any floor, kept in one stock for the whole plant, apart from the isotopes. Fuel is kept, not sold.</p>' +
+    '<p>Deuterium and tritium, burnt by experimental tokamaks. Made by fusion fuel processors on any floor, kept in one stock for the whole plant, apart from the isotopes. Fuel is kept, not sold.</p>' +
     '<p class="keep-legend"><span class="keep-tag">TEMPORARY</span> Lost if you begin again with Scientific Legacy.</p>' +
     '<div class="store-box' + (full ? ' full' : '') + '"><div class="store-head"><span class="section-label">FUEL TANKS: ' + amount(used) + ' / ' +
     amount(capacity) + ' G</span><span class="section-label">' + active + ' OF ' + processors.length + ' PROCESSORS MAKING FUEL</span></div>' +
@@ -7603,6 +8320,7 @@ function buttonAction(e) {
   else if (key.startsWith('isotope-')) isotopeAction(key.slice(8));
   else if (key.startsWith('fuel-')) fuelAction(key.slice(5));
   else if (key.startsWith('fab-')) fabricatorAction(key.slice(4));
+  else if (key.startsWith('tok-')) tokamakAction(key.slice(4));
   else if (key.startsWith('fit-')) fitAction(key.slice(4));
   else if (key === 'precision-buy') precisionAction();
   else if (key.startsWith('materials-tank-')) upgradeStore(key.slice(15));
@@ -7715,13 +8433,20 @@ panel.addEventListener('input', e => {
   const b = state.buildings.find(item => item.id === selectedId);
   if (!b) return;
   if (e.target.id === 'control-target') { if (setReactorTarget(b, Number(e.target.value))) updateMachine(); return; }
+  if (e.target.id === 'tok-heating') { if (setTokamakHeating(b, Number(e.target.value) / 100)) updateMachine(); return; }
+  if (e.target.id === 'tok-confinement') {
+    // Moving confinement by hand takes it back from the plasma controller.
+    if (b.auto) setTokamakAuto(b, false);
+    if (setTokamakConfinement(b, Number(e.target.value) / 100)) updateMachine();
+    return;
+  }
   if (e.target.id !== 'reactor-power') return;
   // Moving the power by hand takes it back from the controller.
   if (b.auto) setReactorAuto(b, false);
   if (setReactorPower(b, Number(e.target.value) / 100)) updateMachine();
 });
 panel.addEventListener('change', e => {
-  if (e.target.id === 'reactor-power' || e.target.id === 'control-target') { sound('ui'); saveGame(); }
+  if (['reactor-power', 'control-target', 'tok-heating', 'tok-confinement'].includes(e.target.id)) { sound('ui'); saveGame(); }
 });
 function reactorShutDown(b, floor) {
   pop(floor === state ? b : null, 'SHUTDOWN', '#a14a2c', 12);
@@ -7785,7 +8510,9 @@ function updateResources(dt) {
   setText('asset-count', String(state.buildings.length).padStart(2, '0') + ' MACHINES');
 }
 let previousFrame = null, lastInterface = -1;
-const elsewhere = {complete: researchCompleted, shutdown: reactorShutDown, discovery: discoveryFound};
+const here = {complete: researchCompleted, sale: result => sell(1, true, result), shutdown: reactorShutDown, discovery: discoveryFound,
+  tokamak: tokamakEvent, milestone: milestoneReached};
+const elsewhere = {complete: researchCompleted, shutdown: reactorShutDown, discovery: discoveryFound, tokamak: tokamakEvent, milestone: milestoneReached};
 function frame(ms) {
   const elapsed = previousFrame === null ? 0 : Math.max(0, (ms - previousFrame) / 1000);
   previousFrame = ms;
@@ -7799,7 +8526,7 @@ function frame(ms) {
   let pending = elapsed > 60 ? 0 : elapsed;
   while (pending > 0) {
     const dt = Math.min(.5, pending);
-    advanceState(state, dt, {complete: researchCompleted, sale: result => sell(1, true, result), shutdown: reactorShutDown, discovery: discoveryFound});
+    advanceState(state, dt, here);
     for (const floor of state.peers) advanceState(floor, dt, elsewhere);
     runIsotopeOrders(game);
     pending -= dt;
