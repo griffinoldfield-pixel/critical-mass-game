@@ -739,6 +739,33 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
 /* With the NETWORK button the bar is one button longer; between phone and
    tablet widths the resource icons give way so nothing spills sideways. */
 @media (max-width: 760px) and (min-width: 681px) { .hud-end { gap: 4px; } .hud-button { padding: 0 5px; font-size: 9.5px; letter-spacing: 0; } .resource { padding-inline: 5px; } .resource-icon { display: none; } }
+
+/* Presence, ordinary travel and the jump dialogue (2.9.1). */
+.world-chip.here span::after { content: ' ●'; color: #3f6e9e; }
+.travel-line { margin: 4px 0 0; padding: 6px 8px; border: 1px solid #b9cbe0; border-left: 3px solid #4f86c6; border-radius: 3px; background: #f3f7fb; color: #2f557c;
+  font: 650 8.5px var(--mono); letter-spacing: .06em; text-align: left; cursor: pointer; }
+.travel-line:hover { background: #e4edf7; }
+.panel.jump-menu { width: min(460px, calc(100% - 40px)); }
+.jump-facts { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 10px 0 12px; font-size: 12.5px; }
+.jump-facts dt { color: #6a756e; font: 650 9.5px var(--mono); letter-spacing: .06em; text-transform: uppercase; align-self: center; }
+.jump-facts dd { margin: 0; color: #26302a; }
+.jump-options { display: grid; gap: 6px; margin: 6px 0 10px; }
+.jump-option { display: grid; grid-template-columns: 12px 1fr auto; align-items: center; gap: 10px; padding: 10px; border: 1px solid #dbe2d6; border-radius: 4px; background: #fafbf7; color: #26302a; text-align: left; cursor: pointer; }
+.jump-option i { width: 9px; height: 9px; border: 1px solid #829083; border-radius: 50%; }
+.jump-option small { color: #6a756e; font-size: 11.5px; }
+.jump-option:hover:not(:disabled) { background: #eef3ea; }
+.jump-option.chosen { border-color: #4f86c6; background: #f1f6fc; }
+.jump-option.chosen i { background: #4f86c6; border-color: #4f86c6; }
+.jump-option:disabled { opacity: .55; cursor: default; }
+.jump-question { margin: 6px 0 10px; font-size: 15px; font-weight: 600; color: #24352a; }
+.jump-buttons { display: flex; gap: 8px; margin: 8px 0 10px; flex-wrap: wrap; }
+.jump-buttons .action { flex: 1 1 140px; }
+.jump-menu .inline-status { margin: 6px 0; }
+@media (max-width: 680px) {
+  .panel.jump-menu { width: calc(100% - 22px); }
+  .jump-option { grid-template-columns: 12px 1fr; }
+  .jump-option small { grid-column: 2; }
+}
 </style>
 
 </head>
@@ -762,7 +789,7 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
         <span class="resource-icon output-icon" data-icon="output"></span><div><span class="resource-label">OUTPUT</span><div class="resource-value"><span id="rate-value">0 kW</span></div></div>
       </div>
     </div>
-    <div class="hud-end"><span id="save-status" class="save-status" role="status"><i></i><span>Autosave on</span></span><button id="discovery-button" class="hud-button plain" title="Scientific discoveries"><span class="hud-long">DISCOVERIES</span><span class="hud-short">FOUND</span> <span id="discovery-count">0/18</span></button><button id="materials-button" class="hud-button plain" title="Materials: isotopes, components and fusion fuel" hidden>MATERIALS</button><button id="network-button" class="hud-button plain" title="Terrestrial transport network" hidden><span class="hud-long">NETWORK</span><span class="hud-short">TRAVEL</span></button><button id="library-button" class="hud-button plain" title="Library: how the real thing works">LIBRARY</button><button id="legacy-button" class="hud-button" title="Legacy: begin again for a lasting bonus" hidden></button><button id="settings-button" class="icon-button" aria-label="Settings" title="Settings" data-icon="settings"></button></div>
+    <div class="hud-end"><span id="save-status" class="save-status" role="status"><i></i><span>Autosave on</span></span><button id="discovery-button" class="hud-button plain" title="Scientific discoveries"><span class="hud-long">DISCOVERIES</span><span class="hud-short">FOUND</span> <span id="discovery-count">0/18</span></button><button id="materials-button" class="hud-button plain" title="Materials: isotopes, components and fusion fuel" hidden>MATERIALS</button><button id="network-button" class="hud-button plain" title="Travel and transport: where you are, and getting about" hidden>TRAVEL</button><button id="library-button" class="hud-button plain" title="Library: how the real thing works">LIBRARY</button><button id="legacy-button" class="hud-button" title="Legacy: begin again for a lasting bonus" hidden></button><button id="settings-button" class="icon-button" aria-label="Settings" title="Settings" data-icon="settings"></button></div>
   </header>
   <div class="site-label" aria-hidden="true">
     <span class="site-marker"></span><div><strong id="site-name">MAINLAND</strong><span>DRAG GROUND TO PAN · DRAG BUILDINGS TO MOVE</span></div>
@@ -776,7 +803,8 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
   <section id="settings-menu" class="panel settings-menu" aria-label="Settings" hidden></section>
   <section id="materials-menu" class="panel discovery-menu materials-menu" aria-label="Materials" hidden></section>
   <section id="environment-menu" class="panel discovery-menu environment-menu" aria-label="Environment" hidden></section>
-  <section id="network-menu" class="panel discovery-menu network-menu" aria-label="Terrestrial transport network" hidden></section>
+  <section id="network-menu" class="panel discovery-menu network-menu" aria-label="Travel and transport" hidden></section>
+  <section id="jump-menu" class="panel discovery-menu jump-menu" role="dialog" aria-label="Teleport" hidden></section>
   <section id="discovery-menu" class="panel discovery-menu" aria-label="Scientific discoveries" hidden></section>
   <section id="programme-menu" class="panel programme-menu" aria-label="Scientific Development Programme" hidden></section>
   <div id="programme-tracker" class="programme-tracker" hidden></div>
@@ -1129,9 +1157,11 @@ const ECONOMY = {
       text: 'Increases electricity generation at the cost of substantially higher heat production.'}
   }
 };
+/* What the three Remote operations steps cost and take (2.9.1). */
+const REMOTE_COST = [2500000, 6000000, 15000000], REMOTE_TIME = [4200, 6000, 7800];
 const BRANCHES = ['Atomic physics', 'Nuclear physics', 'Electrical engineering', 'Energy storage',
   'Thermal management', 'Industrial infrastructure', 'Commercial operations', 'Automation', 'Expansion',
-  'Fusion physics', 'Fusion fuel', 'Teleportation'];
+  'Fusion physics', 'Fusion fuel', 'Teleportation', 'Exploration & remote operations'];
 const TECH = {
   atomic: {branch: 0, col: 0, name: 'Improved atomic experimentation', flux: 320, time: 75, pre: [], boost: {manual: 1.20}, effect: '+20% electricity from timed experiments.'},
   fieldTuning: {branch: 0, col: 1, name: 'Field tuning', flux: 1820, time: 210, pre: ['atomic'], boost: {manual: 1.14}, effect: '+14% manual output. Unlocks the tuned chamber for the manual splitter.'},
@@ -1179,11 +1209,9 @@ const TECH = {
   dispatchControl: {branch: 7, col: 2, name: 'Dispatch control', flux: 4650, time: 350, pre: ['selling', 'loadBalancing'], exportRate: 75, effect: 'Raises the automatic export limit to 270 MW before commercial distribution.'},
   plantTelemetry: {branch: 7, col: 3, name: 'Plant telemetry', flux: 310000, time: 2700, pre: ['dispatchControl', 'metallurgy', 'computation'], boost: {auto: 1.10}, effect: '+10% automatic splitter output and two additional splitter slots. Required for the advanced reactor.'},
 
-  marine: {branch: 8, col: 0, name: 'Offshore engineering', flux: 60000, time: 1100, pre: ['commercial'], effect: 'Opens Dogger Park, a second plant floor out in the North Sea with its own machines and weather. Unlocks the tidal turbine and the seawater cooling loop there.'},
-  tidalArrays: {branch: 8, col: 1, name: 'Tidal arrays', flux: 190000, time: 1600, pre: ['marine', 'gridSync'], boost: {renewable: 1.15}, effect: '+15% output from tidal, wind and solar machines. Two more tidal turbine slots and variable-pitch blades.'},
-  floatingPlants: {branch: 8, col: 2, name: 'Floating plants', flux: 520000, time: 2600, pre: ['tidalArrays', 'largeReactors'], effect: 'Unlocks the floating reactor on Dogger Park.'},
-  highland: {branch: 8, col: 3, name: 'High-altitude engineering', flux: 1500000, time: 3600, pre: ['floatingPlants', 'thermalRecirc'], exportRate: 2600, effect: 'Opens the Gobi Desert, a third plant floor with its own weather, with the solar field and the observatory, and the wind turbine there and on Dogger Park. Raises automatic exports to 9.36 GW.'},
-  gasCooling: {branch: 8, col: 4, name: 'High-temperature gas cooling', flux: 6000000, time: 7200, pre: ['highland', 'advancedReactors'], exportRate: 6000, effect: 'Unlocks the gas-cooled reactor on the Gobi Desert. Raises automatic exports to 21.6 GW.'},
+  tidalArrays: {branch: 8, col: 0, name: 'Tidal arrays', flux: 190000, time: 1600, pre: ['marine', 'gridSync'], boost: {renewable: 1.15}, effect: '+15% output from tidal, wind and solar machines. Two more tidal turbine slots and variable-pitch blades.'},
+  floatingPlants: {branch: 8, col: 1, name: 'Floating plants', flux: 520000, time: 2600, pre: ['tidalArrays', 'largeReactors'], effect: 'Unlocks the floating reactor on Dogger Park.'},
+  gasCooling: {branch: 8, col: 2, name: 'High-temperature gas cooling', flux: 6000000, time: 7200, pre: ['highland', 'advancedReactors'], exportRate: 6000, effect: 'Unlocks the gas-cooled reactor on the Gobi Desert. Raises automatic exports to 21.6 GW.'},
   /* Fusion (2.5). The road to the experimental tokamak, built since 2.7. Priced above everything in fission, between
      about 3 minutes and an hour of a finished plant's income each, and timed
      at 7 to 20 minutes alone on a finished plant's research network. None is
@@ -1204,6 +1232,23 @@ const TECH = {
     effect: 'Superconducting field coils large enough to hold a person, powered from the plant\'s own storage.'},
   transportNetwork: {branch: 11, col: 2, name: 'Terrestrial transport network', flux: 80000000, time: 10800, pre: ['teleportField', 'commercialFusion'],
     effect: 'Unlocks the Central Teleporter on the Mainland and a Teleportation Terminal on Dogger Park and the Gobi Desert. Linked, they let you travel between the sites in an instant.'},
+  /* Exploration and remote operations (2.9.1). The two technologies that
+     open a floor, New Lands I and II, were Offshore engineering and
+     High-altitude engineering until 2.9.0: same keys, costs, times and
+     unlocks, so saves and pacing are unchanged and nothing is migrated.
+     Each opens its floor where it always has, about half an hour and three
+     hours into the mid-game road. Then three steps of remote efficiency
+     (see REMOTE), none needing fusion or teleportation. */
+  marine: {branch: 12, col: 0, name: 'New Lands I: Dogger Park', flux: 60000, time: 1100, pre: ['commercial'],
+    effect: 'Expand operations into Dogger Park, an offshore industrial site in the North Sea. Harness marine energy and efficient cooling while managing storms, strong winds and saltwater corrosion. Opens Dogger Park as a plant floor, with the tidal turbine and the seawater cooling loop.'},
+  highland: {branch: 12, col: 1, name: 'New Lands II: Gobi Desert', flux: 1500000, time: 3600, pre: ['marine', 'floatingPlants', 'thermalRecirc'], exportRate: 2600,
+    effect: 'Establish an industrial facility in the Gobi Desert, where abundant solar potential and research opportunities come with extreme temperatures, dust storms and abrasive conditions. Opens the Gobi Desert as a plant floor, with the solar field and the observatory, and the wind turbine there and on Dogger Park. Raises automatic exports to 9.36 GW.'},
+  remoteOps1: {branch: 12, col: 2, name: 'Remote operations I', flux: REMOTE_COST[0], time: REMOTE_TIME[0], pre: ['highland'], remote: .79,
+    effect: 'Telemetry and remote control rooms. Every site you are not at in person runs at 79% instead of 75%.'},
+  remoteOps2: {branch: 12, col: 3, name: 'Remote operations II', flux: REMOTE_COST[1], time: REMOTE_TIME[1], pre: ['remoteOps1'], remote: .83,
+    effect: 'Automated inspection and supervisory control. Every site you are not at in person runs at 83%.'},
+  remoteOps3: {branch: 12, col: 4, name: 'Remote operations III', flux: REMOTE_COST[2], time: REMOTE_TIME[2], pre: ['remoteOps2'], remote: .88,
+    effect: 'A plant run as one from any control room. Every site you are not at in person runs at 88%.'},
 };
 
 /* Plant floors. Flux and research are shared between them; storage, machines
@@ -1329,7 +1374,20 @@ const ENVIRONMENT = {
    Viewing and managing a floor from the floor selector needs none of this:
    travelling puts you there in person, and on the floor you are at
    servicing costs half (ENVIRONMENT.wear.onSite). */
-const TRANSPORT = {jump: 2000, home: 'mainland'};
+const TRANSPORT = {jump: 2000, home: 'mainland',
+  /* Ordinary travel (2.9.1): free, needs no research, and takes this many
+     seconds of play from the Mainland; between two other sites, both legs.
+     While under way you are at no site in person. */
+  journey: {seren: 120, corran: 180}, by: {seren: 'by sea', corran: 'by air'}};
+
+/* Physical presence (2.9.1). The site you are at in person runs in full;
+   every other open site at `base`, or at the best Remote operations step
+   researched (TECH remote). It scales the floor's production share with
+   the game open: every flow of electricity into and out of its storage,
+   and the fuel and inputs its machines use, together, so nothing is made
+   for free. Temperatures, power levels, weather and research do not
+   change. Time away is the offline share alone, on every site. */
+const REMOTE = {base: .75};
 
 /* Scientific discoveries. Eighteen, three to a rarity, collected at random
    while splitting atoms by hand, running reactors and finishing research.
@@ -2244,8 +2302,10 @@ function advanceState(state, dt, callbacks = {}) {
   componentStep(state, dt, share, ledger);
   // Energising a teleporter or terminal (2.9) last of all, from what is left.
   transportChargeStep(state, dt, share, ledger);
-  // Wear, settling dust and automatic maintenance (2.9).
-  environmentStep(state, dt, share, ledger);
+  // Wear, settling dust and automatic maintenance (2.9). The weather does
+  // not care whether you are there: a site run from afar wears in full
+  // (2.9.1); only time away runs it at the offline share.
+  environmentStep(state, dt, callbacks.weatherShare ?? share, ledger);
   // The research network: this floor's labs push every running project
   // on by their share, so the floors together give the network's speed,
   // split evenly between the projects. Offline the share is scaled here,
@@ -2362,6 +2422,10 @@ function offlineProgress(game, seconds, shares = {}) {
     elapsed += step;
     for (const run of runs) advanceState(run.floor, step, run.callbacks);
     runIsotopeOrders(game, summary);
+    // An ordinary journey goes on while away (2.9.1); presence itself
+    // changes nothing here, every site runs at the offline share.
+    const arrived = journeyStep(game, step);
+    if (arrived) summary.arrived = arrived;
     remaining -= step;
   }
   for (const {ledger} of runs) {
@@ -4043,8 +4107,11 @@ function fluxIncome(game) {
       else if (b.type === 'fabricator') lines += COMPONENTS[b.recipe].rate;
       else if (b.type === 'fuelproc') { lines += fuelRate(floor, b.recipe, b); fuelFlux += FUELS[b.recipe].flux / fuelTime(floor, b.recipe, b); }
     }
-    if (floor.autoSell) perSecond += Math.max(0, Math.min(netOutput(floor) - lines, automaticSaleRate(floor))) * ECONOMY.price.base * saleMultiplier(floor);
-    perSecond -= fuelFlux;
+    // At the floor's share with the game open (2.9.1): its output, its
+    // production lines and its fuel batches all run at that share.
+    const share = floorShare(floor);
+    if (floor.autoSell) perSecond += Math.max(0, Math.min((netOutput(floor) - lines) * share, automaticSaleRate(floor))) * ECONOMY.price.base * saleMultiplier(floor);
+    perSecond -= fuelFlux * share;
   }
   return perSecond * 3600;
 }
@@ -4400,7 +4467,7 @@ function environmentStep(state, dt, share = 1, ledger) {
   }
 }
 /* Servicing (2.9): in person costs ENVIRONMENT.wear.onSite of the price. */
-const onSite = state => !!state.network && state.network.location === state.world;
+const onSite = state => !!state.network && presentAt(state.network, state.world);
 const siteDiscount = state => onSite(state) ? ENVIRONMENT.wear.onSite : 1;
 function serviceCost(state, b) {
   if (!isWearable(b.type) || !MACHINES[b.type].cost) return 0;
@@ -4483,7 +4550,7 @@ function newTransportFields(b) {
 }
 const transportCharged = b => (b.charge || 0) >= MACHINES[b.type].charge - 1e-6;
 const transportOnline = b => transportCharged(b) && (b.supply ?? 1) >= .999;
-function freshNetwork(first = null, jumps = 0) { return {location: TRANSPORT.home, first, jumps}; }
+function freshNetwork(first = null, jumps = 0) { return {location: TRANSPORT.home, first, jumps, by: null, journey: null}; }
 /* E/s the floor's energised transport machines hold their fields with. */
 function transportDraw(state) {
   let draw = 0;
@@ -4541,34 +4608,102 @@ function siteConnected(game, id) {
   const terminal = terminalOf(game, id);
   return !!terminal && transportOnline(terminal);
 }
-function travelBlocker(game, to) {
+/* Why a jump to `to` cannot be made, apart from the energy for it; '' if it can. */
+function routeBlocker(game, to) {
   const from = game.network.location;
   if (!Object.hasOwn(WORLDS, to) || !game.worlds[to]) return 'That site is not open';
-  if (to === from) return 'You are here';
+  if (to === from && !game.network.journey) return 'You are here';
+  if (game.network.journey) return 'You are on your way to ' + siteName(game.network.journey.to);
   if (!siteConnected(game, from)) return from === TRANSPORT.home ? 'The Central Teleporter is not online' : cap(siteName(from)) + ' is not connected';
   if (!siteConnected(game, to)) return cap(siteName(to)) + ' is not connected';
-  const ring = ringAt(game, from);
-  if ((ring.ready || 0) < TRANSPORT.jump - 1e-6) return 'The ring at ' + siteName(from) + ' is storing ' + energyText(TRANSPORT.jump) + ' for the jump: ' +
-    Math.floor((ring.ready || 0) / TRANSPORT.jump * 100) + '% ready';
   return '';
 }
+/* The energy for a jump: the ring you leave from must hold all of it. */
+function energyBlocker(game) {
+  const from = game.network.location, ring = ringAt(game, from);
+  if (!ring || (ring.ready || 0) >= TRANSPORT.jump - 1e-6) return '';
+  return 'The ring at ' + siteName(from) + ' is storing ' + energyText(TRANSPORT.jump) + ' for the jump: ' +
+    Math.floor((ring.ready || 0) / TRANSPORT.jump * 100) + '% ready';
+}
+function travelBlocker(game, to) { return routeBlocker(game, to) || energyBlocker(game); }
 /* One jump. Instant; every floor keeps running exactly as it was. */
 function travel(game, to, now = Date.now()) {
   if (travelBlocker(game, to)) return null;
   const n = game.network, from = n.location, ring = ringAt(game, from);
   ring.ready = Math.max(0, ring.ready - TRANSPORT.jump);
-  n.location = to; n.jumps++;
+  n.location = to; n.jumps++; n.by = 'teleport';
   const first = !n.first;
   if (first) n.first = {at: now, from, to};
   return {from, to, energy: TRANSPORT.jump, first};
 }
-/* Back to the Mainland the ordinary way, whenever the network cannot carry
-   you there at this moment: never stranded, and nothing to pay. */
-const canReturnHome = game => game.network.location !== TRANSPORT.home && travelBlocker(game, TRANSPORT.home) !== '';
+/* Back to the Mainland in an instant and for nothing, if you came by
+   teleporter and the network cannot carry you home at this moment: never
+   stranded by a terminal dismantled or out of power. Anyone who came the
+   ordinary way goes back the same way (2.9.1). */
+const canReturnHome = game => game.network.location !== TRANSPORT.home && !game.network.journey && game.network.by === 'teleport' &&
+  travelBlocker(game, TRANSPORT.home) !== '';
 function returnHome(game) {
   if (!canReturnHome(game)) return false;
-  game.network.location = TRANSPORT.home;
+  game.network.location = TRANSPORT.home; game.network.by = null;
   return true;
+}
+
+/* Physical presence and ordinary travel (2.9.1). See REMOTE and TRANSPORT. */
+const presentAt = (network, id) => !network.journey && network.location === id;
+/* The best Remote operations step researched, or the base. */
+function remoteEfficiency(done) {
+  let best = REMOTE.base;
+  for (const key of done) { const r = TECH[key]?.remote; if (r > best) best = r; }
+  return best;
+}
+/* The share of its production a floor makes with the game open. */
+const floorShare = floor => !floor.network || presentAt(floor.network, floor.world) ? 1 : remoteEfficiency(floor.done);
+/* What a floor puts into storage a second with the game open, after its own draws. */
+const effectiveOutput = floor => netOutput(floor) * floorShare(floor);
+const journeyLeg = id => id === TRANSPORT.home ? 0 : TRANSPORT.journey[id];
+const journeySeconds = (from, to) => from === to ? 0 : journeyLeg(from) + journeyLeg(to);
+/* How you would go: by sea to Dogger Park, by air to the Gobi Desert, and
+   home the way the far end of the journey is reached. */
+const journeyWay = (from, to) => TRANSPORT.by[to === TRANSPORT.home ? from : to] || 'by road';
+function journeyBlocker(game, to) {
+  const n = game.network;
+  if (!Object.hasOwn(WORLDS, to) || !game.worlds[to]) return 'That site is not open';
+  if (n.journey) return 'You are on your way to ' + siteName(n.journey.to);
+  if (to === n.location) return 'You are here';
+  return '';
+}
+/* Sets off. Free; nothing changes but where you are, once you arrive. */
+function startJourney(game, to) {
+  if (journeyBlocker(game, to)) return null;
+  const n = game.network, seconds = journeySeconds(n.location, to);
+  n.journey = {from: n.location, to, left: seconds, total: seconds};
+  return n.journey;
+}
+/* Time on the way: in play and away alike. The site arrived at, or ''. */
+function journeyStep(game, dt) {
+  const n = game.network, j = n.journey;
+  if (!j) return '';
+  j.left = Math.max(0, j.left - dt);
+  if (j.left > 0) return '';
+  if (!game.worlds[j.to]) { n.journey = null; return ''; }
+  n.location = j.to; n.by = 'road'; n.journey = null;
+  return n.location;
+}
+/* One step of the whole plant with the game open: the floor on screen,
+   then the others, each at its own share, then the isotope orders. The
+   site arrived at on an ordinary journey, or ''. Allocates nothing. */
+function advancePlant(game, dt, here = {}, elsewhere = {}) {
+  const arrived = journeyStep(game, dt);
+  const shown = game.worlds[game.current];
+  here.productionShare = floorShare(shown); here.weatherShare = 1;
+  advanceState(shown, dt, here);
+  elsewhere.weatherShare = 1;
+  for (const floor of shown.peers) {
+    elsewhere.productionShare = floorShare(floor);
+    advanceState(floor, dt, elsewhere);
+  }
+  runIsotopeOrders(game);
+  return arrived;
 }
 function parseNetwork(game, saved) {
   const n = freshNetwork();
@@ -4577,6 +4712,16 @@ function parseNetwork(game, saved) {
     const f = saved.first;
     if (f && validQuantity(f.at) && Object.hasOwn(WORLDS, f.from) && Object.hasOwn(WORLDS, f.to)) n.first = {at: f.at, from: f.from, to: f.to};
     if (Number.isSafeInteger(saved.jumps) && saved.jumps >= 0) n.jumps = saved.jumps;
+    // How you got here (2.9.1). Away from the Mainland in a 2.9.0 save, by teleporter: the only way there was.
+    if (n.location !== TRANSPORT.home) n.by = saved.by === 'road' ? 'road' : 'teleport';
+    // A journey under way, if it still makes sense; otherwise you have not set off.
+    const j = saved.journey;
+    if (j && typeof j === 'object' && Object.hasOwn(WORLDS, j.to) && game.worlds[j.to] && j.from === n.location && j.to !== n.location &&
+        validQuantity(j.left) && validQuantity(j.total) && j.total > 0) {
+      // Never longer than the real trip (review fix): an edited save cannot keep you on the way for ever.
+      const total = Math.min(j.total, journeySeconds(j.from, j.to));
+      n.journey = {from: j.from, to: j.to, left: Math.min(j.left, total), total};
+    }
   }
   return n;
 }
@@ -5266,8 +5411,8 @@ const LIBRARY = {
     how: "Automated selling removes the discount on standing orders and starts real exports; dispatch control raises the limit; the rest lift the automatic splitters and add slots. The tool underneath all automatic control is feedback: measure something, compare it with what you want, and act on the difference.",
     deep: "The basic tool of automatic control is feedback: measure something, compare it with what you want, and act on the difference. A thermostat does this crudely, switching fully on or off. Industrial plant uses a controller with three parts. The proportional part pushes harder the further the value is from the target. The integral part adds up any error that persists and leans against it, removing steady offsets. The derivative part reacts to how fast the error is changing, damping overshoot. This is the PID controller, about a century old and still running most of the world's process plant. In a reactor, layers of such loops hold pressure, water level and power. They are kept strictly separate from the protection system, which does only one thing: shut the reactor down if any measurement leaves its safe range. That system has three or four independent channels and acts when two of them agree, so that one faulty sensor can neither cause a shutdown nor prevent one."},
   branch8: {group: "Technology", title: "Expansion",
-    short: "Opens other plant floors, each with its own machines.",
-    how: "Offshore engineering opens Dogger Park, out in the North Sea, and High-altitude engineering opens the Gobi Desert. Flux and technologies are shared between floors; storage, machines and the price are not. Every other open floor lifts output everywhere by a tenth. Real grids are tied together for the same reason: the weather, the price and the demand are different somewhere else.",
+    short: "Machines and reactors for Dogger Park and the Gobi Desert.",
+    how: "Tidal arrays, floating plants and gas cooling build on the two sites the Exploration branch opens. Flux and technologies are shared between floors; storage, machines and the price are not. Every other open floor lifts output everywhere by a tenth. Real grids are tied together for the same reason: the weather, the price and the demand are different somewhere else.",
     deep: "Electricity prices differ from place to place, because the weather, the mix of power stations and the time of day all differ. An interconnector is a high capacity link between two grids that lets power flow from the cheaper side to the dearer one, which evens the prices out and lets each side lean on the other in a shortage. Over long distances, and always under the sea, these links use direct current at very high voltage instead of the alternating current of the grids themselves. A long cable behaves like a capacitor, and with alternating current it must be charged and discharged fifty times a second, which over more than a few tens of kilometres under water uses up the cable's capacity before much useful power gets through. Direct current has no such loss. It also lets two grids trade without having to keep their frequencies in step. At each end a converter station covering several football pitches turns one kind of current into the other using stacks of power electronics. Links of this kind now run for hundreds of kilometres: the cable between Norway and Britain is about 720 kilometres long and carries 1,400 megawatts."},
   fabricator: {group: "Machines", title: "Materials processor",
     short: "Turns isotopes into components for reactors and research.",
@@ -5311,6 +5456,11 @@ Object.assign(LIBRARY, {
     short: "Three steps of deliberately fictional science, after fusion.",
     how: "Quantum transport theory needs the experimental tokamak design and advanced material processing; Teleportation field engineering adds superconducting magnets; Terrestrial transport network needs commercial fusion systems and unlocks the Central Teleporter and the terminals. The branch is fiction on purpose: it is where the game stops following real engineering.",
     deep: "Every other branch in the tree follows something that exists or is being built: fission stations, isotope production, materials processing and, at the edge, fusion. Teleportation is where that stops. The quantum teleportation of physics laboratories is real, but it moves information about a quantum state, not matter, and it cannot carry anything faster than light. The game keeps two real ideas in its version: superconducting magnets, which carry current with no resistance and make the strongest steady magnetic fields there are, and the cost in energy, which is where every honest piece of science fiction puts the price."}
+,
+  branch12: {group: "Technology", title: "Exploration & remote operations",
+    short: "Opens Dogger Park and the Gobi Desert, then runs them better from afar.",
+    how: "New Lands I opens Dogger Park, out in the North Sea, and New Lands II the Gobi Desert, at the same points as always: after the first commercial reactor, and after floating plants and thermal recirculation. Neither needs fusion or teleportation. You are at one site in person, the Mainland to begin with. That site runs in full; every other open site runs at 75% of everything it makes and uses, and Remote operations I, II and III raise that to 79%, 83% and 88%. Looking at a site through the floor selector does not put you there: travel does. Ordinary travel is free and takes two minutes to Dogger Park and three to the Gobi Desert; the teleporter, much later, is instant. Time away is counted at the usual offline rate on every site, wherever you are.",
+    deep: "Remote operation is how much of the real energy industry already works. Offshore wind farms and many oil and gas platforms in the North Sea are run from control rooms on land, sometimes hundreds of kilometres away, through SCADA systems: supervisory control and data acquisition, the sensors, links and software that let an operator watch thousands of readings and open a valve or trip a breaker from a desk. Some newer platforms are designed to have nobody on board at all for most of the year. What remote operation loses is the person on the spot. A technician who can hear a bearing start to whine, smell hot insulation or see a hairline crack catches faults that no sensor was put there to measure, and fixes small things before they become large ones. Better instruments, cameras, drones and inspection robots close much of that gap, which is the idea behind the Remote operations steps here, but rarely all of it. The game's percentages are invented; the trade between being there and running it from afar is real."}
 });
 const LIBRARY_GROUPS = ['The basics', 'Machines', 'Technology'];
 /* The page for a machine type, a technology or a page's own key. */
@@ -8205,7 +8355,7 @@ let pendingDismantle = null;
 const panel = $('panel'), buildMenu = $('build-menu'), techMenu = $('tech-menu'), settingsMenu = $('settings-menu');
 const narrowScreen = matchMedia('(max-width: 680px)');
 const legacyMenu = $('legacy-menu'), reader = $('reader'), discoveryMenu = $('discovery-menu'), programmeMenu = $('programme-menu');
-const materialsMenu = $('materials-menu'), environmentMenu = $('environment-menu'), networkMenu = $('network-menu');
+const materialsMenu = $('materials-menu'), environmentMenu = $('environment-menu'), networkMenu = $('network-menu'), jumpMenu = $('jump-menu');
 /* On a narrow screen the top bar is as tall as its buttons need; the
    stylesheet places the floor name and the panels below it from --hud. */
 {
@@ -8214,8 +8364,8 @@ const materialsMenu = $('materials-menu'), environmentMenu = $('environment-menu
   if (window.ResizeObserver) new ResizeObserver(measure).observe(hud);
   measure();
 }
-const surfaces = [panel, buildMenu, techMenu, settingsMenu, legacyMenu, reader, discoveryMenu, programmeMenu, materialsMenu, environmentMenu, networkMenu];
-const uiNumbers = {flux: state.bank.flux, energy: state.energy, rate: netOutput(state)};
+const surfaces = [panel, buildMenu, techMenu, settingsMenu, legacyMenu, reader, discoveryMenu, programmeMenu, materialsMenu, environmentMenu, networkMenu, jumpMenu];
+const uiNumbers = {flux: state.bank.flux, energy: state.energy, rate: effectiveOutput(state)};
 let lastSave = 0, resetting = false;
 function saveText(message, failed = false) {
   const node = $('save-status');
@@ -8294,7 +8444,7 @@ function showWorld(id) {
   game.current = id;
   state = game.worlds[id]; occupancy = occupied(state.buildings);
   constructionCatalog = catalogFor(id);
-  Object.assign(uiNumbers, {flux: state.bank.flux, energy: state.energy, rate: netOutput(state)});
+  Object.assign(uiNumbers, {flux: state.bank.flux, energy: state.energy, rate: effectiveOutput(state)});
   effects.length = 0; builtAt.clear(); lastSplit = -10; lastEnergyActivity = -10; splitResult = ''; tappedTechnician = null;
   for (const tag of tagButtons.values()) tag.remove();
   tagButtons.clear();
@@ -8336,15 +8486,17 @@ function renderSwitcher() {
   nav.innerHTML = open.map(id => '<button class="world-chip' + (id === game.current ? ' active' : '') + '" data-world="' + id + '"' +
     ' title="' + WORLDS[id].note + '"><i></i><span>' + WORLDS[id].name + '</span><b id="world-rate-' + id + '"></b></button>').join('') +
     '<p>' + WORLDS[game.current].note + '</p><button class="weather-line" data-env="1" id="weather-line" title="Weather and maintenance"></button>' +
-    '<em class="presence" id="site-presence" hidden></em>' +
-    '<small>TAB SWITCHES FLOOR · EVERY OTHER FLOOR +' + Math.round(ECONOMY.worldLinkBonus * 100) + '% OUTPUT</small>';
+    '<em class="presence" id="site-presence" hidden></em><button class="travel-line" data-go="1" id="travel-line" hidden></button>' +
+    '<small>TAB SWITCHES VIEW · EVERY OTHER FLOOR +' + Math.round(ECONOMY.worldLinkBonus * 100) + '% OUTPUT</small>';
   updateSwitcher();
 }
 function updateSwitcher() {
   if ($('world-switch').hidden) { updatePresence(); return; }
   for (const [id, floor] of Object.entries(game.worlds)) {
     const full = floor.energy >= totalCapacity(floor) - .0001;
-    setText('world-rate-' + id, full ? 'FULL' : powerText(netOutput(floor)));
+    setText('world-rate-' + id, full ? 'FULL' : powerText(effectiveOutput(floor)));
+    const chip = $('world-rate-' + id)?.parentNode;
+    if (chip) chip.classList.toggle('here', presentAt(game.network, id));
   }
   const line = $('weather-line');
   if (line) {
@@ -8358,6 +8510,7 @@ $('world-switch').addEventListener('click', e => {
   const chip = e.target.closest('[data-world]');
   if (chip) switchWorld(chip.dataset.world);
   else if (e.target.closest('[data-env]')) openEnvironment();
+  else if (e.target.closest('[data-go]')) setOff(game.current);
 });
 $('save-input').addEventListener('change', async e => {
   const file = e.target.files[0];
@@ -8432,9 +8585,11 @@ function closeAll(keep = null) {
   if (keep !== legacyMenu) legacyConfirming = false;
   pendingDismantle = null;
 }
-function openMachine(id, playSound = true) {
+function openMachine(id, playSound = true, details = false) {
   const b = state.buildings.find(item => item.id === id);
   if (!b) return;
+  // An operational teleporter or terminal opens the jump dialogue (2.9.1).
+  if (!details && isTransport(b) && transportOnline(b)) { openJump(b, playSound); return; }
   cancelPlacement();
   selectedId = b.id;
   if (b.type === 'lab') {
@@ -8578,7 +8733,8 @@ function splitAtom() {
   const profile = manualProfile(state);
   const offset = Math.abs(timingPosition(currentTime, profile.period) - .5);
   const tier = offset <= profile.perfect / 2 ? 2 : offset <= profile.good / 2 ? 1 : 0;
-  const produced = gainEnergy(state, ECONOMY.manualYields[tier] * profile.output);
+  // A split on a site you are not at counts at its remote share, like everything else it makes (2.9.1).
+  const produced = gainEnergy(state, ECONOMY.manualYields[tier] * profile.output * floorShare(state));
   if (tier === 2) { perfectStreak++; game.programme.perfect = (game.programme.perfect || 0) + 1; } else perfectStreak = 0;
   const result = ['Normal', 'Good', 'Perfect'][tier] + (tier === 2 && perfectStreak > 1 ? ' ×' + perfectStreak + ' in a row' : '');
   lastSplit = lastEnergyActivity = currentTime; state.splitCount++;
@@ -8809,6 +8965,12 @@ function finishPlacement() {
   cancelPlacement();
   saveGame();
 }
+/* The remote efficiency now, under the branch that sets it (2.9.1). */
+function remoteNote(key) {
+  if (!TECH[key].remote && key !== 'marine' && key !== 'highland') return '';
+  const now = Math.round(remoteEfficiency(game.done) * 100), n = game.network;
+  return ' <b>Now: sites you are not at run at ' + now + '%; you are ' + (n.journey ? 'on the way to ' + siteName(n.journey.to) : 'at ' + siteName(n.location)) + '.</b>';
+}
 function techStatusLabel(status) {
   return {done: 'COMPLETE', available: 'AVAILABLE', running: 'RESEARCHING', elsewhere: 'ON ANOTHER FLOOR', locked: 'LOCKED'}[status];
 }
@@ -8920,10 +9082,12 @@ function renderTech() {
     $('tech-' + k).setAttribute('aria-pressed', String(k === key));
   }
   const free = state.projects.length < researchSlots(state);
-  const sig = key + status + state.projects.map(p => p.key).join() + networkSpeed(state) + free;
+  const sig = key + status + state.projects.map(p => p.key).join() + networkSpeed(state) + free +
+    // Where you are, for the remote efficiency note (review fix).
+    game.network.location + (game.network.journey ? game.network.journey.to : '') + remoteEfficiency(game.done);
   if (techDetailsKey !== sig) {
     const eta = Math.ceil(t.time / Math.max(1e-9, projectSpeed(state, state.projects.length + 1)));
-    $('tech-detail').innerHTML = '<div style="flex:1"><h3>' + t.name + '</h3><p>' + t.effect + '</p>' + readLink(key) + '<span class="section-label" id="tech-summary">' +
+    $('tech-detail').innerHTML = '<div style="flex:1"><h3>' + t.name + '</h3><p>' + t.effect + remoteNote(key) + '</p>' + readLink(key) + '<span class="section-label" id="tech-summary">' +
       (status === 'locked' ? 'Requires ' + blocking.join(' + ') : status === 'done' ? 'RESEARCH COMPLETE' : status === 'running' ? '' :
         money(t.flux, 0) + ' · ' + formatTime(eta)) + '</span>' +
       (status === 'running' ? '<div class="storage-meter tech-progress"><i id="tech-progress"></i></div>' : '') +
@@ -9175,6 +9339,7 @@ function showAway(summary) {
     }).join(', ') + '</dd>' : '') +
     (summary.maintenance > 0 ? '<dt>Automatic maintenance</dt><dd>' + money(summary.maintenance, 0) + '</dd>' : '') +
     (summary.transport > 0 ? '<dt>Teleportation fields</dt><dd>' + energyText(summary.transport) + ' drawn</dd>' : '') +
+    (summary.arrived ? '<dt>Travel</dt><dd>You arrived at ' + siteName(summary.arrived) + ' while away</dd>' : '') +
     '<dt>Research progress</dt><dd>' + (rows ? Math.round(summary.researchEfficiency * 100) + '% speed' : 'Nothing running') + '</dd></dl>' +
     (rows ? '<ul>' + rows + '</ul>' : '') +
     '<p>Away, the plant runs at ' + Math.round(summary.efficiency * 100) + '% of its electricity and research at ' + Math.round(summary.researchEfficiency * 100) +
@@ -10376,6 +10541,7 @@ function buttonAction(e) {
   else if (key === 'programme-open') openProgramme();
   else if (key.startsWith('env-')) environmentAction(key.slice(4));
   else if (key.startsWith('net-')) networkAction(key.slice(4));
+  else if (key.startsWith('jump-')) jumpAction(key.slice(5));
   else if (key === 'service') {
     const b = state.buildings.find(item => item.id === selectedId);
     const cost = b ? serviceMachine(state, b) : 0;
@@ -10402,7 +10568,7 @@ function buttonAction(e) {
   else if (key.startsWith('place-')) beginPlacement(key.slice(6));
   else if (key === 'auto-sale') {
     state.autoSell = !state.autoSell; sound('ui'); saveGame();
-    openMachine(selectedId, false);
+    openMachine(selectedId, false, true);
   } else if (key === 'reactor-restart') {
     const b = state.buildings.find(item => item.id === selectedId);
     if (b && restartReactor(b)) {
@@ -10532,16 +10698,47 @@ function weatherNotice(floor, phase, kind, severity) {
     'The ' + hazardName(floor.world, kind).toLowerCase() + ' at ' + where + ' has passed.');
   if (floor === state) envSignature = '';
 }
-/* In person or looking from afar (2.9). Shown once there is a network. */
+/* In person or looking from afar (2.9). Since 2.9.1 it matters: the site
+   you are at runs in full, the others at the remote efficiency. Shown
+   whenever there is more than one site. */
+function presenceText() {
+  const n = game.network, remote = Math.round(remoteEfficiency(game.done) * 100);
+  if (n.journey) return 'ON THE WAY TO ' + WORLDS[n.journey.to].floor + ' ' + journeyWay(n.journey.from, n.journey.to).toUpperCase() + ' · ' +
+    clockText(n.journey.left) + ' · EVERY SITE AT ' + remote + '%';
+  if (n.location === game.current) return 'YOU ARE HERE IN PERSON · FULL OUTPUT';
+  return 'REMOTE VIEW · YOU ARE AT ' + WORLDS[n.location].floor + ' · RUNNING AT ' + remote + '%';
+}
+const clockText = seconds => Math.floor(Math.ceil(seconds) / 60) + ':' + String(Math.ceil(seconds) % 60).padStart(2, '0');
 function updatePresence() {
-  const node = $('site-presence'), n = game.network;
-  const shown = !!hubOf(game) || n.jumps > 0 || n.location !== TRANSPORT.home;
-  // From the moment teleportation research can begin (review fix).
+  const node = $('site-presence'), n = game.network, several = Object.keys(game.worlds).length > 1;
+  const shown = several || !!hubOf(game) || n.jumps > 0 || n.location !== TRANSPORT.home;
+  // From the moment there is somewhere to go, or teleportation research can begin (review fix).
   $('network-button').hidden = !(shown || researchStatus(state, 'quantumTransport') !== 'locked');
   if (!node) return;
   node.hidden = !shown;
-  if (shown) setText('site-presence', n.location === game.current ? 'YOU ARE HERE IN PERSON' : 'REMOTE VIEW · YOU ARE AT ' + WORLDS[n.location].floor);
-  node.classList.toggle('away', n.location !== game.current);
+  if (shown) setText('site-presence', presenceText());
+  node.classList.toggle('away', !presentAt(n, game.current));
+  const go = $('travel-line');
+  if (!go) return;
+  const can = !journeyBlocker(game, game.current);
+  go.hidden = !can;
+  if (can) setText('travel-line', 'TRAVEL HERE ' + journeyWay(n.location, game.current).toUpperCase() + ' · ' + minutesText(journeySeconds(n.location, game.current)).toUpperCase() + ', FREE');
+}
+/* Ordinary travel (2.9.1): free, no research, a few minutes on the way. */
+function setOff(id) {
+  const blocker = journeyBlocker(game, id);
+  if (blocker) { toast(blocker); return; }
+  const from = game.network.location, j = startJourney(game, id);
+  sound('ui'); saveGame();
+  toast('Setting off ' + journeyWay(from, id) + ' to ' + siteName(id) + ': ' + minutesText(j.total) + '. Every site runs at ' +
+    Math.round(remoteEfficiency(game.done) * 100) + '% until you arrive.');
+  netSignature = ''; jumpSignature = ''; updateSwitcher();
+}
+function journeyArrived(id) {
+  sound('success');
+  toast('Arrived at ' + siteName(id) + '. You are here in person: it runs in full.');
+  netSignature = ''; jumpSignature = ''; updateSwitcher();
+  saveGame();
 }
 let envSignature = '';
 function openEnvironment() {
@@ -10693,6 +10890,7 @@ function transportPanel(b) {
   const spec = MACHINES[b.type];
   return stats([['STATUS', 'tp-status', 'Energising'], ['ENERGISED', 'tp-charge', '0%'], [transportCharged(b) ? 'STANDBY' : 'DRAWING', 'tp-draw', '0 W']]) +
     '<div class="storage-meter"><i id="tp-meter"></i></div><p id="tp-note"></p>' +
+    (transportOnline(b) ? action('Teleport from here', 'jump-open-' + b.id, {full: true}) : '') +
     action('Open the transport network', 'net-open', {full: true, type: 'alt'}) + '<p class="keep-legend">Needs ' + energyText(spec.charge) +
     ' to energise, at up to ' + powerText(spec.chargeRate) + ' from what this floor has left over, then ' + powerText(spec.standby) + ' to hold its field.</p>';
 }
@@ -10711,9 +10909,9 @@ function updateTransportPanel(b) {
   const hub = hubOf(game);
   setText('tp-note', (!charged ? energyText(spec.charge - (b.charge || 0)) + ' still to go in. It takes only what this floor\'s other machines leave, before any export.' :
     status === 'Low power' ? 'This floor\'s storage cannot hold the field. It comes back by itself once there is electricity; nothing is lost.' :
-    b.type === 'terminal' ? (status === 'Connected' ? cap(siteName(state.world)) + ' is on the network. Travel from the network panel.' :
+    b.type === 'terminal' ? (status === 'Connected' ? cap(siteName(state.world)) + ' is on the network. Click the terminal to teleport.' :
       !hub ? 'Build the Central Teleporter on the Mainland to connect this site.' : 'Waiting for the Central Teleporter on the Mainland to come online.') :
-    'The hub is online. Every site with an energised terminal is connected.') +
+    'The hub is online. Every site with an energised terminal is connected. Click the ring to teleport.') +
     (charged && status !== 'Low power' ? ' ' + ((b.ready || 0) >= TRANSPORT.jump - 1e-6 ? 'A jump is ready.' : Math.floor((b.ready || 0) / TRANSPORT.jump * 100) + '% of the next jump stored.') : ''));
 }
 let netSignature = '';
@@ -10737,17 +10935,20 @@ function renderNetwork() {
   const machineSig = b => b ? transportStatus(b) + Math.floor((b.charge || 0) / MACHINES[b.type].charge * 100) : '-';
   const signature = [n.location, n.jumps, !!n.first, game.current, hub ? machineSig(hub) : '-', ...Object.keys(WORLDS).map(id => siteState(id) + machineSig(terminalOf(game, id)) + steadyBlocker(game, id)),
     ...['quantumTransport', 'teleportField', 'transportNetwork'].map(key => researchStatus(state, key) + Math.floor((runningProject(state, key)?.remaining || 0) / 60)),
-    Math.floor(game.bank.flux / 1e7), canReturnHome(game)].join('|');
+    Math.floor(game.bank.flux / 1e7), canReturnHome(game), n.journey ? n.journey.to + minutesText(n.journey.left) : '-', remoteEfficiency(game.done)].join('|');
   if (signature === netSignature) return;
   netSignature = signature;
   const sites = Object.keys(WORLDS).map(id => {
-    const here = n.location === id, open = !!game.worlds[id], blocker = steadyBlocker(game, id), status = siteState(id);
+    const here = presentAt(n, id), open = !!game.worlds[id], blocker = steadyBlocker(game, id), status = siteState(id);
     const good = status === 'ONLINE' || status === 'CONNECTED';
     return '<div class="net-site' + (here ? ' here' : '') + '"><span><strong>' + WORLDS[id].name + '</strong><small>' +
-      (!open ? 'Research ' + TECH[WORLDS[id].tech].name + ' to open it' : here ? 'You are here in person' : id === TRANSPORT.home ? 'The hub' : terminalOf(game, id) ? 'Terminal installed' : 'No terminal') +
+      (!open ? 'Research ' + TECH[WORLDS[id].tech].name + ' to open it' : (here ? 'You are here in person · full output' : 'Running at ' + Math.round(remoteEfficiency(game.done) * 100) + '%') + ' · ' +
+        (id === TRANSPORT.home ? (hub ? 'the hub' : 'no teleporter') : terminalOf(game, id) ? 'terminal installed' : 'no terminal')) +
       '</small></span><b class="' + (good ? 'on' : '') + '">' + status + '</b>' +
-      (here ? '<em>YOU ARE HERE</em>' : open && siteConnected(game, id) ? action('Travel', 'net-travel-' + id, {disabled: !!blocker, right: energyText(TRANSPORT.jump)}) : '') +
-      (open && !here && blocker && siteConnected(game, id) ? '<small class="build-rule">' + blocker + '</small>' : '') + '</div>';
+      (here ? '<em>YOU ARE HERE</em>' : n.journey ? (n.journey.to === id ? '<em>ON THE WAY</em>' : n.journey.from === id ? '<em>JUST LEFT</em>' : '') :
+        open ? action('Travel ' + journeyWay(n.location, id), 'net-go-' + id, {disabled: !!journeyBlocker(game, id), right: minutesText(journeySeconds(n.location, id)) + ', free'}) : '') +
+      (open && !here && !n.journey && siteConnected(game, id) && siteConnected(game, n.location) ? '<small class="build-rule">Or teleport in an instant: click the ' +
+        (n.location === TRANSPORT.home ? 'Central Teleporter' : 'terminal') + ' at ' + siteName(n.location) + '.' + (blocker ? ' ' + blocker + '.' : '') + '</small>' : '') + '</div>';
   }).join('');
   const research = ['quantumTransport', 'teleportField', 'transportNetwork'].map(key => {
     const status = researchStatus(state, key), project = runningProject(state, key);
@@ -10759,12 +10960,16 @@ function renderNetwork() {
     'Not built · ' + money(spec.cost, 0) + ' + ' + partsText(spec.parts) + ', then ' + energyText(spec.charge) + ' to energise' + (where ? ', ' + where : '');
   const terminals = Object.keys(WORLDS).filter(id => machineAllowed(termSpec, id)).map(id =>
     '<div><span>' + WORLDS[id].name + '</span><b>' + (game.worlds[id] ? machineLine(terminalOf(game, id), termSpec) : 'Site not open') + '</b></div>').join('');
-  networkMenu.innerHTML = heading('Transport network', MACHINES.teleporter.color) + '<div class="panel-body">' +
-    '<div class="tech-header"><h2>Terrestrial transport network</h2><span>' + (hub && transportOnline(hub) ? 'HUB ONLINE' : 'HUB OFFLINE') + '</span></div>' +
+  networkMenu.innerHTML = heading('Travel and transport', MACHINES.teleporter.color) + '<div class="panel-body">' +
+    '<div class="tech-header"><h2>Where you are</h2><span>' + (hub && transportOnline(hub) ? 'HUB ONLINE' : 'HUB OFFLINE') + '</span></div>' +
     '<div class="net-sites">' + sites + '</div>' +
-    (canReturnHome(game) ? '<div class="settings-row">' + action('Return to the Mainland by ordinary transport', 'net-home', {full: true, type: 'alt', right: 'Free'}) + '</div>' +
+    (canReturnHome(game) ? '<div class="settings-row">' + action('Emergency return to the Mainland', 'net-home', {full: true, type: 'alt', right: 'Instant, free'}) + '</div>' +
       '<div class="inline-status">The network cannot take you home just now: ' + travelBlocker(game, TRANSPORT.home) + '.</div>' : '') +
-    '<p>The floor selector shows and runs any open site from wherever you are, as it always has; nothing here is needed for that. Travelling puts you at a site in person: a jump is instant, every site keeps running exactly as it was, and on the site you are at servicing costs half.</p>' +
+    (n.journey ? '<div class="inline-status">On the way to ' + siteName(n.journey.to) + ' ' + journeyWay(n.journey.from, n.journey.to) + ' · ' + minutesText(n.journey.left) + ' left. Every site runs at ' +
+      Math.round(remoteEfficiency(game.done) * 100) + '% until you arrive.</div>' : '') +
+    '<p>The floor selector shows and runs any open site from wherever you are. Where you are in person matters: that site runs in full, every other at ' +
+    Math.round(remoteEfficiency(game.done) * 100) + '%' + (remoteEfficiency(game.done) < TECH.remoteOps3.remote ? ', more with Remote operations research' : '') +
+    ', and servicing there costs half. Ordinary travel is free and takes a few minutes; a jump through the network is instant.</p>' +
     stats([['ACTIVATION', 'net-jump', energyText(TRANSPORT.jump) + ' a jump'], ['JUMPS', 'net-jumps', fmtCount(n.jumps)], ['FIRST TELEPORTATION', 'net-first', n.first ? discoveryDate(n.first.at) : 'Not yet']]) +
     '<span class="section-label">RESEARCH</span><div class="net-list">' + research + '</div>' +
     '<span class="section-label">CENTRAL TELEPORTER · MAINLAND</span><div class="net-list"><div><span>Hub</span><b>' + machineLine(hub, hubSpec, 'on the Mainland') + '</b></div></div>' +
@@ -10774,8 +10979,8 @@ function renderNetwork() {
 function networkAction(what) {
   if (what === 'open') { openNetwork(); return; }
   if (what === 'home') {
-    if (returnHome(game)) { toast('Back on the Mainland, the ordinary way'); if (game.current !== TRANSPORT.home) switchWorld(TRANSPORT.home); saveGame(); }
-  } else if (what.startsWith('travel-')) { travelTo(what.slice(7)); return; }
+    if (returnHome(game)) { toast('Back on the Mainland, the ordinary way, at once and for nothing'); if (game.current !== TRANSPORT.home) switchWorld(TRANSPORT.home); saveGame(); }
+  } else if (what.startsWith('go-')) setOff(what.slice(3));
   netSignature = ''; renderNetwork();
 }
 let portalTimer = 0;
@@ -10799,6 +11004,95 @@ function travelTo(id) {
     portalTimer = setTimeout(() => { node.hidden = true; node.classList.remove('on'); }, quick ? 0 : 520);
   };
   if (quick) arrive(); else portalTimer = setTimeout(arrive, 430);
+}
+/* The jump dialogue (2.9.1): clicking an operational teleporter or
+   terminal opens it. Where you are, where you can go, what it takes, and
+   Cancel or Teleport. Built again only when something in it changes, so a
+   click never lands on a button being replaced; the readiness of the ring
+   is written in place. */
+let jumpRing = null, jumpSite = '', jumpChoice = '', jumpPicked = '', jumpSignature = '';
+function openJump(b, playSound = true) {
+  cancelRelocation(); cancelPlacement(); closeAll(jumpMenu);
+  jumpRing = b; jumpSite = state.world; jumpChoice = ''; jumpPicked = '';
+  jumpMenu.hidden = false; jumpSignature = ''; renderJump();
+  // Keyboard users start inside the dialogue (review fix).
+  (jumpMenu.querySelector('.jump-option.chosen') || jumpMenu.querySelector('[data-action="close"]'))?.focus({preventScroll: true});
+  if (playSound) sound('ui');
+}
+const jumpOptions = () => Object.keys(WORLDS).filter(id => id !== jumpSite);
+/* Why a site cannot be chosen, in a few words, or ''. */
+function jumpReason(id) {
+  if (!game.worlds[id]) return 'Research ' + TECH[WORLDS[id].tech].name + ' first';
+  if (id === TRANSPORT.home) return hubOf(game) ? (siteConnected(game, id) ? '' : 'The Central Teleporter is not online') : 'No Central Teleporter';
+  const t = terminalOf(game, id);
+  return !t ? 'No terminal built there' : !transportCharged(t) ? 'Its terminal is energising' : !siteConnected(game, id) ? 'Its terminal is not connected' : '';
+}
+function renderJump() {
+  if (jumpMenu.hidden) return;
+  const floor = game.worlds[jumpSite], n = game.network;
+  // The ring was dismantled, or the plant began again: nothing to show.
+  if (!floor || !floor.buildings.includes(jumpRing) || floor !== state) { jumpMenu.hidden = true; return; }
+  const here = presentAt(n, jumpSite), online = transportOnline(jumpRing), options = jumpOptions();
+  const reasons = options.map(jumpReason);
+  // The player's own pick is kept while it is out of reach for a moment
+  // (review fix); only with no pick is the first reachable site chosen.
+  jumpChoice = jumpPicked || options.find((id, i) => !reasons[i]) || '';
+  const route = jumpChoice ? routeBlocker(game, jumpChoice) : '';
+  const homeRing = ringAt(game, n.location), homeOnline = !!homeRing && transportOnline(homeRing);
+  const signature = [jumpSite, n.location, n.journey ? n.journey.to : '-', here, online, jumpChoice, route, homeOnline, ...reasons].join('|');
+  if (signature !== jumpSignature) {
+    jumpSignature = signature;
+    const hub = jumpRing.type === 'teleporter', title = hub ? 'Central Teleporter' : 'Teleportation terminal';
+    const where = n.journey ? 'On the way to ' + WORLDS[n.journey.to].name + ' ' + journeyWay(n.journey.from, n.journey.to) : WORLDS[n.location].name + ', in person';
+    let body = '<div class="tech-header"><h2>' + title.toUpperCase() + '</h2><span>' + WORLDS[jumpSite].floor + '</span></div>' +
+      '<dl class="jump-facts"><dt>Current location</dt><dd>' + where + '</dd><dt>Energy required</dt><dd>' + energyText(TRANSPORT.jump) +
+      ', from this ring\'s store · <span id="jump-ready"></span></dd></dl>';
+    if (!online) body += '<div class="inline-status">This ring is not online, so no jump can leave from it.</div>';
+    else if (!here) {
+      body += '<div class="inline-status">' + (n.journey ? 'You are on your way to ' + siteName(n.journey.to) + '.' : 'You are at ' + siteName(n.location) + ', not here. A jump leaves from the ring where you stand.') + '</div>' +
+        '<div class="jump-buttons">' + (!n.journey && homeOnline ? action('Show the ring at ' + WORLDS[n.location].name, 'jump-ring', {type: 'alt'}) : '') +
+        (!journeyBlocker(game, jumpSite) ? action('Travel here ' + journeyWay(n.location, jumpSite), 'jump-walk', {type: 'alt', right: minutesText(journeySeconds(n.location, jumpSite)) + ', free'}) : '') + '</div>';
+    } else {
+      body += '<span class="section-label">DESTINATION</span><div class="jump-options">' + options.map((id, i) =>
+        '<button class="jump-option' + (id === jumpChoice ? ' chosen' : '') + '" data-action="jump-pick-' + id + '"' + (reasons[i] && id !== jumpChoice ? ' disabled' : '') + ' aria-pressed="' + (id === jumpChoice) + '">' +
+        '<i></i><strong>' + WORLDS[id].name + '</strong><small>' + (reasons[i] || 'Connected') + '</small></button>').join('') + '</div>' +
+        (jumpChoice ? '<p class="jump-question">Teleport to ' + siteName(jumpChoice) + '?</p>' : '<p class="jump-question">No site can be reached from here yet.</p>') +
+        '<div id="jump-why" class="inline-status" hidden></div>' +
+        '<div class="jump-buttons">' + action('Cancel', 'jump-cancel', {type: 'alt'}) + action('Teleport', 'jump-go', {id: 'jump-go', disabled: !jumpChoice || !!route}) + '</div>' +
+        (route ? '<div class="inline-status">' + route + '.</div>' : '');
+    }
+    body += action('Machine details', 'jump-details', {full: true, type: 'alt'}) +
+      '<p class="keep-legend">A jump is instant. It takes ' + energyText(TRANSPORT.jump) + ' from the ring you leave from, which keeps that much ready, and every site keeps running. Where you arrive runs in full.</p>';
+    jumpMenu.innerHTML = heading(title, MACHINES[jumpRing.type].color) + '<div class="panel-body">' + body + '</div>';
+  }
+  // The energy, written in place every update.
+  const energy = here && online ? energyBlocker(game) : '', ready = Math.min(1, (jumpRing.ready || 0) / TRANSPORT.jump);
+  setText('jump-ready', ready >= 1 - 1e-9 ? 'ready' : Math.floor(ready * 100) + '% stored');
+  const why = $('jump-why');
+  if (why) { why.hidden = !energy; if (energy) setText('jump-why', energy + '. Nothing has been taken; it is ready within seconds while this floor has electricity to spare.'); }
+  const go = $('jump-go');
+  if (go) go.disabled = !jumpChoice || !!route || !!energy;
+}
+function jumpAction(what) {
+  if (what.startsWith('open-')) {
+    const b = state.buildings.find(item => item.id === Number(what.slice(5)));
+    if (b) openJump(b);
+  } else if (what.startsWith('pick-')) { jumpPicked = what.slice(5); jumpSignature = ''; renderJump(); jumpMenu.querySelector('.jump-option.chosen')?.focus({preventScroll: true}); sound('ui'); }
+  else if (what === 'cancel') { closeAll(); sound('ui'); }
+  else if (what === 'details') { const b = jumpRing; closeAll(); if (b && state.buildings.includes(b)) openMachine(b.id, true, true); }
+  else if (what === 'walk') { setOff(jumpSite); renderJump(); }
+  else if (what === 'ring') {
+    const from = game.network.location, ring = ringAt(game, from);
+    if (!ring) return;
+    if (game.current !== from) switchWorld(from);
+    openMachine(ring.id, false);
+  } else if (what === 'go') {
+    // Checked again at the click: nothing is taken unless the jump happens.
+    const to = jumpChoice, blocker = presentAt(game.network, jumpSite) ? travelBlocker(game, to) : 'You are not at this ring';
+    if (blocker) { const why = $('jump-why'); if (why) { why.hidden = false; setText('jump-why', blocker + '. Nothing has been taken.'); } sound('failure'); return; }
+    closeAll();
+    travelTo(to);
+  }
 }
 $('network-button').addEventListener('click', openNetwork);
 function reactorShutDown(b, floor) {
@@ -10828,7 +11122,8 @@ document.addEventListener('keydown', e => {
     e.preventDefault(); if (!e.repeat) splitAtom();
   }
   if (!e.repeat && key === 'b') { e.preventDefault(); openBuild(); }
-  if (!e.repeat && key === 'tab' && Object.keys(game.worlds).length > 1) { e.preventDefault(); nextWorld(); }
+  // Tab switches floor, except while moving through a panel's own controls (review fix).
+  if (!e.repeat && key === 'tab' && Object.keys(game.worlds).length > 1 && !surfaces.some(x => !x.hidden && x.contains(e.target))) { e.preventDefault(); nextWorld(); }
   if (key === 'h') { e.preventDefault(); resetCamera(); }
   if (key === '+' || key === '=') { e.preventDefault(); zoomAtCenter(1.12); }
   if (key === '-') { e.preventDefault(); zoomAtCenter(1 / 1.12); }
@@ -10845,7 +11140,7 @@ document.addEventListener('keydown', e => {
 addEventListener('pagehide', () => saveGame());
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 function updateResources(dt) {
-  const actual = {flux: state.bank.flux, energy: state.energy, rate: netOutput(state)};
+  const actual = {flux: state.bank.flux, energy: state.energy, rate: effectiveOutput(state)};
   const speed = 1 - Math.exp(-dt * 20);
   for (const key of Object.keys(actual)) {
     uiNumbers[key] = Math.abs(actual[key] - uiNumbers[key]) < .023 ? actual[key] : lerp(uiNumbers[key], actual[key], speed);
@@ -10880,9 +11175,8 @@ function frame(ms) {
   let pending = elapsed > 60 ? 0 : elapsed;
   while (pending > 0) {
     const dt = Math.min(.5, pending);
-    advanceState(state, dt, here);
-    for (const floor of state.peers) advanceState(floor, dt, elsewhere);
-    runIsotopeOrders(game);
+    const arrived = advancePlant(game, dt, here, elsewhere);
+    if (arrived) journeyArrived(arrived);
     pending -= dt;
   }
   const dt = Math.min(.1, elapsed);
@@ -10892,7 +11186,7 @@ function frame(ms) {
   if (currentTime - lastInterface > .10) {
     lastInterface = currentTime;
     updateResources(.10); updateMachine(); drawMarket(); renderTech(); updateBuild(); updateSwitcher(); updateLegacy(); updateDiscoveryButton();
-    updateMaterials(); renderEnvironment(); renderNetwork();
+    updateMaterials(); renderEnvironment(); renderNetwork(); renderJump();
     if (!ventureCardShown && ventureStatus(game) === 'ready') showVentureResult();
     checkFirstSteps();
     updateProgramme();
