@@ -671,6 +671,74 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
    (2.8.1): the NEXT card made it tall enough to cover the switcher on a
    375 x 667 phone. */
 @media (max-width: 680px) { .programme-tracker { max-height: max(96px, calc(100vh - 470px)); overflow-y: auto; } }
+
+/* Weather and maintenance (2.9). */
+.weather-line { margin: 4px 0 0; padding: 6px 8px; border: 1px solid #d3dacd; border-left: 3px solid #9bb0a4; border-radius: 3px; background: #f9faf5; color: #3c4a40;
+  font: 600 9px/1.35 var(--mono); letter-spacing: .04em; text-align: left; }
+.weather-line:hover { background: #e9eee3; }
+.weather-line.warning { border-left-color: #c9a04a; background: #fbf6e8; }
+.weather-line.hazard { border-left-color: #b4643f; background: #faf0ea; color: #6d3520; }
+.world-switch .presence { margin: 2px 1px 0; color: #3f6e9e; font: 650 8.5px var(--mono); font-style: normal; letter-spacing: .06em; }
+.world-switch .presence.away { color: #8a5a3c; }
+.env-now { display: grid; gap: 4px; margin: 12px 0 2px; padding: 10px 11px; border: 1px solid #dbe2d6; border-left: 3px solid #9bb0a4; border-radius: 4px; background: #f7f9f4; }
+.env-now.warning { border-left-color: #c9a04a; background: #fbf7ea; }
+.env-now.hazard { border-left-color: #b4643f; background: #faf1eb; }
+.env-now strong { font-size: 17px; letter-spacing: -.02em; }
+.env-now small { color: #5d6a5d; font-size: 12px; line-height: 1.45; }
+.env-severity { display: flex; gap: 3px; }
+.env-severity i { width: 26px; height: 5px; border-radius: 2px; background: #e1e6dc; }
+.env-severity i.on { background: #b4643f; }
+.env-effects { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 6px 0 12px; font-size: 12px; }
+.env-effects dt { color: #536158; font: 600 10px/1.6 var(--mono); letter-spacing: .05em; text-transform: uppercase; }
+.env-effects dd { margin: 0; color: #3c4a40; }
+.env-machines, .net-list { display: grid; gap: 4px; margin: 6px 0 12px; }
+.env-machines div, .net-list div { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; padding: 5px 8px; border: 1px solid #e1e6dc; border-radius: 4px; background: #fafbf7; font-size: 12px; }
+.net-list div { grid-template-columns: 1fr auto; }
+.env-machines b, .net-list b { font: 600 11px var(--mono); }
+.env-machines small { color: #6a756e; font: 500 10px var(--mono); min-width: 74px; text-align: right; }
+.env-protect { display: grid; gap: 6px; margin: 6px 0 8px; }
+.env-protect > div { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 8px 9px; border: 1px solid #e1e6dc; border-radius: 4px; background: #fafbf7; }
+.env-protect > div.installed { border-color: #b7cfa0; background: #f2f7ea; }
+.env-protect span { display: grid; gap: 3px; font-size: 12.5px; }
+.env-protect span small { color: #6a756e; font-size: 11.5px; line-height: 1.4; }
+.env-protect b { color: #4f7a35; font: 650 10px var(--mono); letter-spacing: .06em; }
+.env-protect .build-rule { grid-column: 1 / -1; }
+.env-others { display: grid; gap: 5px; margin-top: 6px; }
+.env-others button { display: grid; gap: 2px; padding: 6px 8px; border: 1px solid #e1e6dc; border-radius: 4px; background: #fafbf7; text-align: left; font-size: 12px; color: #374039; }
+.env-others button:hover { background: #eef2e8; }
+.env-others small { color: #6a756e; font: 500 9.5px var(--mono); letter-spacing: .03em; }
+.storage-meter.wear-meter > i { background: #b4843f; }
+/* The transport network (2.9). */
+.net-sites { display: grid; gap: 6px; margin: 12px 0; }
+.net-site { display: grid; grid-template-columns: 1fr auto minmax(120px, auto); gap: 4px 12px; align-items: center; padding: 9px 10px; border: 1px solid #dbe2d6; border-radius: 4px; background: #fafbf7; }
+.net-site.here { border-color: #9dbbe0; background: #f1f6fc; }
+.net-site span { display: grid; gap: 2px; }
+.net-site span small { color: #6a756e; font-size: 11.5px; }
+.net-site > b { color: #8a5a3c; font: 650 10px var(--mono); letter-spacing: .06em; }
+.net-site > b.on { color: #3f6e9e; }
+.net-site em { color: #3f6e9e; font: 650 10px var(--mono); font-style: normal; letter-spacing: .06em; text-align: right; }
+.net-site .build-rule { grid-column: 1 / -1; }
+.portal { position: absolute; inset: 0; z-index: 30; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 50% 52%, #ffffff 0%, #e6f2ff 18%, #a9cdf6aa 40%, #7fa7d800 72%); }
+.portal.on { animation: portal-flash .95s ease-in-out both; }
+@keyframes portal-flash { 0% { opacity: 0; transform: scale(.4); } 42% { opacity: 1; transform: scale(1.15); } 60% { opacity: 1; transform: scale(1.2); } 100% { opacity: 0; transform: scale(1.6); } }
+@media (max-width: 680px) {
+  .net-site { grid-template-columns: 1fr auto; }
+  .net-site .action, .net-site em { grid-column: 1 / -1; }
+  .env-effects { grid-template-columns: 1fr; gap: 1px; }
+  .env-effects dd { margin-bottom: 5px; }
+  .env-protect > div { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .portal.on { animation: portal-fade .3s linear both; } }
+@keyframes portal-fade { 0% { opacity: 0; } 50% { opacity: .7; } 100% { opacity: 0; } }
+/* The NETWORK button (2.9) makes the top bar one button longer: short labels
+   (FOUND, TRAVEL) below 1440 px, as on narrower screens already. */
+@media (max-width: 1440px) and (min-width: 821px) { .hud-long { display: none; } .hud-short { display: inline; } .hud-end { gap: 6px; } .hud-button { padding: 0 8px; } }
+@media (max-width: 960px) and (min-width: 821px) { .hud-end { gap: 4px; } .hud-button { padding: 0 6px; letter-spacing: .02em; } }
+@media (max-width: 870px) and (min-width: 821px) { #capacity-value { display: none; } .resource { padding-inline: 8px; } }
+/* With the NETWORK button the bar is one button longer; between phone and
+   tablet widths the resource icons give way so nothing spills sideways. */
+@media (max-width: 760px) and (min-width: 681px) { .hud-end { gap: 4px; } .hud-button { padding: 0 5px; font-size: 9.5px; letter-spacing: 0; } .resource { padding-inline: 5px; } .resource-icon { display: none; } }
 </style>
 
 </head>
@@ -694,7 +762,7 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
         <span class="resource-icon output-icon" data-icon="output"></span><div><span class="resource-label">OUTPUT</span><div class="resource-value"><span id="rate-value">0 kW</span></div></div>
       </div>
     </div>
-    <div class="hud-end"><span id="save-status" class="save-status" role="status"><i></i><span>Autosave on</span></span><button id="discovery-button" class="hud-button plain" title="Scientific discoveries"><span class="hud-long">DISCOVERIES</span><span class="hud-short">FOUND</span> <span id="discovery-count">0/18</span></button><button id="materials-button" class="hud-button plain" title="Materials: isotopes, components and fusion fuel" hidden>MATERIALS</button><button id="library-button" class="hud-button plain" title="Library: how the real thing works">LIBRARY</button><button id="legacy-button" class="hud-button" title="Legacy: begin again for a lasting bonus" hidden></button><button id="settings-button" class="icon-button" aria-label="Settings" title="Settings" data-icon="settings"></button></div>
+    <div class="hud-end"><span id="save-status" class="save-status" role="status"><i></i><span>Autosave on</span></span><button id="discovery-button" class="hud-button plain" title="Scientific discoveries"><span class="hud-long">DISCOVERIES</span><span class="hud-short">FOUND</span> <span id="discovery-count">0/18</span></button><button id="materials-button" class="hud-button plain" title="Materials: isotopes, components and fusion fuel" hidden>MATERIALS</button><button id="network-button" class="hud-button plain" title="Terrestrial transport network" hidden><span class="hud-long">NETWORK</span><span class="hud-short">TRAVEL</span></button><button id="library-button" class="hud-button plain" title="Library: how the real thing works">LIBRARY</button><button id="legacy-button" class="hud-button" title="Legacy: begin again for a lasting bonus" hidden></button><button id="settings-button" class="icon-button" aria-label="Settings" title="Settings" data-icon="settings"></button></div>
   </header>
   <div class="site-label" aria-hidden="true">
     <span class="site-marker"></span><div><strong id="site-name">MAINLAND</strong><span>DRAG GROUND TO PAN · DRAG BUILDINGS TO MOVE</span></div>
@@ -707,6 +775,8 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
   <section id="tech-menu" class="panel tech-menu" aria-label="Technology tree" hidden></section>
   <section id="settings-menu" class="panel settings-menu" aria-label="Settings" hidden></section>
   <section id="materials-menu" class="panel discovery-menu materials-menu" aria-label="Materials" hidden></section>
+  <section id="environment-menu" class="panel discovery-menu environment-menu" aria-label="Environment" hidden></section>
+  <section id="network-menu" class="panel discovery-menu network-menu" aria-label="Terrestrial transport network" hidden></section>
   <section id="discovery-menu" class="panel discovery-menu" aria-label="Scientific discoveries" hidden></section>
   <section id="programme-menu" class="panel programme-menu" aria-label="Scientific Development Programme" hidden></section>
   <div id="programme-tracker" class="programme-tracker" hidden></div>
@@ -720,6 +790,7 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
   <div id="venture-result" class="venture-result" role="status" aria-live="polite" hidden></div>
   <div id="offline-summary" class="offline-summary" role="dialog" aria-label="Offline progress" hidden></div>
   <div id="stage-note" class="stage-note" hidden></div>
+  <div id="portal" class="portal" aria-hidden="true" hidden></div>
   <footer class="floor-controls">
     <div class="build-control">
       <button class="build-button" id="build-button" aria-expanded="false"><span data-icon="build"></span><span>Construct</span><kbd>B</kbd></button>
@@ -856,28 +927,28 @@ const MACHINES = {
   },
   tidal: {
     name: 'Tidal turbine', tag: 'Tidal Turbine', category: 'Generation facility', world: 'seren', kind: 'renewable', color: '#3f93a8',
-    description: 'A turbine anchored in the channel. The tide turns it twice a day whether or not anyone is watching.',
+    description: 'A turbine anchored on the sea bed. The tide turns it twice a day whether or not anyone is watching, and the weather does not.',
     short: 'Steady output from the tide.', size: 1, cost: 60000, rate: 32, height: 84,
     tech: 'marine', limit: 3, extraSlots: {tidalArrays: 2},
     upgrades: [{name: 'Fit variable-pitch blades', cost: 150000, tech: 'tidalArrays', rate: 46, stage: 'Variable pitch'}]
   },
   intake: {
     name: 'Seawater cooling loop', tag: 'Cooling Loop', category: 'Thermal plant', world: 'seren', color: '#5a9fc0',
-    description: 'Pumps cold seawater past every condenser on the atoll. Colder condensers mean more of the heat becomes electricity.',
+    description: 'Pumps cold North Sea water past every condenser on the platform. Colder condensers mean more of the heat becomes electricity.',
     short: '+10% output from everything on this floor, fusion included.', size: 1, cost: 140000, height: 70,
     tech: 'marine', limit: 2, aura: {output: 1.10}
   },
   floating: {
     name: 'Floating reactor', tag: 'Floating Reactor', category: 'Generation facility', world: 'seren', kind: 'reactor', color: '#4d86b8',
-    description: 'A reactor built on a hull and moored in the lagoon, cooled by the water it sits in.',
+    description: 'A reactor built on a hull and moored on the bank, cooled by the sea it sits in.',
     short: 'A reactor on a barge.', size: 2, cost: 850000, rate: 215, height: 118,
     tech: 'floatingPlants', limit: 1,
     upgrades: [{name: 'Add a second steam loop', cost: 1250000, rate: 300, stage: 'Twin loop'}]
   },
   wind: {
-    name: 'Wind turbine', tag: 'Wind Turbine', category: 'Generation facility', world: 'corran', kind: 'renewable', color: '#8aa0a8',
-    description: 'Three blades on a tall tower. The plateau has nothing on it to slow the wind down.',
-    short: 'Output from the plateau wind.', size: 1, cost: 320000, rate: 78, height: 168,
+    name: 'Wind turbine', tag: 'Wind Turbine', category: 'Generation facility', worlds: ['corran', 'seren'], kind: 'renewable', color: '#8aa0a8',
+    description: 'Three blades on a tall tower. Out at sea or on open desert there is nothing to slow the wind down, until a storm is too strong and it stops to protect itself.',
+    short: 'More in strong wind; stops in a violent storm.', size: 1, cost: 320000, rate: 78, height: 168,
     tech: 'highland', limit: 4,
     upgrades: [{name: 'Fit longer blades', cost: 700000, rate: 112, stage: 'Long blade'}]
   },
@@ -889,14 +960,14 @@ const MACHINES = {
     upgrades: [{name: 'Fit sun trackers', cost: 2200000, rate: 340, stage: 'Tracking'}]
   },
   observatory: {
-    name: 'Plateau observatory', tag: 'Observatory', category: 'Research facility', world: 'corran', color: '#8d74b5',
-    description: 'A dome above most of the atmosphere. Clean measurements shorten every project run from this floor.',
+    name: 'Desert observatory', tag: 'Observatory', category: 'Research facility', world: 'corran', color: '#8d74b5',
+    description: 'A dome under the clear, dry desert sky. Clean measurements shorten every project run from this floor.',
     short: '+18% research speed on this floor.', size: 1, cost: 950000, height: 92,
     tech: 'highland', limit: 2, aura: {research: 1.18}
   },
   gas: {
     name: 'Gas-cooled reactor', tag: 'Gas-Cooled Reactor', category: 'Generation facility', world: 'corran', kind: 'reactor', color: '#b0704f',
-    description: 'A graphite core cooled by helium instead of water, so it runs far hotter and needs no river.',
+    description: 'A graphite core cooled by helium instead of water, so it runs far hotter and needs no river: the right reactor for a desert.',
     short: 'The largest station there is.', size: 3, cost: 9500000, rate: 1150, height: 176,
     tech: 'gasCooling', limit: 1,
     upgrades: [{name: 'Raise the outlet temperature', cost: 14000000, rate: 1500, stage: 'High temperature'}]
@@ -966,6 +1037,25 @@ const MACHINES = {
     description: 'An industrial tokamak: a large superconducting ring in a containment hall, with its own cooling, heavy switchgear and a plasma controller fitted as standard. It draws heavily on this floor\'s storage to start, then pays its own heating and magnets from its output, and burns deuterium and tritium from the plant\'s store.',
     short: 'Fusion power at industrial scale.', size: 4, cost: 75000000, parts: {modules: 30, precision: 20}, milestones: ['sustained', 'positive'],
     height: 196, baseStage: 'Commercial', tech: 'commercialFusion', limit: 1
+  },
+  /* Terrestrial teleportation (2.9). Deliberately fictional. The Central
+     Teleporter is the hub, on the Mainland only; a Teleportation Terminal
+     connects Dogger Park or the Gobi Desert to it. Each is paid for in Flux
+     and components, taken once, and then has to be energised: it draws up
+     to `chargeRate` E/s from its floor's storage, from what is left after
+     every other machine, until `charge` E have gone in. After that it
+     holds its field with a steady `standby` draw. See TRANSPORT below. */
+  teleporter: {
+    name: 'Central Teleporter', tag: 'Teleporter', category: 'Transport hub', world: 'mainland', color: '#4f86c6', transport: 'hub',
+    description: 'A ring of field coils taller than the reactor halls, on an industrial frame, fed by heavy conduits. The hub of the terrestrial transport network: it carries people to the plant\'s other sites and back. It holds nothing and moves no electricity.',
+    short: 'The hub of the transport network.', size: 3, cost: 100000000, parts: {modules: 30, precision: 40, panels: 60}, height: 176,
+    baseStage: 'Hub', tech: 'transportNetwork', limit: 1, charge: 1000000, chargeRate: 1500, standby: 25
+  },
+  terminal: {
+    name: 'Teleportation Terminal', tag: 'Terminal', category: 'Transport terminal', worlds: ['seren', 'corran'], color: '#4f86c6', transport: 'terminal',
+    description: 'A smaller ring that locks on to the Central Teleporter on the Mainland. Once both are energised this site is connected, and people can travel here and back in an instant.',
+    short: 'Connects this site to the network.', size: 2, cost: 20000000, parts: {modules: 8, precision: 16, panels: 30}, height: 118,
+    baseStage: 'Terminal', tech: 'transportNetwork', limit: 1, charge: 250000, chargeRate: 600, standby: 10
   }
 };
 const ECONOMY = {
@@ -1041,7 +1131,7 @@ const ECONOMY = {
 };
 const BRANCHES = ['Atomic physics', 'Nuclear physics', 'Electrical engineering', 'Energy storage',
   'Thermal management', 'Industrial infrastructure', 'Commercial operations', 'Automation', 'Expansion',
-  'Fusion physics', 'Fusion fuel'];
+  'Fusion physics', 'Fusion fuel', 'Teleportation'];
 const TECH = {
   atomic: {branch: 0, col: 0, name: 'Improved atomic experimentation', flux: 320, time: 75, pre: [], boost: {manual: 1.20}, effect: '+20% electricity from timed experiments.'},
   fieldTuning: {branch: 0, col: 1, name: 'Field tuning', flux: 1820, time: 210, pre: ['atomic'], boost: {manual: 1.14}, effect: '+14% manual output. Unlocks the tuned chamber for the manual splitter.'},
@@ -1089,11 +1179,11 @@ const TECH = {
   dispatchControl: {branch: 7, col: 2, name: 'Dispatch control', flux: 4650, time: 350, pre: ['selling', 'loadBalancing'], exportRate: 75, effect: 'Raises the automatic export limit to 270 MW before commercial distribution.'},
   plantTelemetry: {branch: 7, col: 3, name: 'Plant telemetry', flux: 310000, time: 2700, pre: ['dispatchControl', 'metallurgy', 'computation'], boost: {auto: 1.10}, effect: '+10% automatic splitter output and two additional splitter slots. Required for the advanced reactor.'},
 
-  marine: {branch: 8, col: 0, name: 'Offshore engineering', flux: 60000, time: 1100, pre: ['commercial'], effect: 'Opens Seren Atoll, a second plant floor with its own machines. Unlocks the tidal turbine and the seawater cooling loop there.'},
+  marine: {branch: 8, col: 0, name: 'Offshore engineering', flux: 60000, time: 1100, pre: ['commercial'], effect: 'Opens Dogger Park, a second plant floor out in the North Sea with its own machines and weather. Unlocks the tidal turbine and the seawater cooling loop there.'},
   tidalArrays: {branch: 8, col: 1, name: 'Tidal arrays', flux: 190000, time: 1600, pre: ['marine', 'gridSync'], boost: {renewable: 1.15}, effect: '+15% output from tidal, wind and solar machines. Two more tidal turbine slots and variable-pitch blades.'},
-  floatingPlants: {branch: 8, col: 2, name: 'Floating plants', flux: 520000, time: 2600, pre: ['tidalArrays', 'largeReactors'], effect: 'Unlocks the floating reactor on Seren Atoll.'},
-  highland: {branch: 8, col: 3, name: 'High-altitude engineering', flux: 1500000, time: 3600, pre: ['floatingPlants', 'thermalRecirc'], exportRate: 2600, effect: 'Opens Corran Plateau, a third plant floor, with the wind turbine, the solar field and the observatory. Raises automatic exports to 9.36 GW.'},
-  gasCooling: {branch: 8, col: 4, name: 'High-temperature gas cooling', flux: 6000000, time: 7200, pre: ['highland', 'advancedReactors'], exportRate: 6000, effect: 'Unlocks the gas-cooled reactor on Corran Plateau. Raises automatic exports to 21.6 GW.'},
+  floatingPlants: {branch: 8, col: 2, name: 'Floating plants', flux: 520000, time: 2600, pre: ['tidalArrays', 'largeReactors'], effect: 'Unlocks the floating reactor on Dogger Park.'},
+  highland: {branch: 8, col: 3, name: 'High-altitude engineering', flux: 1500000, time: 3600, pre: ['floatingPlants', 'thermalRecirc'], exportRate: 2600, effect: 'Opens the Gobi Desert, a third plant floor with its own weather, with the solar field and the observatory, and the wind turbine there and on Dogger Park. Raises automatic exports to 9.36 GW.'},
+  gasCooling: {branch: 8, col: 4, name: 'High-temperature gas cooling', flux: 6000000, time: 7200, pre: ['highland', 'advancedReactors'], exportRate: 6000, effect: 'Unlocks the gas-cooled reactor on the Gobi Desert. Raises automatic exports to 21.6 GW.'},
   /* Fusion (2.5). The road to the experimental tokamak, built since 2.7. Priced above everything in fission, between
      about 3 minutes and an hour of a finished plant's income each, and timed
      at 7 to 20 minutes alone on a finished plant's research network. None is
@@ -1104,6 +1194,16 @@ const TECH = {
   tokamakDesign: {branch: 9, col: 3, name: 'Experimental tokamak design', flux: 25000000, time: 10800, pre: ['magneticConfinement', 'superconductors', 'fusionFuel'], parts: {modules: 20}, effect: 'Unlocks the experimental tokamak, the first fusion reactor, built with 20 advanced reactor modules.'},
   commercialFusion: {branch: 9, col: 4, name: 'Commercial fusion systems', flux: 60000000, time: 14400, pre: ['tokamakDesign'], boost: {fuelSpeed: 1.25}, exportRate: 10000, effect: 'Industrial practice for fusion at scale. Unlocks the commercial fusion reactor, once both fusion milestones are reached. Fusion fuel processors work 25% faster, and automatic exports rise to 36 GW a floor.'},
   fusionFuel: {branch: 10, col: 1, name: 'Fusion fuel engineering', flux: 8000000, time: 7200, pre: ['plasma'], effect: 'Unlocks the fusion fuel processor, which makes and stores deuterium and tritium for the coming tokamak.'},
+  /* Teleportation (2.9). Deliberately fictional science. After fusion and
+     manufacturing; priced after Commercial fusion systems, 160M in all,
+     about an hour and three quarters of a finished plant's income, and
+     timed at about 9 to 13 minutes each on a finished plant's network. */
+  quantumTransport: {branch: 11, col: 0, name: 'Quantum transport theory', flux: 30000000, time: 7200, pre: ['tokamakDesign', 'materialProcessing'],
+    effect: 'Fictional physics: how the pattern of an object could be read in one place and written in another. Opens teleportation research.'},
+  teleportField: {branch: 11, col: 1, name: 'Teleportation field engineering', flux: 50000000, time: 9000, pre: ['quantumTransport', 'superconductors'],
+    effect: 'Superconducting field coils large enough to hold a person, powered from the plant\'s own storage.'},
+  transportNetwork: {branch: 11, col: 2, name: 'Terrestrial transport network', flux: 80000000, time: 10800, pre: ['teleportField', 'commercialFusion'],
+    effect: 'Unlocks the Central Teleporter on the Mainland and a Teleportation Terminal on Dogger Park and the Gobi Desert. Linked, they let you travel between the sites in an instant.'},
 };
 
 /* Plant floors. Flux and research are shared between them; storage, machines
@@ -1111,21 +1211,125 @@ const TECH = {
    technology is researched. */
 const WORLDS = {
   mainland: {
-    name: 'Mainland', floor: 'MAINLAND', boost: {},
+    name: 'Mainland', article: 'the ', floor: 'MAINLAND', boost: {},
     note: 'Where it started. The only floor the big water-cooled reactors can be built on.',
     look: {wash: ['#f2f4ef', '#e0e5df'], line: '#acb9ad50', major: '#a5b0a683', light: '#f9faf342', dark: '#aab6a414', mark: '#a3b0a590'}
   },
   seren: {
-    name: 'Seren Atoll', floor: 'SEREN ATOLL', tech: 'marine', boost: {sales: 1.18, storage: .80},
-    note: 'Island prices: electricity sells for 18% more. Salt air: storage holds 20% less.',
+    name: 'Dogger Park', floor: 'DOGGER PARK', tech: 'marine', boost: {sales: 1.18, storage: .80},
+    note: 'Offshore prices: electricity sells for 18% more. Salt air: storage holds 20% less.',
     look: {wash: ['#eff5f4', '#d6e6e6'], line: '#9dbcc050', major: '#8fb1b683', light: '#fbfdf942', dark: '#7fb2bd20', mark: '#8fb1b690'}
   },
   corran: {
-    name: 'Corran Plateau', floor: 'CORRAN PLATEAU', tech: 'highland', boost: {research: 1.25, sales: .92},
-    note: 'Thin, dry air: research runs 25% faster. A long line to the grid: electricity sells for 8% less.',
+    name: 'Gobi Desert', article: 'the ', floor: 'GOBI DESERT', tech: 'highland', boost: {research: 1.25, sales: .92},
+    note: 'High, dry air: research runs 25% faster. A long line to the grid: electricity sells for 8% less.',
     look: {wash: ['#f6f3ea', '#e9e0cf'], line: '#c2b39a50', major: '#b9a88c83', light: '#fdfaf042', dark: '#c0a57a1c', mark: '#b9a88c90'}
   }
 };
+
+/* Weather, hazards and wear (2.9). Dogger Park and the Gobi Desert each have
+   their own weather; the Mainland is sheltered and has none. A game model,
+   not meteorology, and nothing in it is random at the moment it happens:
+   every floor's weather is worked out from a seed saved with the floor and
+   the floor's own clock, so reloading a save brings back the same weather.
+
+   - Weather comes in spells: a calm stretch of gap[0] to gap[1] seconds of
+     the floor's time, then one hazard of length[0] to length[1] seconds,
+     then calm again. The first calm stretch of a weather record is at
+     least firstGap. A hazard is forecast `warn` seconds before it starts,
+     builds up over `ramp` seconds and dies down over the same at its end.
+   - Each hazard is drawn by weight from its floor's list and has a
+     severity, Moderate, Severe or Extreme, drawn by weight.
+   - Machines that stand outside wear (wearable below). Wear runs from 0 to
+     100% and takes effect.wear off what the machine does at 100%: output,
+     cooling or the lift it gives its floor. It never stops a machine and
+     never destroys one. Wear runs in full at the controls and at the
+     production share while away, like electricity.
+   - Servicing a machine takes it back to no wear for service × wear of what
+     was paid for it, half that on the floor you are at in person (see
+     TRANSPORT). Automatic maintenance, on by default, services any machine
+     past autoAt every `interval` seconds while there is Flux for it.
+   - Wind turbines make their usual rate in ordinary wind, up to `strong`
+     more from `rated` to `full` m/s, and stop at cutOut or above, unless
+     the floor's storm protection lets them ride through at rideThrough. */
+const ENVIRONMENT = {
+  gap: [1500, 3300], length: [360, 1080], firstGap: 1200, warn: 180, ramp: 60,
+  severities: [{name: 'Moderate', weight: 50}, {name: 'Severe', weight: 35}, {name: 'Extreme', weight: 15}],
+  wear: {effect: .30, service: .06, autoAt: .20, interval: 10, onSite: .50},
+  wind: {rated: 12, full: 20, strong: .40, cutOut: 25, rideThrough: .60},
+  /* In a cold snap a reactor still below this temperature, warming up after
+     a start or restart, loses the same share as exposed machines. */
+  coldStartBelow: 50,
+  /* Which machines the weather touches. Everything else is indoors,
+     sealed or shielded: storage, the exchange, laboratories, production
+     lines, fusion machines and teleportation. */
+  wearable: ['auto', 'tower', 'intake', 'tidal', 'floating', 'wind', 'solar', 'observatory', 'gas'],
+  marine: ['tidal', 'floating', 'intake', 'wind'],
+  exposed: ['auto', 'wind', 'solar'],
+  floors: {
+    seren: {
+      climate: 'Offshore, in the North Sea',
+      base: {wind: [9, 3], waves: [1.4, .5], temp: [9, 2]},
+      /* Wear an hour on every outdoor machine: corrosion always, spray by
+         sprayLevel = (wind - 12) / 10, at most 1.5; waves on marine
+         structures only, for every metre above wavesFrom. */
+      corrosion: .05, spray: .08, waves: .03, wavesFrom: 2,
+      hazards: {
+        storm: {name: 'Offshore storm', weight: 60, wind: [18, 22, 27], waves: [4.5, 6.5, 9],
+          text: 'High winds and rough seas. Wind turbines make more until the wind passes 25 m/s, when they stop to protect themselves; spray and waves wear everything outside.'},
+        swell: {name: 'Heavy swell', weight: 40, waves: [4, 5.5, 7.5],
+          text: 'Large waves from a storm far away. The wind is ordinary, but the waves wear the tidal turbines, the floating reactor, the cooling loops and the wind turbines.'}
+      },
+      protections: {
+        anticorrosion: {name: 'Anti-Corrosion Treatment', flux: 150000, parts: {}, corrosion: .35,
+          text: 'Coatings and sacrificial anodes on everything that stands in the salt air. Corrosion wears machines 65% more slowly.'},
+        weatherproofing: {name: 'Marine Weatherproofing', flux: 400000, parts: {panels: 10}, spray: .30,
+          text: 'Sealed housings, drained cable runs and heaters against the damp. Sea spray wears machines 70% more slowly.'},
+        reinforcement: {name: 'Storm Reinforcement', flux: 1200000, parts: {panels: 20, precision: 6}, waves: .35, rideThrough: true,
+          text: 'Braced foundations, wave guards and storm control for the turbines. Waves wear marine structures 65% more slowly, and wind turbines keep running at 60% in an extreme storm instead of stopping.'}
+      }
+    },
+    corran: {
+      climate: 'High desert, in Mongolia',
+      /* Temperature follows the solar fields' four-minute day. */
+      base: {wind: [7, 2], temp: [12, 11]},
+      /* Wear an hour on every outdoor machine: abrasion × (1 + 3 × settled
+         dust) always, dustStorm × severity (1 to 3) in a dust storm. Dust
+         settles at dustBase an hour, dustStorm × severity more in a storm,
+         up to 100%; it dims the solar fields by up to dustDims. */
+      abrasion: .02, dustStorm: .08, dustBase: .02, dustSettles: .15, dustDims: .40, clean: 150000, cleanAt: .25,
+      hazards: {
+        dust: {name: 'Dust storm', weight: 45, wind: [16, 21, 26], solar: [.25, .45, .65],
+          text: 'Wind full of sand. It cuts the sunlight reaching the solar fields, wears every machine outside and leaves dust that has to be cleared.'},
+        heat: {name: 'Heatwave', weight: 30, temp: [16, 22, 28], heat: [4, 7, 10], towers: [.15, .25, .35],
+          text: 'Hot air carries heat away badly. Reactors settle hotter and cooling towers cool less, so a reactor near its limit may need its power turned down.'},
+        cold: {name: 'Cold snap', weight: 25, temp: [24, 30, 36], heat: [-3, -5, -7], towers: [.15, .25, .35], loss: [.10, .18, .25],
+          text: 'Severe cold. Stiff bearings and iced sensors: automatic splitters, wind turbines and solar fields make less, and so does a reactor while it warms up from a cold start, below 50. Cold air is good for cooling, though: towers cool more and reactors settle cooler.'}
+      },
+      protections: {
+        filtration: {name: 'Dust Filtration', flux: 2000000, parts: {}, dustWear: .35, settles: .50,
+          text: 'Filtered air intakes and sealed enclosures. Dust storms wear machines 65% more slowly, and dust settles half as fast.'},
+        insulation: {name: 'Thermal Insulation', flux: 3500000, parts: {panels: 20}, heat: .35,
+          text: 'Insulated pipework, shaded plant and chilled intakes. A heatwave raises reactor temperatures and weakens cooling towers 65% less.'},
+        machinery: {name: 'Desert Machinery Protection', flux: 5000000, parts: {panels: 20, precision: 10}, cold: .30, abrasion: .40, dims: .50, rideThrough: true,
+          text: 'Heated enclosures, cold-rated lubricants, sealed bearings and panel brushes. Cold costs 70% less output, settled dust wears machines 60% more slowly and dims the solar fields half as much, and wind turbines keep running at 60% in an extreme dust storm.'}
+      }
+    }
+  }
+};
+/* The terrestrial transport network (2.9). Deliberately fictional. The
+   Central Teleporter on the Mainland is the hub; a Teleportation Terminal
+   connects another site. A site is connected while the hub and, away from
+   the Mainland, its terminal are energised and getting their standby draw.
+   A jump takes `jump` E (2 MWh) from the ring at the site you leave: each
+   energised teleporter and terminal keeps that much ready, topped up at its
+   charge rate from what its floor's other machines leave, so automatic
+   selling cannot empty it. If the network cannot take you home at the
+   moment, for any reason, ordinary transport can, free.
+   Viewing and managing a floor from the floor selector needs none of this:
+   travelling puts you there in person, and on the floor you are at
+   servicing costs half (ENVIRONMENT.wear.onSite). */
+const TRANSPORT = {jump: 2000, home: 'mainland'};
 
 /* Scientific discoveries. Eighteen, three to a rarity, collected at random
    while splitting atoms by hand, running reactors and finishing research.
@@ -1233,10 +1437,10 @@ const FUEL_BASE = 50;
      from the floor's storage after the generators fill it. What it could not
      get scales down the heating and confinement the plasma sees next step.
    - Net = gross - drawn. Gross takes the floor's output factor (Legacy,
-     discoveries, programme rewards and Seren's cooling loops) but the draw
+     discoveries, programme rewards and Dogger Park's cooling loops) but the draw
      does not, so the margin grows with it. Without upgrades the best net
-     at Legacy 0 is about -40 E/s on Mainland or Corran, +81 on the finished
-     plant and about +275 on Seren with both cooling loops (measured 2.8.2); the
+     at Legacy 0 is about -40 E/s on Mainland or the Gobi Desert, +81 on the finished
+     plant and about +275 on Dogger Park with both cooling loops (measured 2.8.2); the
      panel and the NEXT card say when no setting can net above nought.
      All three upgrades make it a modest gain, well below an advanced
      fission reactor.
@@ -1296,7 +1500,7 @@ const FUSION_PLANT = {
     balanced: {name: 'Balanced', heating: .80, margin: .08,
       text: 'The most income once its fuel is paid for on most floors, and on a first run. One tritium processor keeps up with it.'},
     maximum: {name: 'Maximum output', heating: 1, margin: .10,
-      text: 'The most electricity, and the most income on Seren Atoll or once the reactor is well upgraded, if tritium keeps up: about two tritium processors\' worth.'}
+      text: 'The most electricity, and the most income on Dogger Park or once the reactor is well upgraded, if tritium keeps up: about two tritium processors\' worth.'}
   }
 };
 /* Upgrades fitted to one tokamak, paid for once in components and Flux.
@@ -1586,7 +1790,10 @@ function freshState(world = 'mainland') {
     buildings: STARTERS.map(b => ({...b})), discovered: world === 'mainland' ? ['auto'] : [], projects: [], autoSell: true,
     bank: {flux: 0, earned: 0}, done: [], settings: {volume: .30, mute: false},
     legacy: freshLegacy(), links: 0, peers: [], discoveries: {}, discoveryClock: 0, materials: freshMaterials(), fuel: freshFuel(), components: freshComponents(), componentUpgrades: freshComponentUpgrades(),
-    milestones: freshMilestones(), fusionStats: freshFusionStats(), fusionExperiments: freshFusionExperiments(), fuelStore: freshFuelStore()
+    milestones: freshMilestones(), fusionStats: freshFusionStats(), fusionExperiments: freshFusionExperiments(), fuelStore: freshFuelStore(),
+    // Weather and maintenance (2.9), on the floors that have weather.
+    weather: ENVIRONMENT.floors[world] ? freshWeather(weatherSeed({}, world)) : null, env: null, dust: 0, protect: freshProtection(),
+    autoService: true, serviceClock: 0, maintenance: 0, network: freshNetwork()
   };
 }
 function freshLegacy() { return {points: 0, total: 0, resets: 0, past: 0, perks: {}}; }
@@ -1596,14 +1803,26 @@ function freshGame() {
     legacy: freshLegacy(), library: {}, settings: {volume: .30, mute: false}, discoveries: {}, ventures: freshVentures(),
     programme: freshProgramme(), projects: [], materials: freshMaterials(), firstSteps: [], market: freshMarket(), isotopeOrders: freshIsotopeOrders(), fuel: freshFuel(),
     components: freshComponents(), componentUpgrades: freshComponentUpgrades(), milestones: freshMilestones(),
-    fusionStats: freshFusionStats(), fusionExperiments: freshFusionExperiments(), fuelStore: freshFuelStore()
+    fusionStats: freshFusionStats(), fusionExperiments: freshFusionExperiments(), fuelStore: freshFuelStore(), network: freshNetwork()
   });
 }
+/* Which floors a machine can stand on: `world` names one, `worlds` several
+   (2.9), and neither means any. */
+function machineAllowed(spec, id) { return spec.worlds ? spec.worlds.includes(id) : !spec.world || spec.world === id; }
+/* A site's name in a sentence: 'the Gobi Desert', 'Dogger Park'. */
+const cap = text => text[0].toUpperCase() + text.slice(1);
+const siteName = id => (WORLDS[id].article || '') + WORLDS[id].name;
+const machinePlaces = spec => (spec.worlds || [spec.world]).map(siteName).join(' or ');
 function worldOpen(game, id) { return !WORLDS[id].tech || game.done.includes(WORLDS[id].tech); }
 /* Opens any floor whose technology is done and points every floor at the
    shared bank, technologies, legacy and settings. Safe to call at any time. */
 function linkGame(game) {
-  for (const id of Object.keys(WORLDS)) if (worldOpen(game, id) && !game.worlds[id]) game.worlds[id] = freshState(id);
+  for (const id of Object.keys(WORLDS)) if (worldOpen(game, id) && !game.worlds[id]) {
+    const floor = game.worlds[id] = freshState(id);
+    // Each floor's weather has its own seed, from the plant's (2.9).
+    if (floor.weather) floor.weather = freshWeather(weatherSeed(game, id), floor.time);
+  }
+  if (!game.network) game.network = freshNetwork();
   const open = Object.keys(WORLDS).filter(id => game.worlds[id]);
   for (const id of open) {
     const floor = game.worlds[id];
@@ -1615,6 +1834,8 @@ function linkGame(game) {
     floor.fusionExperiments = game.fusionExperiments;
     if (!game.fuelStore) game.fuelStore = freshFuelStore();
     floor.fuelStore = game.fuelStore;
+    floor.network = game.network;
+    if (floor.weather && !floor.env) weatherUpdate(floor);
     // Every fusion reactor reads the plant's experiment results (2.8.1).
     for (const b of floor.buildings) if (isFusion(b)) b.science = game.fusionExperiments.levels;
     floor.links = open.length - 1;
@@ -1637,7 +1858,8 @@ function done(state, key) { return state.done.includes(key); }
 function technologyFactor(state, stat) {
   let factor = WORLDS[state.world].boost[stat] ?? 1;
   for (const key of state.done) factor *= TECH[key]?.boost?.[stat] ?? 1;
-  for (const b of state.buildings) factor *= MACHINES[b.type].aura?.[stat] ?? 1;
+  // A cooling loop or an observatory lifts its floor less as it wears (2.9).
+  for (const b of state.buildings) if (MACHINES[b.type].aura) factor *= auraFactor(b, stat);
   if (stat === 'output') factor *= 1 + ECONOMY.worldLinkBonus * state.links;
   if (stat === 'output' || stat === 'sales' || stat === 'research') factor *= 1 + ECONOMY.legacyPointBonus * state.legacy.total;
   // Research precision (2.6): levels bought with precision components, added together.
@@ -1696,7 +1918,7 @@ function machineOutput(state, building, global = technologyFactor(state, 'output
   if (spec.fusion) return building.gross || 0;
   if (!spec.rate) return 0;
   const base = spec.upgrades?.[building.level - 1]?.rate ?? spec.rate;
-  return base * global * kind * daylight(state, spec) * reactorFactor(building);
+  return base * global * kind * daylight(state, spec) * reactorFactor(building) * weatherOutput(state, building);
 }
 
 /* Reactor heat and power. Every reactor has its own power level, core
@@ -1767,13 +1989,14 @@ function coolingDemand(state) {
 /* E/s the towers actually drew in the last step. */
 function coolingDraw(state) { return coolingDemand(state) * (state.coolingSupply ?? 1); }
 /* What reaches storage: production less what the towers and tokamaks draw. */
-function netOutput(state) { return totalOutput(state) - coolingDraw(state) - tokamakDraw(state); }
+function netOutput(state) { return totalOutput(state) - coolingDraw(state) - tokamakDraw(state) - transportDraw(state); }
 const coolingShares = [];
 const strongestFirst = (a, b) => b - a;
 function reactorCooling(state, reactor) {
-  const heat = ECONOMY.reactorHeat, supply = (state.coolingSupply ?? 1) * technologyFactor(state, 'cooling');
+  // Hot air cools less and cold air more (2.9); a worn tower cools less.
+  const heat = ECONOMY.reactorHeat, supply = (state.coolingSupply ?? 1) * technologyFactor(state, 'cooling') * envOf(state).coolingFactor;
   coolingShares.length = 0;
-  for (const b of state.buildings) if (isTower(b.type) && towerReaches(b, reactor)) coolingShares.push(towerStats(b).cooling * supply);
+  for (const b of state.buildings) if (isTower(b.type) && towerReaches(b, reactor)) coolingShares.push(towerStats(b).cooling * supply * wearFactor(b));
   coolingShares.sort(strongestFirst);
   let total = 0, weight = 1;
   for (const share of coolingShares) { total += share * weight; weight *= heat.coolingFalloff; }
@@ -1788,7 +2011,7 @@ function towersCooling(state, reactor) {
 function reactorTargetHeat(state, building) {
   const heat = ECONOMY.reactorHeat;
   if (building.shutdown) return heat.ambient;
-  return Math.max(heat.ambient, reactorRestingHeat(building.power ?? 1, technologyFactor(state, 'heat') * reactorMode(building).heat * fittedHeat(building)) - reactorCooling(state, building));
+  return Math.max(heat.ambient, reactorRestingHeat(building.power ?? 1, technologyFactor(state, 'heat') * reactorMode(building).heat * fittedHeat(building)) - reactorCooling(state, building) + weatherHeat(state));
 }
 /* rest + rise × power², with the rise, the part the reactor makes, scaled
    by heatFactor (discoveries that reduce heat). */
@@ -1858,7 +2081,7 @@ function setReactorAuto(building, on) {
    heat bonuses this reactor has now. */
 function controlPower(state, building, heatFactor = technologyFactor(state, 'heat')) {
   const heat = ECONOMY.reactorHeat;
-  const room = building.target - heat.rest + reactorCooling(state, building);
+  const room = building.target - heat.rest + reactorCooling(state, building) - weatherHeat(state);
   if (room <= 0) return heat.minPower;
   return Math.sqrt(room / (heat.rise * heatFactor * reactorMode(building).heat * fittedHeat(building)));
 }
@@ -1964,11 +2187,14 @@ function sellEnergy(state, fraction, priceFactor = 1, out = null) {
 }
 function advanceState(state, dt, callbacks = {}) {
   state.time += dt;
+  // This floor's weather at its new time (2.9), before anything reads it.
+  weatherUpdate(state, callbacks, callbacks.ledger);
   const heatFactor = technologyFactor(state, 'heat');
   let pushed = false;
   for (const b of state.buildings) {
     if (isReactor(b.type) && b.controller && b.auto) controlReactor(state, b, dt, heatFactor);
-    if (isReactor(b.type) && reactorHeatStep(b, dt, reactorCooling(state, b), heatFactor)) callbacks.shutdown?.(b, state);
+    // The weather's heat (2.9) counts as cooling taken away, or added in the cold.
+    if (isReactor(b.type) && reactorHeatStep(b, dt, reactorCooling(state, b) - weatherHeat(state), heatFactor)) callbacks.shutdown?.(b, state);
     if (isReactor(b.type) && !b.shutdown && (b.power ?? 1) >= PROGRAMME_PUSH) pushed = true;
   }
   // The longest unbroken spell this run with a reactor at 125% or more.
@@ -2008,12 +2234,18 @@ function advanceState(state, dt, callbacks = {}) {
   } else state.coolingSupply = 1;
   // Tokamak heating, magnets and auxiliaries next.
   tokamakDrawStep(state, dt, share, ledger);
+  // Teleportation standby (2.9) next: the fields stay up before production lines run.
+  transportStep(state, dt, share, ledger);
   // Isotope laboratories draw next, from what is left, before any export.
   isotopeStep(state, dt, share, ledger);
   // Fusion fuel processors next, from what is left.
   fuelStep(state, dt, share, ledger);
-  // Materials processors last, from what is left.
+  // Materials processors next, from what is left.
   componentStep(state, dt, share, ledger);
+  // Energising a teleporter or terminal (2.9) last of all, from what is left.
+  transportChargeStep(state, dt, share, ledger);
+  // Wear, settling dust and automatic maintenance (2.9).
+  environmentStep(state, dt, share, ledger);
   // The research network: this floor's labs push every running project
   // on by their share, so the floors together give the network's speed,
   // split evenly between the projects. Offline the share is scaled here,
@@ -2105,7 +2337,7 @@ function offlineProgress(game, seconds, shares = {}) {
   const projects = game.projects.map(project => ({key: project.key, before: 1 - project.remaining / TECH[project.key].time}));
   const summary = {away: Math.max(0, seconds), counted: 0, produced: 0, drawn: 0, sold: 0, flux: 0, research: projects, isotopes: {}, isotopeEnergy: 0,
     fuel: {}, fuelEnergy: 0, fuelFlux: 0, components: {}, componentEnergy: 0, componentInputs: {}, orders: {},
-    fusion: 0, fusionDrawn: 0, fusionFuel: {}, milestones: [], experiments: [], efficiency: shares.production ?? ECONOMY.offlineProduction, researchEfficiency: shares.research ?? ECONOMY.offlineResearch};
+    fusion: 0, fusionDrawn: 0, fusionFuel: {}, milestones: [], experiments: [], hazards: {}, maintenance: 0, transport: 0, efficiency: shares.production ?? ECONOMY.offlineProduction, researchEfficiency: shares.research ?? ECONOMY.offlineResearch};
   // Every floor steps through the same slice of time before the next slice,
   // and the isotope orders run between slices, so isotopes made on any floor,
   // the shared storage and the orders' sales all happen in the order they
@@ -2145,6 +2377,10 @@ function offlineProgress(game, seconds, shares = {}) {
     for (const [key, n] of Object.entries(ledger.fusionFuel || {})) summary.fusionFuel[key] = (summary.fusionFuel[key] || 0) + n;
     summary.milestones.push(...(ledger.milestones || []));
     summary.experiments.push(...(ledger.experiments || []));
+    // Weather while away (2.9): hazards begun, by floor and kind, and what
+    // automatic maintenance and teleportation took.
+    for (const [key, n] of Object.entries(ledger.hazards || {})) summary.hazards[key] = (summary.hazards[key] || 0) + n;
+    summary.maintenance += ledger.maintenance || 0; summary.transport += ledger.transport || 0;
   }
   for (const project of projects) {
     const still = game.projects.find(p => p.key === project.key);
@@ -2167,7 +2403,7 @@ function footprintBlocked(x, y, size, map, ownId) {
 function constructionBlocker(state, type) {
   const spec = Object.hasOwn(MACHINES, type) ? MACHINES[type] : null;
   if (!spec?.cost) return 'Building unavailable';
-  if (spec.world && spec.world !== state.world) return 'Only built on ' + WORLDS[spec.world].name;
+  if (!machineAllowed(spec, state.world)) return 'Only built on ' + machinePlaces(spec);
   if (spec.tech && !done(state, spec.tech)) return 'Requires ' + TECH[spec.tech].name;
   if (spec.needsReactor && !state.buildings.some(b => isReactor(b.type))) return 'Build a reactor on this floor first';
   if (spec.needs && !state.buildings.some(b => b.type === spec.needs)) return 'Build the ' + MACHINES[spec.needs].name.toLowerCase() + ' first';
@@ -2182,7 +2418,7 @@ function constructionBlocker(state, type) {
 }
 function discoverConstruction(state, type) {
   const spec = MACHINES[type];
-  if (spec.world && spec.world !== state.world) return false;
+  if (!machineAllowed(spec, state.world)) return false;
   if (state.discovered.includes(type)) return true;
   const hasBuilding = state.buildings.some(b => b.type === type);
   const closeToBuying = state.bank.flux >= spec.cost * ECONOMY.constructionRevealFraction &&
@@ -2202,7 +2438,7 @@ function validPlacement(state, type, x, y, map = occupied(state.buildings)) {
 }
 function construct(state, type, x, y, map) {
   if (validPlacement(state, type, x, y, map)) return null;
-  const building = newTokamakFields(newFabricatorFields(newFuelFields(newIsotopeFields(newReactorFields({id: state.nextId++, type, x, y, level: 0, purchasedAt: state.time, paidFlux: MACHINES[type].cost})))));
+  const building = newTransportFields(newTokamakFields(newFabricatorFields(newFuelFields(newIsotopeFields(newReactorFields({id: state.nextId++, type, x, y, level: 0, purchasedAt: state.time, paidFlux: MACHINES[type].cost}))))));
   state.bank.flux -= MACHINES[type].cost;
   // Components are taken once, here, and not given back by dismantling.
   if (MACHINES[type].parts) takeParts(state, MACHINES[type].parts);
@@ -3114,15 +3350,15 @@ function tokamakBestNet(state, b) {
   return best;
 }
 /* What to say when no stable setting can make more than the reactor draws
-   on its floor, as on a first run's Mainland or Corran with no upgrades:
+   on its floor, as on a first run's Mainland or Gobi Desert with no upgrades:
    the upgrades not yet fitted, and that more output on the floor helps.
    '' when some setting nets above nought. */
 function netPositiveAdvice(state, b) {
   if (tokamakBestNet(state, b) > 0) return '';
   const missing = Object.entries(PLASMA_UPGRADES[b.type]).filter(([key, up]) => !b.mods[key] && up.field !== 'fuel' && !up.fuel).map(([, up]) => up.name);
-  return 'No stable setting nets above nought on ' + WORLDS[state.world].name + ' yet: ' +
+  return 'No stable setting nets above nought on ' + siteName(state.world) + ' yet: ' +
     (missing.length ? 'fit ' + missing.join(' or ') + ', or ' : '') +
-    (state.world === 'seren' ? 'build seawater cooling loops here, which lift fusion output.' : 'build on Seren Atoll, whose seawater cooling loops lift fusion output.');
+    (state.world === 'seren' ? 'build seawater cooling loops here, which lift fusion output.' : 'build on Dogger Park, whose seawater cooling loops lift fusion output.');
 }
 /* Hours the fuel in stock would last at a burn. Infinity with no burn. */
 function tokamakFuelHours(state, b, burn = b.burn, plasma = b.plasma) {
@@ -4000,6 +4236,351 @@ function claimVenture(game, now = Date.now()) {
   return {kind: active.kind, stake: active.stake, payout: active.payout, outcome: active.outcome, discovery};
 }
 
+/* Weather, hazards and wear (2.9). See ENVIRONMENT in data.js. A floor's
+   weather record is {seed, index, from}: the spell it is in and the floor
+   time that spell began. Everything else is worked out from those and the
+   floor's clock, into floor.env, which is never saved. */
+const weatherClimate = state => ENVIRONMENT.floors[state.world] || null;
+function weatherSeed(game, id) {
+  const index = Object.keys(WORLDS).indexOf(id);
+  return Math.floor(marketNoise(game.market?.seed ?? 0, 1000 + index, game.legacy?.resets ?? 0) * 4294967296) >>> 0;
+}
+function freshWeather(seed = 0, time = 0) { return {seed: seed >>> 0, index: 0, from: time}; }
+const freshProtection = () => ({});
+/* Picks a key of `table` by its entries' weights with u from 0 up to 1. */
+function pickByWeight(table, u) {
+  let total = 0;
+  for (const key in table) total += table[key].weight;
+  let at = u * total;
+  for (const key in table) { at -= table[key].weight; if (at < 0) return key; }
+  return Object.keys(table).pop();
+}
+/* Spell `index` of a weather record: how long its calm lasts, which hazard
+   follows, how severe and for how long. The same every time it is asked. */
+function weatherSpell(state, w, index, out) {
+  const e = ENVIRONMENT, climate = weatherClimate(state), u = draw => marketNoise(w.seed, 5000 + index, draw);
+  const gap = lerp(e.gap[0], e.gap[1], u(0));
+  out.index = index;
+  out.gap = index === 0 ? Math.max(e.firstGap, gap) : gap;
+  out.length = lerp(e.length[0], e.length[1], u(1));
+  out.kind = pickByWeight(climate.hazards, u(2));
+  let at = u(3) * e.severities.reduce((sum, s) => sum + s.weight, 0), severity = 0;
+  while (severity < e.severities.length - 1 && (at -= e.severities[severity].weight) >= 0) severity++;
+  out.severity = severity;
+  return out;
+}
+/* A slow, smooth swing from -1 to 1 with its own phase for each seed. */
+const weatherWave = (time, seed, k, period) => Math.sin(time * 2 * Math.PI / period + marketNoise(seed, 300 + k, 0) * 2 * Math.PI);
+function freshEnv() {
+  return {spell: {index: -1, gap: 0, length: 0, kind: '', severity: 0}, next: {index: -1, gap: 0, length: 0, kind: '', severity: 0},
+    phase: '', kind: '', severity: 0, intensity: 0, start: 0, end: 0, forecast: '', forecastSeverity: 0, forecastAt: 0,
+    wind: 0, waves: 0, temp: 0, windFactor: 1, solarFactor: 1, coldLoss: 0, heatOffset: 0, coolingFactor: 1,
+    wear: 0, marineWear: 0, settle: 0};
+}
+const NEUTRAL_ENV = freshEnv();
+const envOf = state => state.env || NEUTRAL_ENV;
+const hasProtection = (state, key) => !!state.protect?.[key];
+/* Works out the floor's weather at its own time, moving its record on to
+   the spell it is in. Calls back when a hazard is forecast, begins or ends,
+   unless `quiet`. Allocates nothing once the floor has its env. */
+function weatherUpdate(state, callbacks, ledger) {
+  const climate = weatherClimate(state);
+  if (!climate || !state.weather) return;
+  const env = state.env || (state.env = freshEnv()), w = state.weather, e = ENVIRONMENT, t = state.time;
+  // The hazard that may be ending, before the record moves on past it.
+  const endingKind = env.kind, endingSeverity = env.severity;
+  if (env.spell.index !== w.index) weatherSpell(state, w, w.index, env.spell);
+  while (t >= w.from + env.spell.gap + env.spell.length) {
+    w.from += env.spell.gap + env.spell.length; w.index++;
+    weatherSpell(state, w, w.index, env.spell);
+  }
+  const spell = env.spell, start = w.from + spell.gap, end = start + spell.length;
+  const ramp = Math.min(e.ramp, spell.length / 4);
+  const intensity = t >= start ? clamp(Math.min((t - start) / ramp, (end - t) / ramp), 0, 1) : 0;
+  const phase = t >= start ? 'hazard' : t >= start - e.warn ? 'warning' : 'calm';
+  env.kind = spell.kind; env.severity = spell.severity; env.intensity = intensity; env.start = start; env.end = end;
+  // The next hazard: this spell's, until it has begun; then the one after.
+  if (t < start) { env.forecast = spell.kind; env.forecastSeverity = spell.severity; env.forecastAt = start; }
+  else {
+    if (env.next.index !== w.index + 1) weatherSpell(state, w, w.index + 1, env.next);
+    env.forecast = env.next.kind; env.forecastSeverity = env.next.severity; env.forecastAt = end + env.next.gap;
+  }
+  if (phase !== env.phase) {
+    const before = env.phase;
+    env.phase = phase;
+    if (before && phase !== 'calm') {
+      if (phase === 'hazard' && ledger) { ledger.hazards = ledger.hazards || {}; const key = state.world + ':' + spell.kind; ledger.hazards[key] = (ledger.hazards[key] || 0) + 1; }
+      callbacks?.weather?.(state, phase, spell.kind, spell.severity);
+    } else if (before === 'hazard') callbacks?.weather?.(state, 'clear', endingKind, endingSeverity);
+  }
+  // Conditions: the floor's ordinary weather, then the hazard on top.
+  const base = climate.base, seed = w.seed, hazard = phase === 'hazard' ? climate.hazards[spell.kind] : null, s = spell.severity;
+  env.wind = base.wind[0] + base.wind[1] * (.6 * weatherWave(t, seed, 0, 1900) + .4 * weatherWave(t, seed, 1, 730));
+  env.waves = base.waves ? base.waves[0] + base.waves[1] * weatherWave(t, seed, 2, 1300) : 0;
+  env.temp = state.world === 'corran' ? base.temp[0] + base.temp[1] * Math.sin(t * 2 * Math.PI / MACHINES.solar.cycle - .6) :
+    base.temp[0] + base.temp[1] * weatherWave(t, seed, 3, 5000);
+  if (hazard?.wind) env.wind = lerp(env.wind, hazard.wind[s], intensity);
+  if (hazard?.waves) env.waves = lerp(env.waves, hazard.waves[s], intensity);
+  if (hazard?.temp) env.temp += (spell.kind === 'cold' ? -1 : 1) * hazard.temp[s] * intensity;
+  // What the conditions do.
+  const P = climate.protections, wind = e.wind;
+  const ride = (state.world === 'seren' && hasProtection(state, 'reinforcement')) || (state.world === 'corran' && hasProtection(state, 'machinery'));
+  env.windFactor = env.wind >= wind.cutOut ? (ride ? wind.rideThrough : 0) : 1 + wind.strong * clamp((env.wind - wind.rated) / (wind.full - wind.rated), 0, 1);
+  env.solarFactor = 1; env.coldLoss = 0; env.heatOffset = 0; env.coolingFactor = 1; env.marineWear = 0; env.settle = 0;
+  if (state.world === 'seren') {
+    const spray = clamp((env.wind - 12) / 10, 0, 1.5);
+    env.wear = climate.corrosion * (hasProtection(state, 'anticorrosion') ? P.anticorrosion.corrosion : 1) +
+      climate.spray * spray * (hasProtection(state, 'weatherproofing') ? P.weatherproofing.spray : 1);
+    env.marineWear = climate.waves * Math.max(0, env.waves - climate.wavesFrom) * (hasProtection(state, 'reinforcement') ? P.reinforcement.waves : 1);
+  } else {
+    const dust = state.dust || 0, machinery = hasProtection(state, 'machinery'), filtered = hasProtection(state, 'filtration');
+    const storm = spell.kind === 'dust' && hazard ? (s + 1) * intensity : 0;
+    env.wear = climate.abrasion * (1 + 3 * dust) * (machinery ? P.machinery.abrasion : 1) + climate.dustStorm * storm * (filtered ? P.filtration.dustWear : 1);
+    env.settle = (climate.dustBase + climate.dustSettles * storm) * (filtered ? P.filtration.settles : 1);
+    env.solarFactor = (1 - (spell.kind === 'dust' && hazard ? hazard.solar[s] * intensity : 0)) * (1 - climate.dustDims * dust * (machinery ? P.machinery.dims : 1));
+    if (hazard && spell.kind === 'cold') {
+      env.coldLoss = hazard.loss[s] * intensity * (machinery ? P.machinery.cold : 1);
+      env.heatOffset = hazard.heat[s] * intensity;
+      env.coolingFactor = 1 + hazard.towers[s] * intensity;
+    }
+    if (hazard && spell.kind === 'heat') {
+      const kept = hasProtection(state, 'insulation') ? P.insulation.heat : 1;
+      env.heatOffset = hazard.heat[s] * intensity * kept;
+      env.coolingFactor = 1 - hazard.towers[s] * intensity * kept;
+    }
+  }
+}
+const isWearable = type => ENVIRONMENT.wearable.includes(type);
+/* What wear leaves of a machine's work: 1 new, 1 - effect at 100%. */
+const wearFactor = b => 1 - ENVIRONMENT.wear.effect * (b.wear || 0);
+/* What the weather and wear do to one machine's output on its floor. */
+function weatherOutput(state, b) {
+  const env = state.env;
+  if (!env) return 1;
+  let factor = isWearable(b.type) ? wearFactor(b) : 1;
+  if (b.type === 'wind') factor *= env.windFactor;
+  if (b.type === 'solar') factor *= env.solarFactor;
+  if (ENVIRONMENT.exposed.includes(b.type)) factor *= 1 - env.coldLoss;
+  // A cold start: a reactor warming up in a cold snap makes less (2.9).
+  else if (env.coldLoss > 0 && isReactor(b.type) && !b.shutdown && (b.heat ?? ECONOMY.reactorHeat.ambient) < ENVIRONMENT.coldStartBelow) factor *= 1 - env.coldLoss;
+  return factor;
+}
+/* The lift a machine such as a cooling loop gives its floor, less its wear. */
+function auraFactor(b, stat) {
+  const aura = MACHINES[b.type].aura?.[stat];
+  return aura === undefined ? 1 : 1 + (aura - 1) * wearFactor(b);
+}
+/* Degrees the weather adds to where every reactor on the floor settles. */
+const weatherHeat = state => envOf(state).heatOffset;
+/* One step of wear, settling dust and automatic maintenance. */
+function environmentStep(state, dt, share = 1, ledger) {
+  const env = state.env;
+  if (!env || !state.weather) return;
+  const hours = dt * share / 3600;
+  for (const b of state.buildings) {
+    if (!isWearable(b.type)) continue;
+    const rate = env.wear + (ENVIRONMENT.marine.includes(b.type) ? env.marineWear : 0);
+    b.wear = Math.min(1, (b.wear || 0) + rate * hours);
+  }
+  if (env.settle > 0) state.dust = Math.min(1, (state.dust || 0) + env.settle * hours);
+  if (!state.autoService) return;
+  state.serviceClock = (state.serviceClock || 0) + dt;
+  if (state.serviceClock < ENVIRONMENT.wear.interval) return;
+  state.serviceClock = 0;
+  const climate = weatherClimate(state);
+  for (const b of state.buildings) {
+    if (isWearable(b.type) && (b.wear || 0) >= ENVIRONMENT.wear.autoAt) {
+      const cost = serviceMachine(state, b);
+      if (ledger && cost > 0) ledger.maintenance = (ledger.maintenance || 0) + cost;
+    }
+  }
+  if (climate.cleanAt && (state.dust || 0) >= climate.cleanAt) {
+    const cost = cleanSite(state);
+    if (ledger && cost > 0) ledger.maintenance = (ledger.maintenance || 0) + cost;
+  }
+}
+/* Servicing (2.9): in person costs ENVIRONMENT.wear.onSite of the price. */
+const onSite = state => !!state.network && state.network.location === state.world;
+const siteDiscount = state => onSite(state) ? ENVIRONMENT.wear.onSite : 1;
+function serviceCost(state, b) {
+  if (!isWearable(b.type) || !MACHINES[b.type].cost) return 0;
+  return Math.ceil(buildingInvestment(b) * ENVIRONMENT.wear.service * (b.wear || 0) * siteDiscount(state));
+}
+/* Services one machine if there is Flux for it. Returns what it cost. */
+function serviceMachine(state, b) {
+  const cost = serviceCost(state, b);
+  if (!(b.wear > 0) || state.bank.flux < cost) return 0;
+  state.bank.flux -= cost; b.wear = 0;
+  state.maintenance = (state.maintenance || 0) + cost;
+  return cost;
+}
+const cleanCost = state => Math.ceil((weatherClimate(state)?.clean || 0) * (state.dust || 0) * siteDiscount(state));
+function cleanSite(state) {
+  const cost = cleanCost(state);
+  if (!(state.dust > 0) || state.bank.flux < cost) return 0;
+  state.bank.flux -= cost; state.dust = 0;
+  state.maintenance = (state.maintenance || 0) + cost;
+  return cost;
+}
+/* Everything on the floor at once: what it would cost, and doing it, as far
+   as the Flux goes, most worn first. */
+function serviceAllCost(state) {
+  let cost = cleanCost(state);
+  for (const b of state.buildings) cost += serviceCost(state, b);
+  return cost;
+}
+function serviceAll(state) {
+  let cost = 0;
+  const worn = state.buildings.filter(b => isWearable(b.type) && b.wear > 0).sort((a, b) => b.wear - a.wear);
+  for (const b of worn) cost += serviceMachine(state, b);
+  cost += cleanSite(state);
+  return cost;
+}
+function setAutoService(state, on) {
+  if (!weatherClimate(state)) return false;
+  state.autoService = !!on; state.serviceClock = 0;
+  return true;
+}
+/* Protection upgrades (2.9): one of each per floor, for this run. */
+function protectionSpec(state, key) {
+  const table = weatherClimate(state)?.protections;
+  return table && Object.hasOwn(table, key) ? table[key] : null;
+}
+function protectionBlocker(state, key) {
+  const spec = protectionSpec(state, key);
+  if (!spec) return 'Not on this floor';
+  if (hasProtection(state, key)) return 'Installed';
+  if (state.bank.flux < spec.flux) return 'Needs ' + Math.ceil(spec.flux - state.bank.flux).toLocaleString('en-US') + ' more Flux';
+  if (!hasParts(state, spec.parts)) return 'Needs ' + partsShort(state, spec.parts);
+  return '';
+}
+function installProtection(state, key) {
+  if (protectionBlocker(state, key)) return false;
+  const spec = protectionSpec(state, key);
+  state.bank.flux -= spec.flux; takeParts(state, spec.parts);
+  state.protect[key] = true;
+  // Its effect applies from this moment, not from the next step.
+  if (state.env) weatherUpdate(state);
+  return true;
+}
+/* Machines on the floor that the weather wears, with their average wear. */
+function wearSummary(state, out = {count: 0, average: 0, most: 0}) {
+  out.count = 0; out.average = 0; out.most = 0;
+  for (const b of state.buildings) {
+    if (!isWearable(b.type)) continue;
+    out.count++; out.average += b.wear || 0; out.most = Math.max(out.most, b.wear || 0);
+  }
+  if (out.count) out.average /= out.count;
+  return out;
+}
+
+/* The terrestrial transport network (2.9). See TRANSPORT and the teleporter
+   and terminal in data.js. */
+const isTransport = b => !!MACHINES[b.type]?.transport;
+function newTransportFields(b) {
+  if (isTransport(b)) Object.assign(b, {charge: 0, supply: 1, ready: 0});
+  return b;
+}
+const transportCharged = b => (b.charge || 0) >= MACHINES[b.type].charge - 1e-6;
+const transportOnline = b => transportCharged(b) && (b.supply ?? 1) >= .999;
+function freshNetwork(first = null, jumps = 0) { return {location: TRANSPORT.home, first, jumps}; }
+/* E/s the floor's energised transport machines hold their fields with. */
+function transportDraw(state) {
+  let draw = 0;
+  for (const b of state.buildings) if (isTransport(b) && transportCharged(b)) draw += MACHINES[b.type].standby * (b.supply ?? 1);
+  return draw;
+}
+/* The standby draw, taken from storage after the cooling towers and fusion,
+   before any production line. Short of it, the field drops and the site is
+   not connected until it is back; nothing is lost and nothing resets. */
+function transportStep(state, dt, share = 1, ledger) {
+  let need = 0;
+  for (const b of state.buildings) if (isTransport(b) && transportCharged(b)) need += MACHINES[b.type].standby * dt * share;
+  if (need <= 0) return;
+  transportStandby(state, need, ledger);
+  transportTopUp(state, dt, share, ledger);
+}
+function transportStandby(state, need, ledger) {
+  const got = Math.min(1, Math.max(0, state.energy) / need);
+  state.energy = Math.max(0, state.energy - need * got);
+  if (ledger) ledger.transport = (ledger.transport || 0) + need * got;
+  for (const b of state.buildings) if (isTransport(b) && transportCharged(b)) b.supply = got;
+}
+/* Then a jump's worth kept ready in each ring, at the charge rate, before
+   any production line: 2 MWh is small, and travel should not wait on
+   isotopes or fuel (review fix). */
+function transportTopUp(state, dt, share, ledger) {
+  for (const b of state.buildings) {
+    if (!isTransport(b) || !transportCharged(b) || (b.ready || 0) >= TRANSPORT.jump) continue;
+    const top = Math.min(MACHINES[b.type].chargeRate * dt * share, TRANSPORT.jump - (b.ready || 0), Math.max(0, state.energy));
+    if (top > 0) { state.energy -= top; b.ready = (b.ready || 0) + top; if (ledger) ledger.transport = (ledger.transport || 0) + top; }
+  }
+}
+/* Energising: last of all, from what every other machine has left. */
+function transportChargeStep(state, dt, share = 1, ledger) {
+  for (const b of state.buildings) {
+    if (!isTransport(b) || transportCharged(b)) continue;
+    const spec = MACHINES[b.type], wanted = spec.chargeRate * dt * share;
+    const take = Math.min(wanted, spec.charge - (b.charge || 0), Math.max(0, state.energy));
+    state.energy -= take; b.charge = (b.charge || 0) + take;
+    b.supply = wanted > 0 ? take / wanted : 1;
+    if (ledger) ledger.transport = (ledger.transport || 0) + take;
+    if (transportCharged(b)) { b.charge = spec.charge; b.supply = 1; }
+  }
+}
+const hubOf = game => game.worlds[TRANSPORT.home]?.buildings.find(b => b.type === 'teleporter') || null;
+const terminalOf = (game, id) => game.worlds[id]?.buildings.find(b => b.type === 'terminal') || null;
+/* The ring a jump from this site leaves through. */
+const ringAt = (game, id) => id === TRANSPORT.home ? hubOf(game) : terminalOf(game, id);
+/* A site is on the network while the hub, and away from the Mainland its
+   terminal, are energised and holding their fields. */
+function siteConnected(game, id) {
+  const hub = hubOf(game);
+  if (!game.worlds[id] || !hub || !transportOnline(hub)) return false;
+  if (id === TRANSPORT.home) return true;
+  const terminal = terminalOf(game, id);
+  return !!terminal && transportOnline(terminal);
+}
+function travelBlocker(game, to) {
+  const from = game.network.location;
+  if (!Object.hasOwn(WORLDS, to) || !game.worlds[to]) return 'That site is not open';
+  if (to === from) return 'You are here';
+  if (!siteConnected(game, from)) return from === TRANSPORT.home ? 'The Central Teleporter is not online' : cap(siteName(from)) + ' is not connected';
+  if (!siteConnected(game, to)) return cap(siteName(to)) + ' is not connected';
+  const ring = ringAt(game, from);
+  if ((ring.ready || 0) < TRANSPORT.jump - 1e-6) return 'The ring at ' + siteName(from) + ' is storing ' + energyText(TRANSPORT.jump) + ' for the jump: ' +
+    Math.floor((ring.ready || 0) / TRANSPORT.jump * 100) + '% ready';
+  return '';
+}
+/* One jump. Instant; every floor keeps running exactly as it was. */
+function travel(game, to, now = Date.now()) {
+  if (travelBlocker(game, to)) return null;
+  const n = game.network, from = n.location, ring = ringAt(game, from);
+  ring.ready = Math.max(0, ring.ready - TRANSPORT.jump);
+  n.location = to; n.jumps++;
+  const first = !n.first;
+  if (first) n.first = {at: now, from, to};
+  return {from, to, energy: TRANSPORT.jump, first};
+}
+/* Back to the Mainland the ordinary way, whenever the network cannot carry
+   you there at this moment: never stranded, and nothing to pay. */
+const canReturnHome = game => game.network.location !== TRANSPORT.home && travelBlocker(game, TRANSPORT.home) !== '';
+function returnHome(game) {
+  if (!canReturnHome(game)) return false;
+  game.network.location = TRANSPORT.home;
+  return true;
+}
+function parseNetwork(game, saved) {
+  const n = freshNetwork();
+  if (saved && typeof saved === 'object') {
+    if (typeof saved.location === 'string' && Object.hasOwn(WORLDS, saved.location) && game.worlds[saved.location]) n.location = saved.location;
+    const f = saved.first;
+    if (f && validQuantity(f.at) && Object.hasOwn(WORLDS, f.from) && Object.hasOwn(WORLDS, f.to)) n.first = {at: f.at, from: f.from, to: f.to};
+    if (Number.isSafeInteger(saved.jumps) && saved.jumps >= 0) n.jumps = saved.jumps;
+  }
+  return n;
+}
+
 /* Legacy. Beginning again clears every floor and every technology, and pays
    points for everything earned so far. Each point is worth a little of
    everything, for good. */
@@ -4071,6 +4652,10 @@ function beginAgain(game) {
   game.fuelStore = freshFuelStore();
   // Tokamaks and their upgrades went with the plant. Fusion milestones are
   // history and stay, and so does the plasma controller they unlock.
+  // Teleporters, terminals, protections and wear went with the plant too
+  // (2.9); you are back on the Mainland. The first teleportation is
+  // history and stays, with the count of jumps.
+  game.network = freshNetwork(game.network.first, game.network.jumps);
   linkGame(game);
   return gained;
 }
@@ -4081,19 +4666,22 @@ function serializeGame(game, indent) {
   for (const [id, floor] of Object.entries(game.worlds)) {
     const {energy, time, nextId, lastAutoSale, splitCount, buildings, discovered, autoSell} = floor;
     worlds[id] = {energy, time, nextId, lastAutoSale, splitCount, buildings, discovered, autoSell, fusionSpell: floor.fusionSpell || 0};
+    // Weather and maintenance (2.9). floor.env is worked out again on loading.
+    if (floor.weather) Object.assign(worlds[id], {weather: floor.weather, dust: floor.dust || 0, protect: floor.protect,
+      autoService: floor.autoService, serviceClock: floor.serviceClock || 0, maintenance: floor.maintenance || 0});
   }
   return JSON.stringify({
     version: 3, balance: SAVE_BALANCE, current: game.current, flux: game.bank.flux, earned: game.bank.earned, done: game.done,
     legacy: game.legacy, library: game.library, settings: game.settings, discoveries: game.discoveries, ventures: game.ventures,
     programme: game.programme, research: game.projects, materials: game.materials, market: game.market, isotopeOrders: game.isotopeOrders, fuel: game.fuel,
     components: game.components, componentUpgrades: game.componentUpgrades, milestones: game.milestones, fusionStats: game.fusionStats,
-    fusionExperiments: game.fusionExperiments, fuelStore: game.fuelStore, firstSteps: game.firstSteps, worlds, savedAt: Date.now()
+    fusionExperiments: game.fusionExperiments, fuelStore: game.fuelStore, network: game.network, firstSteps: game.firstSteps, worlds, savedAt: Date.now()
   }, withoutLinks, indent);
 }
 /* A fusion reactor's `science` is a link to the plant's experiment results,
    saved once with the plant, not with every reactor. */
 function withoutLinks(key, value) {
-  return key === 'science' ? undefined : value;
+  return key === 'science' || key === 'env' ? undefined : value;
 }
 const LEGACY_RESEARCH_TIME = {
   atomic: 16, efficiency: 33, physics: 85, reactor2: 180, optimization: 380,
@@ -4153,8 +4741,11 @@ function parseGame(raw) {
   for (const id of Object.keys(WORLDS)) {
     if (!worldOpen(game, id)) continue;
     game.worlds[id] = sources[id] ? parseWorld(sources[id], id, game.done, saved.version) : freshState(id);
+    if (!sources[id] && game.worlds[id].weather) game.worlds[id].weather = null;
   }
   if (typeof saved.current === 'string' && game.worlds[saved.current]) game.current = saved.current;
+  // Where you are in person (2.9). Older saves: on the Mainland.
+  game.network = parseNetwork(game, saved.network);
 
   if (saved.version === 3) {
     if (!validQuantity(saved.earned)) badSave();
@@ -4262,6 +4853,14 @@ function parseGame(raw) {
   }
   for (const floor of Object.values(game.worlds)) { floor.projects.forEach(add); floor.projects = []; }
   game.projects = projects.filter(p => !game.done.includes(p.key));
+  // A floor with no weather record yet (a save from before 2.9, or one that
+  // did not add up) starts one now, seeded from the plant, so loading the
+  // same save twice gives the same weather.
+  // A save from before the market (2.4) has no seed of its own: 0, not a random one.
+  const seeded = Number.isInteger(saved.market?.seed) ? game : {market: {seed: 0}, legacy: game.legacy};
+  for (const [id, floor] of Object.entries(game.worlds)) {
+    if (ENVIRONMENT.floors[id] && !floor.weather) floor.weather = freshWeather(weatherSeed(seeded, id), floor.time);
+  }
   // Fuel a 2.7 tokamak had drawn into its injectors goes back into the
   // store, so nothing owned is lost or doubled.
   for (const floor of Object.values(game.worlds)) for (const b of floor.buildings) {
@@ -4351,7 +4950,7 @@ function parseWorld(saved, id, doneList, version) {
     if (!b || !Object.hasOwn(MACHINES, b.type) || !Number.isSafeInteger(b.id) || b.id < 1 || b.id > 1e9 || ids.has(b.id)) bad();
     if (!inConstructionRange(b.x, b.y)) bad();
     const spec = MACHINES[b.type];
-    if (spec.world && spec.world !== id) bad();
+    if (!machineAllowed(spec, id)) bad();
     const levelLimit = machineUpgrades(spec).length;
     if (!Number.isInteger(b.level) || b.level < 0 || b.level > levelLimit) bad();
     ids.add(b.id);
@@ -4449,6 +5048,15 @@ function parseWorld(saved, id, doneList, version) {
         building.auto = building.controller && b.auto === true;
       }
     }
+    // Wear (2.9). Older saves have none: as good as new.
+    if (isWearable(b.type) && validQuantity(b.wear)) building.wear = Math.min(1, b.wear);
+    // Teleporter and terminal (2.9): energy in so far and the field's supply.
+    if (isTransport(building)) {
+      newTransportFields(building);
+      if (validQuantity(b.charge)) building.charge = Math.min(b.charge, spec.charge);
+      if (validQuantity(b.supply)) building.supply = Math.min(1, b.supply);
+      if (validQuantity(b.ready)) building.ready = Math.min(b.ready, TRANSPORT.jump);
+    }
     if (b.type === 'fuelproc') {
       // Fusion fuel processors (2.5), checked like laboratories. Progress is
       // checked against the largest a batch can be, before any technology
@@ -4502,6 +5110,21 @@ function parseWorld(saved, id, doneList, version) {
     result.projects.push({key, remaining: duration === tech.time ? remaining : remaining / duration * tech.time});
   }
   result.autoSell = saved.autoSell !== false;
+  // Weather and maintenance (2.9). Older saves have none: the weather
+  // starts now, with a seed from the plant's (set in parseGame), and a long
+  // calm first. Anything that does not add up starts it afresh, never
+  // refusing the save.
+  if (result.weather) {
+    const w = saved.weather;
+    if (w && Number.isInteger(w.seed) && w.seed >= 0 && w.seed < 4294967296 && Number.isSafeInteger(w.index) && w.index >= 0 &&
+        validQuantity(w.from) && w.from <= result.time && result.time - w.from <= 2 * (ENVIRONMENT.gap[1] + ENVIRONMENT.length[1])) result.weather = {seed: w.seed, index: w.index, from: w.from};
+    else result.weather = null;
+    if (validQuantity(saved.dust)) result.dust = Math.min(1, saved.dust);
+    for (const key of Object.keys(ENVIRONMENT.floors[id].protections)) if (saved.protect?.[key] === true) result.protect[key] = true;
+    result.autoService = saved.autoService !== false;
+    if (validQuantity(saved.serviceClock)) result.serviceClock = Math.min(saved.serviceClock, ENVIRONMENT.wear.interval);
+    if (validQuantity(saved.maintenance)) result.maintenance = saved.maintenance;
+  }
   // The spell of positive fusion net in hand (2.8). Older saves have none.
   if (validQuantity(saved.fusionSpell)) result.fusionSpell = saved.fusionSpell;
   return result;
@@ -4583,31 +5206,31 @@ const LIBRARY = {
     how: "2.2 GW from nine tiles, more than everything before it put together. It needs six technologies from six branches, because a station this size is a cooling problem, a storage problem and a grid problem as much as a nuclear one. Real designs of this generation differ from the last mostly in what happens when things go wrong.",
     deep: "The reactors being built now are the third generation of commercial designs, and the difference from the second is mostly about what happens when things go wrong. Earlier plants rely on pumps and diesel generators to keep cooling the core after shutdown. Newer designs add passive systems that need no power and no operator: tanks of water placed above the core that drain into it by gravity, heat exchangers that carry decay heat away by natural circulation alone, and in some a core catcher, a basin beneath the vessel designed to spread and cool the fuel should it ever melt through. They are also larger, up to 1,650 megawatts of electricity from a single unit, burn their fuel more thoroughly, and are designed to run for sixty years. The fourth generation, still mostly on paper or in prototypes, changes the coolant itself: liquid sodium, molten salt, lead or helium in place of water, allowing higher temperatures and better use of the fuel. In reality each generation has been less about size than about making the worst case less bad."},
   tidal: {group: "Machines", title: "Tidal turbine",
-    short: "Steady output from the tide. Only on Seren Atoll.",
+    short: "Steady output from the tide, whatever the weather. Only on Dogger Park.",
     how: "115 MW, 166 MW with variable-pitch blades, and it never needs fuel. It counts as a renewable machine, so reactor technologies do nothing for it and Tidal arrays does. A real tidal turbine is an underwater windmill. Water is far denser than air, so a slow current carries as much power as a gale, and unlike wind the tide can be predicted decades ahead.",
     deep: "Tides are caused by gravity pulling harder on the near side of the Earth than the far side. The Moon does most of it and the Sun about half as much again, which is why tides are largest when the two line up at new and full moon. Most coasts get two high tides every 24 hours and 50 minutes. A tidal turbine is an underwater windmill: water is about 800 times denser than air, so a slow current of two or three metres a second carries as much power as a gale. The oldest large scheme, at La Rance in France, has worked since 1966 by damming an estuary and letting the tide run through turbines in both directions, producing 240 megawatts at peak. Newer projects stand turbines on the sea bed in fast channels, such as the Pentland Firth off Scotland. The attraction is certainty: the times and heights of tides are known decades in advance. The difficulties are that the power arrives in pulses with a slack period between, that few places have currents fast enough, and that salt water, weed and barnacles are hard on machinery nobody can easily reach."},
   intake: {group: "Machines", title: "Seawater cooling loop",
-    short: "Lifts every generator on its floor by a tenth. Only on Seren Atoll.",
-    how: "It makes no electricity itself. Each loop multiplies the output of everything on Seren Atoll by 1.1, so two of them are worth 21 per cent. The real effect is the same in kind: the colder the water that condenses the used steam, the more of the heat a station can turn into electricity. That is why so many real stations stand on a coast.",
+    short: "Lifts every generator on its floor by a tenth. Only on Dogger Park.",
+    how: "It makes no electricity itself. Each loop multiplies the output of everything on Dogger Park by 1.1, so two of them are worth 21 per cent. The real effect is the same in kind: the colder the water that condenses the used steam, the more of the heat a station can turn into electricity. That is why so many real stations stand on a coast.",
     deep: "The simplest way to cool a power station is to take cold water from the sea, pass it once through the condenser and return it a few degrees warmer. This is called once through cooling, and it needs no towers at all. The quantities are enormous: a large station draws 40 to 60 cubic metres of sea water every second, a small river's worth, through tunnels wide enough to drive a lorry down. The water never touches anything radioactive. It only cools the steam on the far side of the condenser tubes. Cold water gives a lower condenser temperature, which, by Carnot's limit, gives better efficiency, so a station on a cold coast makes slightly more electricity than the same station on a warm one. The costs are to sea life: fish and plankton are drawn in with the water, and the warm outflow changes what lives near it, so intakes are fitted with screens, slow velocities and sometimes sound barriers. Jellyfish are a recurring nuisance. Swarms have blocked the screens and shut down reactors in Scotland, Sweden and Japan."},
   floating: {group: "Machines", title: "Floating reactor",
-    short: "A reactor on a hull, cooled by the lagoon. Only on Seren Atoll.",
-    how: "774 MW from four tiles, 1.08 GW with a second steam loop. It is the only reactor on the atoll, and it needs Floating plants first. Reactors on ships are older than reactors in power stations: the first reactor to power anything was in a submarine.",
+    short: "A reactor on a hull, cooled by the sea. Only on Dogger Park.",
+    how: "774 MW from four tiles, 1.08 GW with a second steam loop. It is the only reactor on Dogger Park, and it needs Floating plants first. Reactors on ships are older than reactors in power stations: the first reactor to power anything was in a submarine.",
     deep: "The first reactor to power anything was in a submarine, the USS Nautilus, in 1954, three years before the first commercial power station. A reactor suits a ship because it needs no air and refuels perhaps once in a decade or more. Several hundred naval reactors have since been built, along with a small fleet of Russian nuclear icebreakers. The floating power station follows from that. The Akademik Lomonosov is a barge 144 metres long carrying two small reactors, towed to the Arctic town of Pevek, where it has supplied about 70 megawatts of electricity and heat since 2019. The idea is that the plant is built in a shipyard, where the skills and cranes already are, and delivered complete to a place too remote for a construction site. The sea provides the cooling. The concerns are the ones you would expect: storms, collisions, sinking, and the difficulty of supervising a reactor that can be moved. Designers answer that a hull moored in a sheltered harbour is at least well placed for the one thing a reactor needs most in an emergency, which is water."},
   wind: {group: "Machines", title: "Wind turbine",
-    short: "Output from the plateau wind. Only on Corran Plateau.",
-    how: "281 MW from a single tile, 403 MW with longer blades. A longer blade sweeps a bigger circle, and the power available grows with the area of that circle. It grows much faster still with the speed of the wind, which is why turbines are tall and why they are built where nothing slows the air down.",
+    short: "More in strong wind, nothing in a violent storm. On the Gobi Desert and Dogger Park.",
+    how: "281 MW from a single tile, 403 MW with longer blades. A longer blade sweeps a bigger circle, and the power available grows with the area of that circle. It grows much faster still with the speed of the wind, which is why turbines are tall and why they are built where nothing slows the air down. In the game its usual rate is what it makes in ordinary wind. Above 12 m/s it makes more, up to 40% more at 20 m/s, and at 25 m/s it stops to protect itself, unless the site's storm protection lets it ride through at 60%. Real turbines do the same: they reach their rated power at about 12 m/s and shut down in winds of about 25 m/s.",
     deep: "The power in wind rises with the cube of its speed: double the wind and there is eight times the power. That single fact explains most of wind energy. It is why turbines are put on hills and out at sea, why they are built so tall, since the wind is stronger higher up, and why their output swings so much from day to day. The power also rises with the area swept by the blades, so doubling the blade length gives four times the power. The largest offshore turbines now have blades over 100 metres long and produce around 15 megawatts each. There is a hard ceiling on what any turbine can extract, worked out by Albert Betz in 1919. To take all the energy from the wind you would have to stop the air dead, and then no more air could pass. The best compromise slows the wind to a third of its speed and captures 16/27 of its energy, about 59 per cent. Modern turbines manage 45 to 50. Thin air is a real cost at altitude: at 4,000 metres the air is about two thirds as dense, and so is the power."},
   solar: {group: "Machines", title: "Solar field",
-    short: "Strong by day, weak by night. Only on Corran Plateau.",
-    how: "900 MW on average, but that is an average: output swings from well over that at noon to less than half of it at night, on a cycle of four minutes. Storage on the plateau has to carry the night. Sun trackers lift the average to 340. A panel has no moving parts: light knocks electrons loose in silicon and a built-in field pushes them round a circuit.",
+    short: "Strong by day, weak by night, dimmed by dust. Only on the Gobi Desert.",
+    how: "900 MW on average, but that is an average: output swings from well over that at noon to less than half of it at night, on a cycle of four minutes. Storage in the desert has to carry the night. Sun trackers lift the average to 340. A panel has no moving parts: light knocks electrons loose in silicon and a built-in field pushes them round a circuit.",
     deep: "A solar cell is a thin slice of silicon made in two layers, one with a few atoms that give up electrons easily and one with a few that accept them. Where the layers meet there is a built-in electric field. When a particle of light with enough energy strikes the silicon it knocks an electron loose, the field pushes it one way and the gap it left the other, and that is a current. There is no moving part and nothing is used up. Sunlight above the atmosphere delivers about 1,360 watts on each square metre, and around 1,000 reaches the ground at noon on a clear day. A good commercial panel turns a little over 20 per cent of that into electricity; the limit for a single layer of silicon is about 29 per cent, because light with too little energy passes through and light with too much wastes the excess as heat. The harder limit is the sky. Averaged over day, night, cloud and season, a panel delivers roughly 10 to 25 per cent of its rated power, which is why solar power and storage are always discussed together. High, dry places do best: thinner air scatters less light and cold panels work more efficiently."},
-  observatory: {group: "Machines", title: "Plateau observatory",
-    short: "Speeds up research on its floor. Only on Corran Plateau.",
-    how: "Each one multiplies research speed on Corran Plateau by 1.18, on top of the plateau's own quarter. It makes no electricity. High, dry sites are where real observatories are built, because there is less air and less water vapour between the instrument and what it is looking at. Some of what they detect is particles arriving from space with more energy than any machine on Earth can give.",
+  observatory: {group: "Machines", title: "Desert observatory",
+    short: "Speeds up research on its floor. Only on the Gobi Desert.",
+    how: "Each one multiplies research speed on the Gobi Desert by 1.18, on top of the desert's own quarter. It makes no electricity. High, dry sites are where real observatories are built, because there is less air and less water vapour between the instrument and what it is looking at. Some of what they detect is particles arriving from space with more energy than any machine on Earth can give.",
     deep: "The Earth is hit continuously by particles from space, mostly protons, some carrying far more energy than any accelerator can give. They were discovered in 1912 by Victor Hess, who took an electrometer up in a balloon and found that radiation increased with height instead of falling away from the ground as everyone expected. When one strikes the upper atmosphere it shatters a nucleus and starts a cascade, called an air shower, of millions of secondary particles spread over several square kilometres by the time it reaches the ground. Many of those that arrive are muons, heavy cousins of the electron. About one passes through every square centimetre of you each minute. Muons should decay long before reaching the ground, and the fact that they do not is one of the plainest demonstrations of relativity: moving near the speed of light, their clocks run slow. Observatories are built high up to catch showers before the air absorbs them. Cosmic rays matter to reactors too: they are part of the natural background dose, which roughly doubles for every 1,500 metres you climb, and they are why sensitive measurements are made deep underground."},
   gas: {group: "Machines", title: "Gas-cooled reactor",
-    short: "Cooled by helium, so it needs no water. Only on Corran Plateau.",
+    short: "Cooled by helium, so it needs no water. Only on the Gobi Desert.",
     how: "4.14 GW from nine tiles, and 5.4 GW when the outlet temperature is raised: the largest station in the game. It is the last thing in the Expansion branch. Water is a good coolant with one awkward habit, which is that it boils. A gas does not, so a gas-cooled core can run far hotter, and hotter heat turns into electricity more efficiently.",
     deep: "Water is a good coolant with one awkward habit: it boils. To keep it liquid at 300 degrees Celsius a reactor must hold it at 155 times atmospheric pressure, and losing that pressure is the start of most serious accident sequences. A gas has no such problem. Helium does not boil, does not react chemically with anything, and does not become radioactive, so it can carry heat out of a core at 750 degrees or more. Higher temperature means higher efficiency, by Carnot's limit: around 45 per cent, against 33 for water cooled plants. The fuel in such reactors is made as tiny particles, each a grain of uranium wrapped in layers of carbon and silicon carbide that hold in the fission products up to about 1,600 degrees. The core is mostly graphite, which soaks up heat slowly, so that if all cooling is lost the reactor warms, the chain reaction fades by itself, and the heat leaks away through the walls without the fuel reaching a damaging temperature. Britain ran a fleet of carbon dioxide cooled reactors for decades. China connected a helium cooled plant of this kind, the HTR-PM, to its grid in 2021."},
   branch0: {group: "Technology", title: "Atomic physics",
@@ -4644,7 +5267,7 @@ const LIBRARY = {
     deep: "The basic tool of automatic control is feedback: measure something, compare it with what you want, and act on the difference. A thermostat does this crudely, switching fully on or off. Industrial plant uses a controller with three parts. The proportional part pushes harder the further the value is from the target. The integral part adds up any error that persists and leans against it, removing steady offsets. The derivative part reacts to how fast the error is changing, damping overshoot. This is the PID controller, about a century old and still running most of the world's process plant. In a reactor, layers of such loops hold pressure, water level and power. They are kept strictly separate from the protection system, which does only one thing: shut the reactor down if any measurement leaves its safe range. That system has three or four independent channels and acts when two of them agree, so that one faulty sensor can neither cause a shutdown nor prevent one."},
   branch8: {group: "Technology", title: "Expansion",
     short: "Opens other plant floors, each with its own machines.",
-    how: "Offshore engineering opens Seren Atoll and High-altitude engineering opens Corran Plateau. Flux and technologies are shared between floors; storage, machines and the price are not. Every other open floor lifts output everywhere by a tenth. Real grids are tied together for the same reason: the weather, the price and the demand are different somewhere else.",
+    how: "Offshore engineering opens Dogger Park, out in the North Sea, and High-altitude engineering opens the Gobi Desert. Flux and technologies are shared between floors; storage, machines and the price are not. Every other open floor lifts output everywhere by a tenth. Real grids are tied together for the same reason: the weather, the price and the demand are different somewhere else.",
     deep: "Electricity prices differ from place to place, because the weather, the mix of power stations and the time of day all differ. An interconnector is a high capacity link between two grids that lets power flow from the cheaper side to the dearer one, which evens the prices out and lets each side lean on the other in a shortage. Over long distances, and always under the sea, these links use direct current at very high voltage instead of the alternating current of the grids themselves. A long cable behaves like a capacitor, and with alternating current it must be charged and discharged fifty times a second, which over more than a few tens of kilometres under water uses up the cable's capacity before much useful power gets through. Direct current has no such loss. It also lets two grids trade without having to keep their frequencies in step. At each end a converter station covering several football pitches turns one kind of current into the other using stacks of power electronics. Links of this kind now run for hundreds of kilometres: the cable between Norway and Britain is about 720 kilometres long and carries 1,400 megawatts."},
   fabricator: {group: "Machines", title: "Materials processor",
     short: "Turns isotopes into components for reactors and research.",
@@ -4671,6 +5294,24 @@ const LIBRARY = {
     how: "Fusion fuel engineering, after Plasma physics, unlocks the fusion fuel processor. Fuel is counted in grams and kept in one stock for the whole plant, apart from the isotopes, with its own capacity: 50 g in sealed cylinders plus every processor's tanks, part of which can be reserved for each fuel. It is not sold; the fusion reactors burn it.",
     deep: "A fusion power station needs remarkably little fuel. The deuterium and tritium in a tokamak's plasma at any moment weigh well under a gram, and a large power station would burn a few hundred grams a day. Deuterium is no problem: there is enough in seawater for millions of years. Tritium is the limit. Because it decays, losing about five per cent a year, it cannot be stockpiled for long, and the present supply, mostly a by-product of Canadian heavy water reactors, would not keep many fusion power stations running. Designs therefore surround the plasma with a blanket containing lithium. The fast neutrons from fusion reach the blanket, where some are captured by lithium and breed new tritium, which is extracted and fed back into the plasma. Each fusion reaction uses one tritium nucleus and makes one neutron, so the blanket has to make slightly more than one tritium for every neutron it receives, helped by materials such as beryllium or lead that multiply neutrons. Showing this breeding cycle works is one of the main jobs of ITER's test blanket modules. Tritium also has to be handled carefully: it is mildly radioactive, and as hydrogen it seeps through many metals, so it is kept in sealed, shielded systems and often stored bound into metal as a hydride."}
 };
+Object.assign(LIBRARY, {
+  weather: {group: "The basics", title: "Weather, wear and maintenance",
+    short: "Dogger Park and the Gobi Desert each have their own weather. Machines outside wear, and servicing puts them right.",
+    how: "Each site's weather is a game model worked out from its own clock: long calm spells, then a hazard, forecast three minutes ahead, that builds, blows and dies away. At Dogger Park in the North Sea that is an offshore storm or a heavy swell; in the Gobi Desert a dust storm, a heatwave or a cold snap. The Mainland is sheltered. Machines that stand outside wear: at 100% wear a machine does 70% of its work, and it never stops or breaks. Servicing puts it back to new for a small share of what it cost, automatically if you leave automatic maintenance on, and half price on the site you are at in person. Each site has three protection upgrades that slow the wear or soften a hazard.",
+    deep: "The hazards are real ones, simplified. Salt is the enemy of everything offshore: sea spray carries it on to every surface, where it draws in moisture and eats into steel, which is why offshore structures are coated, fitted with sacrificial anodes of zinc or aluminium that corrode in place of the steel, and inspected constantly. Waves load anything fixed in the water, and the largest waves govern how a structure is designed. Wind turbines are built to a rated wind speed, about 12 m/s, above which their blades pitch to hold the output steady, and a cut-out speed, about 25 m/s, at which they turn their blades edge on and stop; some newer machines ride through storms at reduced output instead. Deserts are hard on machinery in other ways. Wind-blown sand abrades bearings, seals and surfaces, and dust on a solar panel can cut its output by a few per cent a day in the worst places, so large desert solar farms are cleaned by water trucks or brushing robots. A power station rejects heat to the air or water around it, so hot weather makes cooling harder and can force a plant to reduce power, while cold air does the opposite. The Gobi swings between summers above 40 degrees Celsius and winters below minus 30, the reason equipment there needs heaters, cold-rated lubricants and insulation. The game's figures are chosen to be clear, not measured."},
+  teleporter: {group: "Machines", title: "Central Teleporter",
+    short: "The hub of the terrestrial transport network. Fiction, not physics.",
+    how: "Built only on the Mainland, after Terrestrial transport network. It costs Flux and components, and then needs a gigawatt hour to energise, drawn from whatever the Mainland's other machines leave, before it holds its field with a steady 90 MW. Once it is online, every site with an energised Teleportation Terminal is connected, and you can travel there in person and back in an instant, for 2 MWh a jump. It moves people, not electricity or materials: the plant already shares those between its sites.",
+    deep: "Nothing like it exists. What physicists call quantum teleportation is real and is something else entirely: it transfers the quantum state of one particle to another, far away, using a pair of entangled particles and an ordinary message sent no faster than light. It has been done with photons over more than a thousand kilometres, by bouncing them off a satellite, and with single atoms and small groups of them. Nothing material travels, and the original state is destroyed in the process. Moving a person this way would mean measuring and rewriting every one of the roughly 10^28 atoms in a body, which no known physics allows. The teleporter in the game borrows the name and the look, and keeps the rest honest: it costs a great deal of energy, it has to be built at both ends, and it does nothing the plant's ordinary links do not already do for the electricity."},
+  terminal: {group: "Machines", title: "Teleportation Terminal",
+    short: "Connects Dogger Park or the Gobi Desert to the Central Teleporter. Fiction, not physics.",
+    how: "One to a site, on Dogger Park or the Gobi Desert. Like the hub it is paid for in Flux and components, energised from what its floor's other machines leave, 250 MWh in all, and then holds its field with 36 MW. While the hub and the terminal are both online the site is connected and you can travel there or back. If storage cannot hold the field the site drops off the network until it can; nothing is lost or reset, and you can always go back to the Mainland by ordinary transport.",
+    deep: "The terminal is the game's answer to a real question: what does it take to link distant sites? For electricity the answer is a high-voltage line or, under the sea, a direct-current cable; the plant's floors already share their bonus and research that way. For people it is ships, aircraft and helicopters, which for an offshore platform in the North Sea or a station deep in Mongolia take hours. The terminal turns that into an instant and costs energy for it, which is the price fiction usually charges. Read the Central Teleporter page for what real quantum teleportation is."},
+  branch11: {group: "Technology", title: "Teleportation",
+    short: "Three steps of deliberately fictional science, after fusion.",
+    how: "Quantum transport theory needs the experimental tokamak design and advanced material processing; Teleportation field engineering adds superconducting magnets; Terrestrial transport network needs commercial fusion systems and unlocks the Central Teleporter and the terminals. The branch is fiction on purpose: it is where the game stops following real engineering.",
+    deep: "Every other branch in the tree follows something that exists or is being built: fission stations, isotope production, materials processing and, at the edge, fusion. Teleportation is where that stops. The quantum teleportation of physics laboratories is real, but it moves information about a quantum state, not matter, and it cannot carry anything faster than light. The game keeps two real ideas in its version: superconducting magnets, which carry current with no resistance and make the strongest steady magnetic fields there are, and the cost in energy, which is where every honest piece of science fiction puts the price."}
+});
 const LIBRARY_GROUPS = ['The basics', 'Machines', 'Technology'];
 /* The page for a machine type, a technology or a page's own key. */
 function libraryKey(key) {
@@ -4758,7 +5399,7 @@ function buildStage(stage) {
     Object.assign(tokamak, {status: 'running', heating: .65, confinement: .6, plasma: .65, stability: .97, stableFor: 900, positiveFor: 0});
     tokamak.mods.heating = true;
     game.milestones.sustained = {at: Date.UTC(2026, 11, 7, 16)};
-    // A commercial fusion reactor (2.8) on Seren Atoll, where the export
+    // A commercial fusion reactor (2.8) on Dogger Park, where the export
     // limit has room for it, running at the Balanced priority. Both fusion
     // milestones reached; fuel for some hours.
     game.milestones.positive = {at: Date.UTC(2026, 11, 8, 11)};
@@ -4779,11 +5420,26 @@ function buildStage(stage) {
     Object.assign(game.components, {modules: 90, precision: 160, panels: 150});
     game.bank.flux = 280000000; game.bank.earned = 360000000;
     Object.assign(game.legacy, {points: 4, total: 6, resets: 1, past: 7200000, perks: {notes: 1}});
+    // The terrestrial transport network (2.9): the Central Teleporter on the
+    // Mainland and a terminal on Dogger Park, both energised, so travel can
+    // be tried at once. The Gobi Desert has no terminal yet, and there is
+    // Flux and parts enough to build it.
+    stagePlant(mainland, [['teleporter', 14, 0, 0]]);
+    stagePlant(seren, [['terminal', 2, 1, 0]]);
+    for (const floor of [mainland, seren]) for (const b of floor.buildings) if (isTransport(b)) { newTransportFields(b); b.charge = MACHINES[b.type].charge; b.ready = TRANSPORT.jump; }
+    game.network.first = {at: Date.UTC(2026, 11, 14, 18), from: 'mainland', to: 'seren'};
+    game.network.jumps = 3;
+    // Weather (2.9): some wear on Dogger Park's machines, anti-corrosion
+    // treatment fitted there, and dust settled in the Gobi Desert.
+    seren.protect.anticorrosion = true;
+    for (const b of seren.buildings) if (isWearable(b.type)) b.wear = .08 + (b.id % 5) * .04;
+    for (const b of corran.buildings) if (isWearable(b.type)) b.wear = .05 + (b.id % 4) * .03;
+    corran.dust = .18;
     // Every machine is known on every floor where it can stand, so the
     // construction list shows them all rather than "???".
     for (const [id, floor] of Object.entries(game.worlds)) {
       for (const [type, spec] of Object.entries(MACHINES)) {
-        if (spec.cost && (!spec.world || spec.world === id) && !floor.discovered.includes(type)) floor.discovered.push(type);
+        if (spec.cost && machineAllowed(spec, id) && !floor.discovered.includes(type)) floor.discovered.push(type);
       }
     }
   }
@@ -4808,10 +5464,21 @@ function buildStage(stage) {
     p.start = {produced: 0, techs: game.done.length};
     game.worlds.mainland.splitCount = 40;
   }
+  // The weather on the finished plant (2.9): a severe offshore storm two and
+  // a half minutes old on Dogger Park, and a severe dust storm forecast for
+  // the Gobi Desert in two and a half minutes. Fixed seeds, so it is the
+  // same every time.
+  if (stage === 'end') {
+    const {seren, corran} = game.worlds;
+    for (const floor of [seren, corran]) { floor.time = 4000; floor.lastAutoSale = 4000; }
+    seren.weather = {seed: 2, index: 1, from: 4000 - 150 - 1674.704283569008};
+    corran.weather = {seed: 17, index: 1, from: 4000 + 150 - 2389.6605004090816};
+    for (const floor of [seren, corran]) { floor.env = null; weatherUpdate(floor); }
+  }
   // Links what stagePlant placed, such as a fusion reactor's experiment results.
   linkGame(game);
   // A running fusion machine starts at the output its settings settle at,
-  // not none: before, the first frame showed Seren losing electricity.
+  // not none: before, the first frame showed Dogger Park losing electricity.
   for (const floor of Object.values(game.worlds)) for (const b of floor.buildings) {
     if (isFusion(b) && tokamakLive(b)) { const f = tokamakForecast(floor, b); b.gross = f.gross; b.burn = f.burn; }
   }
@@ -5822,6 +6489,86 @@ function fusionPlantArt(ctx, t, mods, plasma, stability, phase) {
   }
 }
 
+/* Teleportation (2.9): a ring standing on its plinth, seen face on, with
+   twelve coil segments that light one by one as it is energised and a
+   blue-white field inside it while it is online. Drawn with arithmetic and
+   arcs only, and colours made once, so a frame makes nothing new. */
+const PORTAL_BLUE = Array.from({length: 21}, (_, i) => 'rgba(150,198,255,' + i / 20 + ')');
+const PORTAL_WHITE = Array.from({length: 21}, (_, i) => 'rgba(236,246,255,' + i / 20 + ')');
+const portalTint = (alpha, white = false) => (white ? PORTAL_WHITE : PORTAL_BLUE)[Math.round(clamp(alpha, 0, 1) * 20)];
+function portalRing(ctx, cx, cy, r, t, active, charge, w) {
+  ctx.save();
+  ctx.lineCap = 'butt';
+  // The back of the frame, for depth.
+  ellipseStroke(ctx, cx + 4 * w, cy - 3 * w, r, r, '#5f7064', 13 * w);
+  // Inside: a dark aperture, or the field.
+  oval(ctx, cx, cy, r - 6 * w, r - 6 * w, active ? '#cfe0f2' : '#34413f');
+  if (active) {
+    for (let k = 0; k < 4; k++) {
+      const f = 1 - k * .22, pulse = .9 + .1 * Math.sin(t * 2.3 + k);
+      oval(ctx, cx, cy, (r - 8 * w) * f, (r - 8 * w) * f, portalTint((.16 + k * .13) * pulse, k > 1));
+    }
+    for (let k = 0; k < 3; k++) {
+      const a = t * (1.3 + k * .45) + k * 2.1, rr = (r - 12 * w) * (.5 + .2 * k);
+      ellipseStroke(ctx, cx, cy, rr, rr, portalTint(.75, true), 2.2 * w, a, a + 1.25);
+    }
+  } else {
+    ellipseStroke(ctx, cx, cy, r - 15 * w, r - 15 * w, '#46545a', 1);
+    ellipseStroke(ctx, cx, cy, r - 30 * w, r - 30 * w, '#46545a', 1);
+  }
+  // The frame and its coil segments.
+  ellipseStroke(ctx, cx, cy, r, r, '#aeb8af', 13 * w);
+  ellipseStroke(ctx, cx, cy, r + 6.5 * w, r + 6.5 * w, '#79867c', 1.1 * w);
+  ellipseStroke(ctx, cx, cy, r - 6.5 * w, r - 6.5 * w, '#79867c', 1.1 * w);
+  ellipseStroke(ctx, cx, cy, r + 2 * w, r + 2 * w, '#f5f6f0', 3.5 * w, Math.PI * 1.05, Math.PI * 1.65);
+  const lit = active ? 12 : Math.floor(clamp(charge, 0, 1) * 12 + 1e-9);
+  for (let i = 0; i < 12; i++) {
+    const a = i / 12 * Math.PI * 2 - Math.PI / 2;
+    const glow = i < lit ? (active ? .8 + .2 * Math.sin(t * 3 + i) : .85) : 0;
+    ellipseStroke(ctx, cx, cy, r, r, glow ? portalTint(glow, active) : '#66776b', 5 * w, a + .1, a + .38);
+  }
+  ctx.restore();
+}
+function portalPylon(ctx, x, y, z, h) {
+  solid(ctx, x, y, .2, .2, z, h, 'white');
+  solid(ctx, x - .02, y - .02, .24, .24, z + h, 5, 'metal');
+  vents(ctx, x + .2, y + .03, z + h * .45, 4, .14, 'right');
+}
+function teleporterArt(ctx, t, active, charge) {
+  solid(ctx, .15, .15, 2.7, 2.7, 15, 8, 'dark');
+  solid(ctx, .22, .22, 2.56, 2.56, 23, 4, 'light');
+  // Capacitor banks behind, and their conduits to the pylons.
+  for (const [x, y] of TELEPORTER_BANKS) { cylinder(ctx, x, y, 27, 30, 11, 'white'); cylinder(ctx, x, y, 57, 3, 9, 'metal'); }
+  pipe(ctx, TELEPORTER_CONDUITS[0], active ? 'blue' : 'metal', 6);
+  pipe(ctx, TELEPORTER_CONDUITS[1], active ? 'blue' : 'metal', 6);
+  if (active) { const [gx, gy] = floorPoint(1.5, 1.5, 28); oval(ctx, gx, gy, 118, 54, portalTint(.16)); }
+  // The ring stands between two pylons on a cradle.
+  solid(ctx, 1.05, 1.05, .9, .9, 27, 10, 'metal');
+  portalRing(ctx, 0, 3 * ISO_Y - 112, 72, t, active, charge, 1);
+  portalPylon(ctx, .78, 2.02, 27, 116);
+  portalPylon(ctx, 2.02, .78, 27, 116);
+  light(ctx, .88, 2.12, 150, active ? '#bfe0ff' : '#c9cfc6', active ? .7 + .25 * Math.sin(t * 2.4) : .35, 4);
+  light(ctx, 2.12, .88, 150, active ? '#bfe0ff' : '#c9cfc6', active ? .7 + .25 * Math.sin(t * 2.4 + 1) : .35, 4);
+  // The control desk on the front edge.
+  solid(ctx, 1.1, 2.42, .8, .24, 27, 15, 'white');
+  face(ctx, 1.14, 2.662, 30, .72, 8, '#34405a', 'left', '#7b8296');
+  for (let k = 0; k < 5; k++) face(ctx, 1.18 + .13 * k, 2.666, 33, .08, 3, k < (active ? 5 : Math.round(charge * 5)) ? '#9fd0ff' : '#6f7488');
+}
+function terminalArt(ctx, t, active, charge) {
+  solid(ctx, .12, .12, 1.76, 1.76, 12, 7, 'dark');
+  solid(ctx, .18, .18, 1.64, 1.64, 19, 4, 'light');
+  cylinder(ctx, 1.6, .38, 23, 22, 9, 'white');
+  pipe(ctx, TERMINAL_CONDUIT, active ? 'blue' : 'metal', 5);
+  if (active) { const [gx, gy] = floorPoint(1, 1, 24); oval(ctx, gx, gy, 76, 35, portalTint(.16)); }
+  solid(ctx, .72, .72, .56, .56, 23, 7, 'metal');
+  portalRing(ctx, 0, 2 * ISO_Y - 78, 47, t, active, charge, .7);
+  portalPylon(ctx, .45, 1.35, 23, 80);
+  portalPylon(ctx, 1.35, .45, 23, 80);
+  light(ctx, .55, 1.45, 108, active ? '#bfe0ff' : '#c9cfc6', active ? .7 + .25 * Math.sin(t * 2.4) : .35, 3.4);
+}
+const TELEPORTER_BANKS = [[.45, 2.45], [2.45, .45]];
+const TELEPORTER_CONDUITS = [[[.55, 2.3, 34], [.9, 1.95, 34], [1.1, 1.75, 34]], [[2.3, .55, 34], [1.95, .9, 34], [1.75, 1.1, 34]]];
+const TERMINAL_CONDUIT = [[1.55, .45, 30], [1.25, .75, 30]];
 const WORLD_ART = {tower: towerArt, tidal: tidalArt, intake: intakeArt, floating: floatingArt, wind: windArt, solar: solarArt,
   observatory: observatoryArt, gas: gasArt};
 function drawMachine(ctx, building, opts = {}) {
@@ -5846,6 +6593,8 @@ function drawMachine(ctx, building, opts = {}) {
   if (type === 'tokamak') tokamakArt(ctx, t, building.mods, opts.plasma ?? (opts.active ? .7 : 0), opts.stability ?? 1, opts.plasmaState ?? (opts.active ? 'stable' : 'offline'));
   if (type === 'fusionplant') fusionPlantArt(ctx, t, building.mods, opts.plasma ?? (opts.active ? .8 : 0), opts.stability ?? 1, opts.plasmaState ?? (opts.active ? 'stable' : 'offline'));
   if (WORLD_ART[type]) WORLD_ART[type](ctx, t, opts.active, level, opts.sun);
+  if (type === 'teleporter') teleporterArt(ctx, t, opts.active, opts.charge ?? (opts.active ? 1 : 0));
+  if (type === 'terminal') terminalArt(ctx, t, opts.active, opts.charge ?? (opts.active ? 1 : 0));
   if (spec.reactorTier !== undefined) {
     ctx.save();
     ctx.scale(spec.size / 2, spec.size / 2 * (spec.reactorTier === 0 ? .80 : .92));
@@ -6948,6 +7697,45 @@ function drawEffects(t) {
   }
   ctx.restore();
 }
+/* The weather on screen (2.9): a faint wash and a few streaks or specks
+   over the floor while a hazard blows, fading in and out with it. Thin and
+   pale on purpose, so the factory stays readable. Positions come from each
+   particle's number and the time, so nothing is kept or made per frame. */
+const WEATHER_WASH = {
+  storm: Array.from({length: 21}, (_, i) => 'rgba(96,118,140,' + i / 20 * .16 + ')'),
+  swell: Array.from({length: 21}, (_, i) => 'rgba(90,130,160,' + i / 20 * .09 + ')'),
+  dust: Array.from({length: 21}, (_, i) => 'rgba(196,150,92,' + i / 20 * .22 + ')'),
+  heat: Array.from({length: 21}, (_, i) => 'rgba(236,150,92,' + i / 20 * .10 + ')'),
+  cold: Array.from({length: 21}, (_, i) => 'rgba(170,205,235,' + i / 20 * .16 + ')')
+};
+const WEATHER_MARK = {storm: '#5f7c93', swell: '#6f93ad', dust: '#a77a46', heat: '#d79a6a', cold: '#8fb0cc'};
+const scatter = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+function drawWeather(t) {
+  const env = state.env;
+  if (!env || env.phase !== 'hazard' || env.intensity <= .01) return;
+  const kind = env.kind, k = env.intensity * (.55 + .15 * env.severity);
+  ctx.save();
+  ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  ctx.fillStyle = WEATHER_WASH[kind][Math.round(clamp(k, 0, 1) * 20)];
+  ctx.fillRect(0, 0, width, height);
+  const count = kind === 'heat' ? 0 : Math.round((kind === 'swell' ? 18 : kind === 'cold' ? 60 : kind === 'dust' ? 160 : 90) * k);
+  const span = width + 240, drop = height + 160;
+  ctx.globalAlpha = Math.min(1, .35 + k * .5);
+  ctx.strokeStyle = WEATHER_MARK[kind]; ctx.fillStyle = WEATHER_MARK[kind];
+  ctx.lineWidth = kind === 'storm' ? 1.1 : 1;
+  ctx.beginPath();
+  for (let i = 0; i < count; i++) {
+    const speed = kind === 'storm' ? 520 + 240 * scatter(i, 3) : kind === 'dust' ? 260 + 160 * scatter(i, 3) : 40 + 30 * scatter(i, 3);
+    const x = (scatter(i, 1) * span + t * speed) % span - 120;
+    const y = kind === 'cold' ? (scatter(i, 2) * drop + t * (30 + 25 * scatter(i, 4))) % drop - 80 :
+      kind === 'storm' ? (scatter(i, 2) * drop + t * speed * .55) % drop - 80 : scatter(i, 2) * height + Math.sin(t * 1.3 + i) * 6;
+    if (kind === 'storm') { ctx.moveTo(x, y); ctx.lineTo(x - 16, y - 9); }
+    else if (kind === 'swell') { ctx.moveTo(x, y); ctx.lineTo(x + 26, y); }
+    else ctx.rect(x, y, kind === 'dust' ? 3.4 : 2, kind === 'dust' ? 1.3 : 2);
+  }
+  if (kind === 'storm' || kind === 'swell') ctx.stroke(); else ctx.fill();
+  ctx.restore();
+}
 function pop(building, text, color, count = 10) {
   if (!building) return;
   const size = MACHINES[building.type].size, x = building.x + size * .5, y = building.y + size * .5;
@@ -7144,6 +7932,7 @@ function renderWorld(t, dt) {
   }
   paintFigures(Infinity, null);
   drawEffects(t);
+  drawWeather(still ? 0 : t);
   updateTags();
   let visibleTechnician;
   if (!placement && !down.size) {
@@ -7193,8 +7982,10 @@ function renderWorld(t, dt) {
     }
     const reactor = isReactor(b.type);
     const fusion = isFusion(b);
+    const transport = isTransport(b);
     const working = isTower(b.type) ? (state.coolingSupply ?? 1) > 0 && reactorsInRange(state, b) > 0 :
-      isLine(b) ? b.status === 'running' && !b.hold && (b.supply ?? 1) > 0 : active && !(reactor && b.shutdown);
+      isLine(b) ? b.status === 'running' && !b.hold && (b.supply ?? 1) > 0 :
+      transport ? transportOnline(b) && (b.type === 'teleporter' || siteConnected(game, state.world)) : active && !(reactor && b.shutdown);
     drawMachine(ctx, b, {time: still ? 0 : t, active: working, fill, crew, research: state.projects.length > 0, selected: b.id === selectedId,
       heat: reactor ? b.heat ?? 0 : 0, shutdown: reactor && !!b.shutdown,
       plasma: fusion ? b.plasma : 0, stability: fusion ? b.stability : 0, plasmaState: fusion ? tokamakState(b) : '',
@@ -7202,7 +7993,7 @@ function renderWorld(t, dt) {
         b.type === 'fuelproc' ? b.progress / fuelBatchEnergy(state, b.recipe) :
         b.type === 'fabricator' ? b.progress / componentBatchEnergy(b.recipe) : -1,
       store: b.type === 'isostore' ? isotopeStock(state.materials) / isotopeCapacity(state) : 0,
-      sun: daylight(state, MACHINES[b.type]),
+      sun: daylight(state, MACHINES[b.type]), charge: transport ? (b.charge || 0) / MACHINES[b.type].charge : 0,
       hovered: b.id === hoverId, pulse: b.type === 'manual' ? Math.max(0, 1 - (t - lastSplit) / .54) : 0,
       rise, alpha: .48 + age * .52});
   }
@@ -7414,7 +8205,7 @@ let pendingDismantle = null;
 const panel = $('panel'), buildMenu = $('build-menu'), techMenu = $('tech-menu'), settingsMenu = $('settings-menu');
 const narrowScreen = matchMedia('(max-width: 680px)');
 const legacyMenu = $('legacy-menu'), reader = $('reader'), discoveryMenu = $('discovery-menu'), programmeMenu = $('programme-menu');
-const materialsMenu = $('materials-menu');
+const materialsMenu = $('materials-menu'), environmentMenu = $('environment-menu'), networkMenu = $('network-menu');
 /* On a narrow screen the top bar is as tall as its buttons need; the
    stylesheet places the floor name and the panels below it from --hud. */
 {
@@ -7423,7 +8214,7 @@ const materialsMenu = $('materials-menu');
   if (window.ResizeObserver) new ResizeObserver(measure).observe(hud);
   measure();
 }
-const surfaces = [panel, buildMenu, techMenu, settingsMenu, legacyMenu, reader, discoveryMenu, programmeMenu, materialsMenu];
+const surfaces = [panel, buildMenu, techMenu, settingsMenu, legacyMenu, reader, discoveryMenu, programmeMenu, materialsMenu, environmentMenu, networkMenu];
 const uiNumbers = {flux: state.bank.flux, energy: state.energy, rate: netOutput(state)};
 let lastSave = 0, resetting = false;
 function saveText(message, failed = false) {
@@ -7472,7 +8263,9 @@ function exportSave() {
 function exportGame() {
   const copy = document.documentElement.cloneNode(true);
   for (const id of ['machine-labels', 'crew-name', 'panel', 'build-menu', 'tech-menu', 'settings-menu', 'legacy-menu', 'reader', 'hover-card', 'discovery-menu', 'discovery-note', 'world-switch']) copy.querySelector('#' + id).replaceChildren();
-  for (const id of ['panel', 'build-menu', 'tech-menu', 'settings-menu', 'legacy-menu', 'reader', 'hover-card', 'discovery-menu', 'programme-menu', 'programme-tracker', 'discovery-note', 'offline-summary', 'venture-result', 'world-switch', 'legacy-button', 'materials-button', 'materials-menu', 'stage-note', 'crew-name', 'placement-note', 'move-note', 'toast']) copy.querySelector('#' + id).hidden = true;
+  for (const id of ['panel', 'build-menu', 'tech-menu', 'settings-menu', 'legacy-menu', 'reader', 'hover-card', 'discovery-menu', 'programme-menu', 'programme-tracker', 'discovery-note', 'offline-summary', 'venture-result', 'world-switch', 'legacy-button', 'materials-button', 'materials-menu', 'stage-note', 'crew-name', 'placement-note', 'move-note', 'toast',
+    'environment-menu', 'network-menu', 'network-button', 'portal']) copy.querySelector('#' + id).hidden = true;
+  for (const id of ['environment-menu', 'network-menu']) copy.querySelector('#' + id).replaceChildren();
   for (const id of ['world', 'zoom-value', 'coordinates', 'hud-energy', 'save-status', 'build-button']) copy.querySelector('#' + id).removeAttribute('style');
   copy.querySelector('#world').className = '';
   download(new Blob(['<!doctype html>\n' + copy.outerHTML], {type: 'text/html'}), 'critical-mass.html');
@@ -7542,20 +8335,29 @@ function renderSwitcher() {
   if (nav.hidden) return;
   nav.innerHTML = open.map(id => '<button class="world-chip' + (id === game.current ? ' active' : '') + '" data-world="' + id + '"' +
     ' title="' + WORLDS[id].note + '"><i></i><span>' + WORLDS[id].name + '</span><b id="world-rate-' + id + '"></b></button>').join('') +
-    '<p>' + WORLDS[game.current].note + '</p><small>TAB SWITCHES FLOOR · EVERY OTHER FLOOR +' +
-    Math.round(ECONOMY.worldLinkBonus * 100) + '% OUTPUT</small>';
+    '<p>' + WORLDS[game.current].note + '</p><button class="weather-line" data-env="1" id="weather-line" title="Weather and maintenance"></button>' +
+    '<em class="presence" id="site-presence" hidden></em>' +
+    '<small>TAB SWITCHES FLOOR · EVERY OTHER FLOOR +' + Math.round(ECONOMY.worldLinkBonus * 100) + '% OUTPUT</small>';
   updateSwitcher();
 }
 function updateSwitcher() {
-  if ($('world-switch').hidden) return;
+  if ($('world-switch').hidden) { updatePresence(); return; }
   for (const [id, floor] of Object.entries(game.worlds)) {
     const full = floor.energy >= totalCapacity(floor) - .0001;
     setText('world-rate-' + id, full ? 'FULL' : powerText(netOutput(floor)));
   }
+  const line = $('weather-line');
+  if (line) {
+    setText('weather-line', weatherLine(state));
+    const phase = envOf(state).phase;
+    if (line.dataset.phase !== phase) { line.dataset.phase = phase; line.className = 'weather-line ' + phase; }
+  }
+  updatePresence();
 }
 $('world-switch').addEventListener('click', e => {
   const chip = e.target.closest('[data-world]');
   if (chip) switchWorld(chip.dataset.world);
+  else if (e.target.closest('[data-env]')) openEnvironment();
 });
 $('save-input').addEventListener('change', async e => {
   const file = e.target.files[0];
@@ -7693,6 +8495,8 @@ function renderMachine(b) {
     inner = fabricatorPanel(b);
   } else if (isFusion(b)) {
     inner = tokamakPanel(b);
+  } else if (isTransport(b)) {
+    inner = transportPanel(b);
   } else if (b.type === 'isostore') {
     inner = stats([['PLANT STORE', 'store-used', '0 / 50'], ['FREE', 'store-free', '50'], ['THIS FACILITY', 'store-own', '100']]) +
       '<div class="storage-meter"><i id="store-meter"></i></div><p id="store-note"></p>' + upgradeMarkup(b);
@@ -7706,7 +8510,7 @@ function renderMachine(b) {
   }
   panel.innerHTML = heading(spec.category, spec.color) + '<div class="panel-body"><h1>' + machineName(b) + '</h1><p>' + spec.description + '</p>' +
     readLink(b.type) +
-    inner + dismantleMarkup(b) + '</div>';
+    inner + wearMarkup(b) + dismantleMarkup(b) + '</div>';
   updateMachine();
 }
 function upgradeMarkup(b, prefix = '') {
@@ -7828,6 +8632,8 @@ function updateMachine() {
     updateFabricatorPanel(b);
   } else if (isFusion(b)) {
     updateTokamakPanel(b);
+  } else if (isTransport(b)) {
+    updateTransportPanel(b);
   } else if (b.type === 'fuelproc') {
     updateFuelPanel(b);
     updateUpgrade(b);
@@ -7894,9 +8700,10 @@ function updateMachine() {
       'Lowers where each reactor in range settles. More towers help, each a little less.');
   } else {
     setText('machine-output', powerText(machineOutput(state, b)));
-    setText('machine-status', fill >= .9999 ? 'Storage full' : 'Operating');
+    setText('machine-status', fill >= .9999 ? 'Storage full' : b.type === 'wind' && envOf(state).windFactor === 0 ? 'Stopped: storm' : 'Operating');
   }
   updateUpgrade(b);
+  updateWear(b);
   updateDismantle(b);
 }
 function drawMarket() {
@@ -7929,7 +8736,7 @@ function sell(fraction, automatic = false, result = null) {
 }
 /* What can be built on a floor: the common machines and that floor's own. */
 function catalogFor(id) {
-  return Object.entries(MACHINES).filter(([, spec]) => spec.cost && (!spec.world || spec.world === id));
+  return Object.entries(MACHINES).filter(([, spec]) => spec.cost && machineAllowed(spec, id));
 }
 let constructionCatalog = catalogFor(game.current);
 function openBuild() {
@@ -7954,7 +8761,7 @@ function updateBuild() {
       const effect = spec.rate ? '+' + powerText(spec.rate) : spec.capacity ? '+' + energyText(spec.capacity) + ' storage' :
         spec.cooling ? '−' + spec.cooling + ' heat · ' + powerText(spec.draw) : spec.store ? '+' + spec.store + (type === 'fuelproc' ? ' g fuel tanks' : ' isotope units') :
         spec.aura ? Object.entries(spec.aura).map(([stat, by]) => '+' + Math.round((by - 1) * 100) + '% ' + stat).join(' ') :
-        spec.fusion ? '+ ' + partsText(spec.parts) : 'Technology tree';
+        spec.fusion || spec.transport ? '+ ' + partsText(spec.parts) : 'Technology tree';
       return '<button class="build-item" data-action="place-' + type + '" id="build-' + type + '">' + preview + '<span><strong>' +
         spec.name + '</strong><small>' + spec.short + '</small><small class="build-rule" id="rule-' + type + '"></small></span><span class="build-price">' + money(spec.cost, 0) +
         '<small>' + effect + '</small></span></button>';
@@ -8362,6 +9169,12 @@ function showAway(summary) {
       ' drawn · ' + Object.entries(summary.fusionFuel || {}).map(([key, g]) => gramsText(g) + ' ' + FUELS[key].symbol).join(', ') + ' burnt</dd>' : '') +
     ((summary.milestones || []).length ? '<dt>Fusion milestones</dt><dd>' + summary.milestones.map(key => FUSION_MILESTONES[key].name).join(', ') + '</dd>' : '') +
     ((summary.experiments || []).length ? '<dt>Fusion experiment levels</dt><dd>' + summary.experiments.map(key => FUSION_EXPERIMENTS[key].name).join(', ') + '</dd>' : '') +
+    (Object.keys(summary.hazards || {}).length ? '<dt>Weather</dt><dd>' + Object.entries(summary.hazards).map(([key, n]) => {
+      const [floor, kind] = key.split(':');
+      return n + ' × ' + ENVIRONMENT.floors[floor].hazards[kind].name.toLowerCase() + ' at ' + siteName(floor);
+    }).join(', ') + '</dd>' : '') +
+    (summary.maintenance > 0 ? '<dt>Automatic maintenance</dt><dd>' + money(summary.maintenance, 0) + '</dd>' : '') +
+    (summary.transport > 0 ? '<dt>Teleportation fields</dt><dd>' + energyText(summary.transport) + ' drawn</dd>' : '') +
     '<dt>Research progress</dt><dd>' + (rows ? Math.round(summary.researchEfficiency * 100) + '% speed' : 'Nothing running') + '</dd></dl>' +
     (rows ? '<ul>' + rows + '</ul>' : '') +
     '<p>Away, the plant runs at ' + Math.round(summary.efficiency * 100) + '% of its electricity and research at ' + Math.round(summary.researchEfficiency * 100) +
@@ -8372,7 +9185,7 @@ function showAway(summary) {
 function researchCompleted(key) {
   const opened = Object.keys(WORLDS).find(id => WORLDS[id].tech === key);
   if (opened) { linkGame(game); renderSwitcher(); }
-  toast(opened ? WORLDS[opened].name + ' is open · Switch floor at the top left or press Tab' : 'Research complete · ' + TECH[key].name);
+  toast(opened ? cap(siteName(opened)) + ' is open · Switch floor at the top left or press Tab' : 'Research complete · ' + TECH[key].name);
   techSignature = '';
   pop(state.buildings.find(b => b.id === selectedId && b.type === 'lab') || state.buildings.find(b => b.type === 'lab'), 'RESEARCH COMPLETE', '#795992', 16);
   sound('research'); saveGame();
@@ -8547,6 +9360,14 @@ function renderDiscoveries() {
 }
 /* Fusion milestones (2.7), under the discoveries once fusion research has begun or one is reached. */
 function milestoneStrip() {
+  const first = game.network.first;
+  const teleport = first || done(state, 'quantumTransport') ? '<h2 class="milestone-heading">Teleportation</h2><div class="tok-milestones"><div class="tok-milestone' +
+    (first ? ' reached' : '') + '"><span>First teleportation<small>' + (first ? 'From ' + siteName(first.from) + ' to ' + siteName(first.to) +
+    '. Kept for good, through Scientific Legacy.' : 'Travel by the transport network for the first time. Kept for good, through Scientific Legacy.') +
+    '</small></span><b>' + (first ? 'Reached ' + discoveryDate(first.at) : 'Not yet') + '</b></div></div>' : '';
+  return fusionStrip() + teleport;
+}
+function fusionStrip() {
   if (!done(state, 'plasma') && !Object.values(game.milestones).some(Boolean)) return '';
   return '<h2 class="milestone-heading">Fusion milestones</h2><div class="tok-milestones">' + Object.entries(FUSION_MILESTONES).map(([key, m]) =>
     '<div class="tok-milestone' + (game.milestones[key] ? ' reached' : '') + '"><span>' + m.name + '<small>' + m.text + '</small></span><b>' +
@@ -8843,7 +9664,7 @@ function tokamakAction(what) {
 function tokamakEvent(b, floor, what) {
   if (what !== 'shutdown') return;
   pop(floor === state ? b : null, 'PLASMA RELEASED', '#6b6f86', 12);
-  toast(machineName(b) + (floor === state ? '' : ' on ' + WORLDS[floor.world].name) + ' shut down safely · ' + (SHUTDOWN_REASONS[b.reason] || '') +
+  toast(machineName(b) + (floor === state ? '' : ' on ' + siteName(floor.world)) + ' shut down safely · ' + (SHUTDOWN_REASONS[b.reason] || '') +
     (plasmaSpec(b).priorities && b.auto && AUTO_RESTART.includes(b.reason) ? ' It restarts by itself when it can.' : ''));
   sound('ui'); saveGame();
 }
@@ -9492,8 +10313,10 @@ function renderLegacy() {
       '<div class="legacy-lists"><div><span class="section-label">YOU LOSE</span><ul><li>Every machine on every floor</li><li>Every technology</li><li>Common and Uncommon discoveries</li><li>The other floors, until researched again</li><li>Flux in the bank</li><li>A running experiment or uncollected result, not refunded</li>' +
       (done(state, 'isotopes') || materialsValue(game) > 0 ? '<li>Isotopes in stock, worth ' + money(materialsValue(game), 0) + ' now, and any batch being made</li>' : '') +
       (componentsShown() ? '<li>Manufactured components in stock (' + amount(componentTotal()) + '), research precision and every reactor fitting</li>' : '') +
-      (fuelShown() ? '<li>Fusion fuel in stock, ' + gramsText(game.fuel.deuterium) + ' of deuterium and ' + gramsText(game.fuel.tritium) + ' of tritium, and every processor with its tanks</li>' : '') + '</ul></div>' +
-      '<div><span class="section-label">YOU KEEP</span><ul><li>Legacy points and perks</li><li>Anything read in the Library</li><li>Rare and rarer discoveries</li><li>Settings</li></ul></div></div>' +
+      (fuelShown() ? '<li>Fusion fuel in stock, ' + gramsText(game.fuel.deuterium) + ' of deuterium and ' + gramsText(game.fuel.tritium) + ' of tritium, and every processor with its tanks</li>' : '') +
+      (game.worlds.seren ? '<li>Weather protection on every floor, and the Central Teleporter and terminals with them</li>' : '') + '</ul></div>' +
+      '<div><span class="section-label">YOU KEEP</span><ul><li>Legacy points and perks</li><li>Anything read in the Library</li><li>Rare and rarer discoveries</li>' +
+      (game.network.first ? '<li>The record of your first teleportation</li>' : '') + '<li>Settings</li></ul></div></div>' +
       '<div class="settings-row">' + (legacyConfirming ?
         action('Yes, begin again', 'legacy-confirm', {type: 'danger'}) + action('Keep this plant', 'legacy-cancel', {type: 'alt'}) :
         action('Begin again', 'legacy-begin', {full: true, disabled: !pending, right: pending ? '+' + pending + ' PT' : ''})) + '</div>' +
@@ -9551,6 +10374,13 @@ function buttonAction(e) {
   else if (key.startsWith('materials-upgrade-')) upgradeStore(key.slice(18));
   else if (key.startsWith('materials-order-')) changeOrder(key.slice(16));
   else if (key === 'programme-open') openProgramme();
+  else if (key.startsWith('env-')) environmentAction(key.slice(4));
+  else if (key.startsWith('net-')) networkAction(key.slice(4));
+  else if (key === 'service') {
+    const b = state.buildings.find(item => item.id === selectedId);
+    const cost = b ? serviceMachine(state, b) : 0;
+    if (cost > 0) { sound('buy'); toast(machineName(b) + ' serviced · ' + money(cost, 0)); updateMachine(); saveGame(); }
+  }
   else if (key === 'programme-tracker') { game.settings.tracker = game.settings.tracker === false; trackerSignature = ''; updateProgramme(); saveGame(); }
   else if (key === 'reactor-controller' || key === 'reactor-auto') {
     const b = state.buildings.find(item => item.id === selectedId);
@@ -9676,9 +10506,304 @@ panel.addEventListener('input', e => {
 panel.addEventListener('change', e => {
   if (['reactor-power', 'control-target', 'tok-heating', 'tok-confinement'].includes(e.target.id)) { sound('ui'); saveGame(); }
 });
+/* Weather, wear and maintenance (2.9). */
+const hazardName = (floor, kind) => ENVIRONMENT.floors[floor].hazards[kind].name;
+const severityName = severity => ENVIRONMENT.severities[severity].name;
+const windText = v => Math.round(v) + ' m/s';
+const degrees = c => (c < 0 ? '−' : '') + Math.abs(Math.round(c)) + ' °C';
+const minutesText = seconds => seconds >= 90 ? Math.round(seconds / 60) + ' min' : Math.max(0, Math.round(seconds)) + ' s';
+const signedPercent = f => (f >= 0 ? '+' : '−') + Math.round(Math.abs(f) * 100) + '%';
+/* One line for the floor's weather, under the floor selector. */
+function weatherLine(floor) {
+  const env = floor.env;
+  if (!env || !weatherClimate(floor)) return 'SHELTERED · NO WEATHER HAZARDS';
+  const t = floor.time;
+  const reading = floor.world === 'seren' ? windText(env.wind) + ' · ' + env.waves.toFixed(1) + ' m waves' :
+    degrees(env.temp) + ' · ' + windText(env.wind) + (floor.dust > .005 ? ' · dust ' + Math.round(floor.dust * 100) + '%' : '');
+  if (env.phase === 'hazard') return (severityName(env.severity) + ' ' + hazardName(floor.world, env.kind)).toUpperCase() + ' · ' + reading + ' · ' + minutesText(env.end - t) + ' left';
+  if (env.phase === 'warning') return 'FORECAST: ' + (severityName(env.forecastSeverity) + ' ' + hazardName(floor.world, env.forecast)).toUpperCase() + ' IN ' + minutesText(env.forecastAt - t).toUpperCase();
+  return (floor.world === 'seren' ? 'CALM SEAS' : 'CLEAR') + ' · ' + reading;
+}
+/* Told once each: a hazard forecast, beginning and passing, on any floor. */
+function weatherNotice(floor, phase, kind, severity) {
+  const name = severityName(severity) + ' ' + hazardName(floor.world, kind).toLowerCase(), where = siteName(floor.world);
+  toast(phase === 'warning' ? 'Forecast for ' + where + ': ' + name + ' in ' + minutesText(ENVIRONMENT.warn) + '.' :
+    phase === 'hazard' ? name[0].toUpperCase() + name.slice(1) + ' at ' + where + '. See the weather line for what it does.' :
+    'The ' + hazardName(floor.world, kind).toLowerCase() + ' at ' + where + ' has passed.');
+  if (floor === state) envSignature = '';
+}
+/* In person or looking from afar (2.9). Shown once there is a network. */
+function updatePresence() {
+  const node = $('site-presence'), n = game.network;
+  const shown = !!hubOf(game) || n.jumps > 0 || n.location !== TRANSPORT.home;
+  // From the moment teleportation research can begin (review fix).
+  $('network-button').hidden = !(shown || researchStatus(state, 'quantumTransport') !== 'locked');
+  if (!node) return;
+  node.hidden = !shown;
+  if (shown) setText('site-presence', n.location === game.current ? 'YOU ARE HERE IN PERSON' : 'REMOTE VIEW · YOU ARE AT ' + WORLDS[n.location].floor);
+  node.classList.toggle('away', n.location !== game.current);
+}
+let envSignature = '';
+function openEnvironment() {
+  cancelRelocation();
+  if (!environmentMenu.hidden) { closeAll(); return; }
+  cancelPlacement(); closeAll(environmentMenu); environmentMenu.hidden = false;
+  envSignature = ''; renderEnvironment(); sound('ui');
+}
+function effectLines(floor) {
+  const env = floor.env, climate = weatherClimate(floor), lines = [];
+  const perHour = rate => Math.round(rate * 1000) / 10 + '% an hour';
+  if (floor.world === 'seren') {
+    lines.push(['Salt air', 'Outdoor machines wear ' + perHour(env.wear) + ', corrosion and spray together' + (hasProtection(floor, 'anticorrosion') ? ' (treated)' : '')]);
+    if (env.marineWear > .0005) lines.push(['Waves', 'Tidal turbines, the floating reactor, cooling loops and wind turbines wear ' + perHour(env.marineWear) + ' more']);
+  } else {
+    lines.push(['Abrasion', 'Outdoor machines wear ' + perHour(env.wear) + (floor.dust > .01 ? ', more with dust settled' : '')]);
+    lines.push(['Dust', Math.round((floor.dust || 0) * 100) + '% settled, ' + perHour(env.settle) + ' more' + (floor.autoService ? '; cleared at ' + Math.round(climate.cleanAt * 100) + '%' : '')]);
+    if (env.solarFactor < .999) lines.push(['Solar fields', signedPercent(env.solarFactor - 1) + ' from dust in the air and on the panels']);
+    if (env.coldLoss > .001) lines.push(['Cold', 'Automatic splitters, wind turbines and solar fields ' + signedPercent(-env.coldLoss)]);
+    if (Math.abs(env.heatOffset) > .05) lines.push(['Reactors', 'Settle ' + (env.heatOffset > 0 ? Math.round(env.heatOffset * 10) / 10 + ' hotter' : Math.round(-env.heatOffset * 10) / 10 + ' cooler')]);
+    if (Math.abs(env.coolingFactor - 1) > .001) lines.push(['Cooling towers', signedPercent(env.coolingFactor - 1) + ' cooling']);
+  }
+  const winds = floor.buildings.some(b => b.type === 'wind');
+  if (winds) lines.push(['Wind turbines', env.windFactor === 0 ? 'Stopped: the wind is above ' + ENVIRONMENT.wind.cutOut + ' m/s' :
+    env.wind >= ENVIRONMENT.wind.cutOut ? 'Riding through the storm at ' + Math.round(env.windFactor * 100) + '%' :
+    env.windFactor > 1.001 ? signedPercent(env.windFactor - 1) + ' in strong wind' : 'Usual output']);
+  return lines;
+}
+/* The panel is built again only when something it is made of changes: the
+   floor, the hazard, a protection, the maintenance switch. Readings, wear,
+   prices and the other sites are written into it in place every tenth of a
+   second, so a focused or half-pressed button is never replaced (review fix). */
+function renderEnvironment() {
+  if (environmentMenu.hidden) return;
+  const floor = state, env = floor.env, climate = weatherClimate(floor);
+  const wear = floor.buildings.filter(b => isWearable(b.type));
+  const kinds = [...new Set(wear.map(b => b.type))];
+  const signature = floor.world + '|' + (env ? [env.phase === 'hazard' ? env.kind + env.severity : env.phase === 'warning' ? 'w' + env.forecast + env.forecastSeverity : 'calm',
+    floor.autoService, Object.keys(floor.protect).join(), kinds.join(), onSite(floor)].join('|') : '') + '|' + Object.keys(game.worlds).join();
+  if (signature !== envSignature) {
+    envSignature = signature;
+    environmentMenu.innerHTML = heading('Environment', '#5f8fa8') + '<div class="panel-body">' + environmentMarkup(floor, env, climate, kinds) + '</div>';
+  }
+  updateEnvironment(floor, env, climate, wear, kinds);
+}
+function environmentMarkup(floor, env, climate, kinds) {
+  let body = '<div class="tech-header"><h2>' + WORLDS[floor.world].name + '</h2><span>' + (climate ? climate.climate.toUpperCase() : 'SHELTERED') + '</span></div>';
+  if (!climate) {
+    body += '<p>The Mainland is sheltered. It has no weather hazards, and nothing here wears. Dogger Park and the Gobi Desert each have their own weather, worked out from their own clocks, whether you are looking at them or not, and while the game is closed.</p>';
+  } else {
+    const hazard = env.phase === 'hazard', sev = hazard ? env.severity : -1;
+    body += '<div class="env-now ' + env.phase + '"><span class="section-label">CURRENT CONDITIONS</span><strong>' +
+      (hazard ? severityName(env.severity) + ' ' + hazardName(floor.world, env.kind).toLowerCase() : floor.world === 'seren' ? 'Calm seas' : 'Clear') + '</strong>' +
+      '<div class="env-severity" aria-label="Hazard severity">' + [0, 1, 2].map(i => '<i class="' + (i <= sev ? 'on' : '') + '"></i>').join('') + '</div>' +
+      '<small id="env-desc"></small></div>' +
+      stats([['TEMPERATURE', 'env-temp', ''], ['WIND', 'env-wind', ''], floor.world === 'seren' ? ['WAVES', 'env-waves', ''] : ['DUST SETTLED', 'env-dust', '']]) +
+      stats([['SEVERITY', 'env-sev', hazard ? severityName(env.severity) : 'None'], ['REMAINING', 'env-left', ''], ['NEXT HAZARD', 'env-next', '']]) +
+      '<span class="section-label">WHAT THE WEATHER IS DOING</span><dl class="env-effects" id="env-effects"></dl>' +
+      '<span class="section-label">MACHINERY AFFECTED</span>' + (kinds.length ? '<div class="env-machines" id="env-machines"></div>' :
+        '<p>No machine here stands outside yet. Storage, the exchange, laboratories, production lines, fusion and teleportation are sheltered.</p>');
+    body += '<span class="section-label">MAINTENANCE</span><p>Servicing takes a machine back to as good as new for ' + Math.round(ENVIRONMENT.wear.service * 100) +
+      '% of what it cost, times its wear' + (climate.clean ? '; clearing settled dust costs up to ' + money(climate.clean, 0) : '') + '. ' +
+      (onSite(floor) ? 'You are here in person, so it costs half.' : 'It costs half on the floor you are at in person.') + ' Wear never stops or destroys a machine: at 100% it does ' +
+      Math.round((1 - ENVIRONMENT.wear.effect) * 100) + '% of its work.</p><div class="settings-row">' +
+      action(floor.autoService ? 'Automatic maintenance: on' : 'Automatic maintenance: off', 'env-auto', {type: 'alt'}) +
+      action('Service everything', 'env-service', {id: 'env-service-btn', right: '<span id="env-service-cost"></span>'}) + '</div>' +
+      '<div class="inline-status" id="env-spent"></div>';
+    body += '<span class="section-label">PROTECTION</span><div class="env-protect">' + Object.entries(climate.protections).map(([key, spec]) => {
+      const installed = hasProtection(floor, key);
+      return '<div class="' + (installed ? 'installed' : '') + '"><span><strong>' + spec.name + '</strong><small>' + spec.text + '</small></span>' +
+        (installed ? '<b>INSTALLED</b>' : action('Install', 'env-protect-' + key, {id: 'env-protect-btn-' + key,
+          right: money(spec.flux, 0) + (Object.keys(spec.parts).length ? ' + ' + partsText(spec.parts) : '')}) +
+          '<small class="build-rule" id="env-protect-why-' + key + '"></small>') + '</div>';
+    }).join('') + '</div><p class="keep-legend"><span class="keep-tag">TEMPORARY</span> Protection, wear and the weather record go with the floor if you begin again with Scientific Legacy.</p>';
+  }
+  const others = Object.values(game.worlds).filter(f => f !== floor);
+  if (others.length) body += '<span class="section-label">OTHER SITES</span><div class="env-others">' + others.map(f =>
+    '<button data-action="env-floor-' + f.world + '"><span>' + WORLDS[f.world].name + '</span><small id="env-other-' + f.world + '"></small></button>').join('') + '</div>';
+  return body;
+}
+function setHtml(id, html) {
+  const el = $(id);
+  if (el && el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+}
+function updateEnvironment(floor, env, climate, wear, kinds) {
+  for (const f of Object.values(game.worlds)) if (f !== floor) setText('env-other-' + f.world, weatherLine(f));
+  if (!climate) return;
+  const t = floor.time, hazard = env.phase === 'hazard', soon = env.forecastAt - t <= ENVIRONMENT.warn;
+  setText('env-desc', hazard ? climate.hazards[env.kind].text : env.phase === 'warning' ? 'Forecast: ' + severityName(env.forecastSeverity).toLowerCase() + ' ' +
+    hazardName(floor.world, env.forecast).toLowerCase() + ' in ' + minutesText(env.forecastAt - t) + '. ' + climate.hazards[env.forecast].text :
+    'No hazard forecast for the next ' + minutesText(ENVIRONMENT.warn) + '. Forecasts come ' + minutesText(ENVIRONMENT.warn) + ' ahead.');
+  setText('env-temp', degrees(env.temp)); setText('env-wind', windText(env.wind));
+  setText('env-waves', env.waves.toFixed(1) + ' m'); setText('env-dust', Math.round((floor.dust || 0) * 100) + '%');
+  setText('env-left', hazard ? minutesText(env.end - t) : '·');
+  setText('env-next', soon ? minutesText(env.forecastAt - t) : 'Not yet forecast');
+  setHtml('env-effects', effectLines(floor).map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join(''));
+  setHtml('env-machines', kinds.map(type => {
+    const list = wear.filter(b => b.type === type), average = list.reduce((sum, b) => sum + (b.wear || 0), 0) / list.length;
+    return '<div><span>' + MACHINES[type].name + (list.length > 1 ? ' × ' + list.length : '') + '</span><b>' + Math.round(average * 100) + '% worn</b><small>' +
+      (average > .005 ? signedPercent(-ENVIRONMENT.wear.effect * average) + ' work' : 'As new') + '</small></div>';
+  }).join(''));
+  const all = serviceAllCost(floor), button = $('env-service-btn');
+  if (button) button.disabled = all <= 0 || floor.bank.flux < 1;
+  setText('env-service-cost', all > 0 ? money(all, 0) : 'Nothing to do');
+  setText('env-spent', (floor.autoService ? 'Services any machine past ' + Math.round(ENVIRONMENT.wear.autoAt * 100) + '% wear while there is Flux for it, here and while the game is closed. ' : '') +
+    'Spent on maintenance this run: ' + money(floor.maintenance || 0, 0));
+  for (const key of Object.keys(climate.protections)) {
+    const b = $('env-protect-btn-' + key);
+    if (!b) continue;
+    const blocker = protectionBlocker(floor, key);
+    b.disabled = !!blocker; setText('env-protect-why-' + key, blocker);
+  }
+}
+function environmentAction(what) {
+  if (what === 'auto') { setAutoService(state, !state.autoService); sound('ui'); }
+  else if (what === 'service') {
+    const cost = serviceAll(state);
+    if (cost > 0) { sound('buy'); toast('Serviced · ' + money(cost, 0)); }
+  } else if (what.startsWith('protect-')) {
+    const key = what.slice(8);
+    if (installProtection(state, key)) { sound('buy'); toast(protectionSpec(state, key).name + ' installed on ' + siteName(state.world)); }
+  } else if (what.startsWith('floor-')) { switchWorld(what.slice(6)); openEnvironment(); return; }
+  envSignature = ''; renderEnvironment(); saveGame();
+}
+/* A machine's own wear, in its panel. */
+function wearMarkup(b) {
+  if (!isWearable(b.type) || !weatherClimate(state)) return '';
+  return '<span class="section-label">WEATHER AND WEAR</span>' + stats([['WEAR', 'wear-value', '0%'], ['EFFECT', 'wear-effect', 'None'], ['WEATHER', 'wear-weather', 'Calm']]) +
+    '<div class="storage-meter wear-meter"><i id="wear-bar"></i></div>' +
+    action('Service', 'service', {full: true, id: 'service-btn', right: '<span id="service-cost"></span>'}) + '<div class="inline-status" id="wear-note"></div>';
+}
+function updateWear(b) {
+  if (!$('wear-value')) return;
+  const env = envOf(state), wear = b.wear || 0, cost = serviceCost(state, b);
+  setText('wear-value', Math.round(wear * 100) + '%');
+  setText('wear-effect', wear > .005 ? signedPercent(-ENVIRONMENT.wear.effect * wear) + ' work' : 'None');
+  // Output, or for a cooling tower its cooling (review fix).
+  const factor = isTower(b.type) ? env.coolingFactor : weatherOutput(state, b) / wearFactor(b);
+  setText('wear-weather', Math.abs(factor - 1) > .005 ? signedPercent(factor - 1) + (isTower(b.type) ? ' cooling' : '') : env.phase === 'hazard' ? 'No effect' : 'Calm');
+  setWidth('wear-bar', wear * 100);
+  setText('service-cost', cost > 0 ? money(cost, 0) : 'As new');
+  $('service-btn').disabled = !(wear > 0) || state.bank.flux < cost;
+  const rate = env.wear + (ENVIRONMENT.marine.includes(b.type) ? env.marineWear : 0);
+  setText('wear-note', 'Wearing ' + Math.round(rate * 1000) / 10 + '% an hour now' + (state.autoService ? ' · Serviced automatically at ' + Math.round(ENVIRONMENT.wear.autoAt * 100) + '%' : ' · Automatic maintenance is off') +
+    (onSite(state) ? ' · Half price: you are here' : ''));
+}
+/* The transport network (2.9). */
+function transportPanel(b) {
+  const spec = MACHINES[b.type];
+  return stats([['STATUS', 'tp-status', 'Energising'], ['ENERGISED', 'tp-charge', '0%'], [transportCharged(b) ? 'STANDBY' : 'DRAWING', 'tp-draw', '0 W']]) +
+    '<div class="storage-meter"><i id="tp-meter"></i></div><p id="tp-note"></p>' +
+    action('Open the transport network', 'net-open', {full: true, type: 'alt'}) + '<p class="keep-legend">Needs ' + energyText(spec.charge) +
+    ' to energise, at up to ' + powerText(spec.chargeRate) + ' from what this floor has left over, then ' + powerText(spec.standby) + ' to hold its field.</p>';
+}
+function transportStatus(b) {
+  if (!transportCharged(b)) return 'Energising';
+  if (!transportOnline(b)) return 'Low power';
+  if (b.type === 'terminal') return siteConnected(game, state.world) ? 'Connected' : 'Not connected';
+  return 'Online';
+}
+function updateTransportPanel(b) {
+  const spec = MACHINES[b.type], charged = transportCharged(b), status = transportStatus(b);
+  setText('tp-status', status);
+  setText('tp-charge', Math.floor((b.charge || 0) / spec.charge * 100) + '%');
+  setText('tp-draw', charged ? powerText(spec.standby * (b.supply ?? 1)) : powerText(spec.chargeRate * (b.supply ?? 0)));
+  setWidth('tp-meter', (b.charge || 0) / spec.charge * 100);
+  const hub = hubOf(game);
+  setText('tp-note', (!charged ? energyText(spec.charge - (b.charge || 0)) + ' still to go in. It takes only what this floor\'s other machines leave, before any export.' :
+    status === 'Low power' ? 'This floor\'s storage cannot hold the field. It comes back by itself once there is electricity; nothing is lost.' :
+    b.type === 'terminal' ? (status === 'Connected' ? cap(siteName(state.world)) + ' is on the network. Travel from the network panel.' :
+      !hub ? 'Build the Central Teleporter on the Mainland to connect this site.' : 'Waiting for the Central Teleporter on the Mainland to come online.') :
+    'The hub is online. Every site with an energised terminal is connected.') +
+    (charged && status !== 'Low power' ? ' ' + ((b.ready || 0) >= TRANSPORT.jump - 1e-6 ? 'A jump is ready.' : Math.floor((b.ready || 0) / TRANSPORT.jump * 100) + '% of the next jump stored.') : ''));
+}
+let netSignature = '';
+/* A blocker without its moving percentage, so the panel is not rebuilt
+   while a ring tops up for a few seconds after a jump. */
+const steadyBlocker = (game, id) => travelBlocker(game, id).replace(/: \d+% ready$/, '');
+function openNetwork() {
+  cancelRelocation();
+  if (!networkMenu.hidden) { closeAll(); return; }
+  cancelPlacement(); closeAll(networkMenu); networkMenu.hidden = false;
+  netSignature = ''; renderNetwork(); sound('ui');
+}
+function siteState(id) {
+  if (!game.worlds[id]) return 'NOT OPEN';
+  if (id === TRANSPORT.home) return siteConnected(game, id) ? 'ONLINE' : hubOf(game) ? 'OFFLINE' : 'NO TELEPORTER';
+  return siteConnected(game, id) ? 'CONNECTED' : 'NOT CONNECTED';
+}
+function renderNetwork() {
+  if (networkMenu.hidden) return;
+  const n = game.network, hub = hubOf(game);
+  const machineSig = b => b ? transportStatus(b) + Math.floor((b.charge || 0) / MACHINES[b.type].charge * 100) : '-';
+  const signature = [n.location, n.jumps, !!n.first, game.current, hub ? machineSig(hub) : '-', ...Object.keys(WORLDS).map(id => siteState(id) + machineSig(terminalOf(game, id)) + steadyBlocker(game, id)),
+    ...['quantumTransport', 'teleportField', 'transportNetwork'].map(key => researchStatus(state, key) + Math.floor((runningProject(state, key)?.remaining || 0) / 60)),
+    Math.floor(game.bank.flux / 1e7), canReturnHome(game)].join('|');
+  if (signature === netSignature) return;
+  netSignature = signature;
+  const sites = Object.keys(WORLDS).map(id => {
+    const here = n.location === id, open = !!game.worlds[id], blocker = steadyBlocker(game, id), status = siteState(id);
+    const good = status === 'ONLINE' || status === 'CONNECTED';
+    return '<div class="net-site' + (here ? ' here' : '') + '"><span><strong>' + WORLDS[id].name + '</strong><small>' +
+      (!open ? 'Research ' + TECH[WORLDS[id].tech].name + ' to open it' : here ? 'You are here in person' : id === TRANSPORT.home ? 'The hub' : terminalOf(game, id) ? 'Terminal installed' : 'No terminal') +
+      '</small></span><b class="' + (good ? 'on' : '') + '">' + status + '</b>' +
+      (here ? '<em>YOU ARE HERE</em>' : open && siteConnected(game, id) ? action('Travel', 'net-travel-' + id, {disabled: !!blocker, right: energyText(TRANSPORT.jump)}) : '') +
+      (open && !here && blocker && siteConnected(game, id) ? '<small class="build-rule">' + blocker + '</small>' : '') + '</div>';
+  }).join('');
+  const research = ['quantumTransport', 'teleportField', 'transportNetwork'].map(key => {
+    const status = researchStatus(state, key), project = runningProject(state, key);
+    return '<div><span>' + TECH[key].name + '</span><b>' + (status === 'done' ? 'Complete' : project ? 'Researching · ' + Math.floor(100 - project.remaining / TECH[key].time * 100) + '%' :
+      status === 'available' ? 'Available · ' + money(TECH[key].flux, 0) : 'Locked') + '</b></div>';
+  }).join('');
+  const hubSpec = MACHINES.teleporter, termSpec = MACHINES.terminal;
+  const machineLine = (b, spec, where) => b ? transportStatus(b) + (transportCharged(b) ? ' · ' + powerText(spec.standby) + ' standby' : ' · ' + Math.floor((b.charge || 0) / spec.charge * 100) + '% energised') :
+    'Not built · ' + money(spec.cost, 0) + ' + ' + partsText(spec.parts) + ', then ' + energyText(spec.charge) + ' to energise' + (where ? ', ' + where : '');
+  const terminals = Object.keys(WORLDS).filter(id => machineAllowed(termSpec, id)).map(id =>
+    '<div><span>' + WORLDS[id].name + '</span><b>' + (game.worlds[id] ? machineLine(terminalOf(game, id), termSpec) : 'Site not open') + '</b></div>').join('');
+  networkMenu.innerHTML = heading('Transport network', MACHINES.teleporter.color) + '<div class="panel-body">' +
+    '<div class="tech-header"><h2>Terrestrial transport network</h2><span>' + (hub && transportOnline(hub) ? 'HUB ONLINE' : 'HUB OFFLINE') + '</span></div>' +
+    '<div class="net-sites">' + sites + '</div>' +
+    (canReturnHome(game) ? '<div class="settings-row">' + action('Return to the Mainland by ordinary transport', 'net-home', {full: true, type: 'alt', right: 'Free'}) + '</div>' +
+      '<div class="inline-status">The network cannot take you home just now: ' + travelBlocker(game, TRANSPORT.home) + '.</div>' : '') +
+    '<p>The floor selector shows and runs any open site from wherever you are, as it always has; nothing here is needed for that. Travelling puts you at a site in person: a jump is instant, every site keeps running exactly as it was, and on the site you are at servicing costs half.</p>' +
+    stats([['ACTIVATION', 'net-jump', energyText(TRANSPORT.jump) + ' a jump'], ['JUMPS', 'net-jumps', fmtCount(n.jumps)], ['FIRST TELEPORTATION', 'net-first', n.first ? discoveryDate(n.first.at) : 'Not yet']]) +
+    '<span class="section-label">RESEARCH</span><div class="net-list">' + research + '</div>' +
+    '<span class="section-label">CENTRAL TELEPORTER · MAINLAND</span><div class="net-list"><div><span>Hub</span><b>' + machineLine(hub, hubSpec, 'on the Mainland') + '</b></div></div>' +
+    '<span class="section-label">TERMINALS</span><div class="net-list">' + terminals + '</div>' +
+    '<p class="keep-legend">A jump takes ' + energyText(TRANSPORT.jump) + ' from the ring at the site you leave, which keeps that much ready, topped up from what its floor has left over within a few seconds. Teleportation is fictional; the network moves people, not electricity or materials, which the plant already shares.</p></div>';
+}
+function networkAction(what) {
+  if (what === 'open') { openNetwork(); return; }
+  if (what === 'home') {
+    if (returnHome(game)) { toast('Back on the Mainland, the ordinary way'); if (game.current !== TRANSPORT.home) switchWorld(TRANSPORT.home); saveGame(); }
+  } else if (what.startsWith('travel-')) { travelTo(what.slice(7)); return; }
+  netSignature = ''; renderNetwork();
+}
+let portalTimer = 0;
+/* A jump: the state changes at once and is saved; the light is only a
+   picture over it, and is skipped for reduced motion. */
+function travelTo(id) {
+  const blocker = travelBlocker(game, id);
+  if (blocker) { toast(blocker); return; }
+  const jump = travel(game, id);
+  saveGame();
+  const node = $('portal'), quick = reduceMotion.matches;
+  node.hidden = false; node.classList.remove('on'); void node.offsetWidth; node.classList.add('on');
+  sound('research');
+  clearTimeout(portalTimer);
+  const arrive = () => {
+    if (game.current !== id) { cameras[game.current] = {x: camera.targetX, y: camera.targetY, z: camera.targetZ}; showWorld(id); }
+    const hub = terminalOf(game, id) || (id === TRANSPORT.home ? hubOf(game) : null);
+    if (hub) pop(hub, 'ARRIVED', '#4f86c6', 18);
+    toast((jump.first ? 'First teleportation, recorded for good · ' : '') + 'Arrived at ' + siteName(id) + ' · ' + energyText(jump.energy) + ' from the ring at ' + siteName(jump.from));
+    if (jump.first) sound('discover');
+    portalTimer = setTimeout(() => { node.hidden = true; node.classList.remove('on'); }, quick ? 0 : 520);
+  };
+  if (quick) arrive(); else portalTimer = setTimeout(arrive, 430);
+}
+$('network-button').addEventListener('click', openNetwork);
 function reactorShutDown(b, floor) {
   pop(floor === state ? b : null, 'SHUTDOWN', '#a14a2c', 12);
-  toast(machineName(b) + (floor === state ? '' : ' on ' + WORLDS[floor.world].name) + ' shut down at ' +
+  toast(machineName(b) + (floor === state ? '' : ' on ' + siteName(floor.world)) + ' shut down at ' +
     ECONOMY.reactorHeat.shutdown + '. Restart it below ' + ECONOMY.reactorHeat.restartBelow + '.');
   sound('ui'); saveGame();
 }
@@ -9739,9 +10864,9 @@ function updateResources(dt) {
 }
 let previousFrame = null, lastInterface = -1;
 const here = {complete: researchCompleted, sale: result => sell(1, true, result), shutdown: reactorShutDown, discovery: discoveryFound,
-  tokamak: tokamakEvent, milestone: milestoneReached, fusionExperiment: fusionExperimentDone};
+  tokamak: tokamakEvent, milestone: milestoneReached, fusionExperiment: fusionExperimentDone, weather: weatherNotice};
 const elsewhere = {complete: researchCompleted, shutdown: reactorShutDown, discovery: discoveryFound, tokamak: tokamakEvent, milestone: milestoneReached,
-  fusionExperiment: fusionExperimentDone};
+  fusionExperiment: fusionExperimentDone, weather: weatherNotice};
 function frame(ms) {
   const elapsed = previousFrame === null ? 0 : Math.max(0, (ms - previousFrame) / 1000);
   previousFrame = ms;
@@ -9767,7 +10892,7 @@ function frame(ms) {
   if (currentTime - lastInterface > .10) {
     lastInterface = currentTime;
     updateResources(.10); updateMachine(); drawMarket(); renderTech(); updateBuild(); updateSwitcher(); updateLegacy(); updateDiscoveryButton();
-    updateMaterials();
+    updateMaterials(); renderEnvironment(); renderNetwork();
     if (!ventureCardShown && ventureStatus(game) === 'ready') showVentureResult();
     checkFirstSteps();
     updateProgramme();
