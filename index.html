@@ -152,6 +152,12 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9d4329; out
   body:has(#tech-menu:not([hidden])) .discovery-note, body:has(#tech-menu:not([hidden])) .venture-result { right: auto; left: 23px; }
 }
 @media (min-width: 681px) { body:has(#venture-result:not([hidden])) .discovery-note { bottom: calc(74px + var(--card-height, 160px) + 8px); } }
+/* Up to 924 px the card waits, unseen, while a panel or the laboratory is
+   open, so a notice then takes its own place instead of stacking over it
+   onto the panel (2.9.3). */
+@media (min-width: 681px) and (max-width: 924px) {
+  body:has(#panel:not([hidden])) .discovery-note, body:has(#tech-menu:not([hidden])) .discovery-note { bottom: 74px; }
+}
 @keyframes discovery-in { 0% { opacity: 0; translate: 0 10px; } 6% { opacity: 1; translate: 0 0; } 88% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 4px; } }
 .discovery-note .discovery-icon { grid-row: auto; flex: none; box-shadow: 0 0 0 0 var(--rarity); animation: discovery-glow 1.4s ease-out .15s; }
 @keyframes discovery-glow { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--rarity) 55%, transparent); } to { box-shadow: 0 0 0 12px transparent; } }
@@ -9268,13 +9274,13 @@ function openMachine(id, playSound = true, details = false) {
    panel, but only when it would be covered (2.9.2). */
 function keepInView(b) {
   if (!narrowScreen.matches) return;
-  const spec = MACHINES[b.type], s = scale();
-  // Judged where the camera is heading, not where it is: a move already
-  // asked for, as Locate on map does, is not made twice.
-  const ox = (camera.targetX - camera.x) * s, oy = (camera.targetY - camera.y) * s;
+  const spec = MACHINES[b.type], s = camera.targetZ * baseScale(), [cx, cy] = center();
+  // Judged in the view the camera is heading for, position and zoom, not the
+  // one it shows now: a move already asked for (Locate on map, a zoom) is
+  // not made twice (2.9.2, 2.9.3).
+  const at = (x, y, z) => { const [px, py] = floorPoint(x, y, z); return [(px - camera.targetX) * s + cx, (py - camera.targetY) * s + cy]; };
   // From the front corner of its footprint up to the top of the machine.
-  const corner = screen(b.x + spec.size, b.y + spec.size, 0);
-  const x = corner[0] - ox, low = corner[1] - oy, high = screen(b.x, b.y, spec.height)[1] - oy;
+  const [x, low] = at(b.x + spec.size, b.y + spec.size, 0), high = at(b.x, b.y, spec.height)[1];
   const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud')) || 102;
   const bottom = panel.getBoundingClientRect().top;
   if (!(bottom > top + 60)) return;
