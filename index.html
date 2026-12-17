@@ -8010,6 +8010,12 @@ const centreY = () => width <= 680 ? Math.max(height * .385, hudHeight + 140) : 
 function center() {
   return [centreX(), centreY()];
 }
+/* Where a point is on the plant's picture before the camera's pan and zoom,
+   and how tall a machine stands: ui.js aims the camera with these, so the
+   3D version (powerworks-3d/world3d.js) can turn the view and use its
+   models' heights. Here they are the drawing's own. */
+function viewPoint(x, y, z = 0) { return floorPoint(x, y, z); }
+function machineTop(b) { return MACHINES[b.type].height; }
 function screen(x, y, z = 0) {
   const [px, py] = floorPoint(x, y, z), [cx, cy] = center(), s = scale();
   return [(px - camera.x) * s + cx, (py - camera.y) * s + cy];
@@ -8910,6 +8916,31 @@ const safariBrowser = /^((?!chrome|chromium|android|crios|fxios|edg|opr).)*safar
 const guideLink = typeof window.CRITICAL_MASS_GUIDE === 'string' ? window.CRITICAL_MASS_GUIDE : '';
 const stageLink = stage => '#stage-' + stage;
 const myPlantLink = () => location.search ? location.pathname + '#plant' : '#plant';
+/* The 2D and 3D views of the same plant: one save, two pages. Which one a
+   player prefers is kept apart from the save, so neither page can lose it,
+   and opening the other page sends them to the one they chose. Only copies
+   that have the other page beside them offer it: this project served
+   locally, and the published site (the 3D view in its 3d/ folder). */
+const VIEW_KEY = 'critical-mass.view';
+const thisView = window.CRITICAL_MASS_3D ? '3d' : '2d';
+function otherViewLink() {
+  if (location.protocol === 'file:') return '';
+  const path = location.pathname;
+  if (thisView === '3d') return path.includes('/powerworks-3d/') ? '/powerworks/' : '../';
+  if (path.includes('/powerworks/')) return '/powerworks-3d/web/';
+  return location.hostname.endsWith('github.io') ? '3d/' : '';
+}
+function chosenView() { try { return localStorage.getItem(VIEW_KEY) || ''; } catch { return ''; } }
+function chooseView(view) {
+  try { localStorage.setItem(VIEW_KEY, view); } catch { /* this visit only */ }
+  // A ready-made plant stays the same ready-made plant in the other view.
+  if (view !== thisView && otherViewLink()) location.href = otherViewLink() + (viewing ? stageLink(viewing) : location.hash);
+}
+// A ready-made plant, a page in a frame (the tests) or a link with its own
+// query string stays where it was asked for.
+const leavingForView = !viewing && !location.search && window.top === window &&
+  chosenView() && chosenView() !== thisView && otherViewLink() !== '';
+if (leavingForView) location.replace(otherViewLink());
 if (viewing) game = buildStage(viewing);
 else {
   let raw = null;
@@ -9058,7 +9089,7 @@ function openingCamera() {
     left = Math.min(left, b.x); right = Math.max(right, b.x + size);
     top = Math.min(top, b.y); bottom = Math.max(bottom, b.y + size);
   }
-  [camera.targetX, camera.targetY] = floorPoint((left + right) / 2, (top + bottom) / 2, 30);
+  [camera.targetX, camera.targetY] = viewPoint((left + right) / 2, (top + bottom) / 2, 30);
   camera.x = camera.targetX; camera.y = camera.targetY;
   zoomBy(viewing === 'end' ? .56 : .8, ...center(), true);
 }
@@ -9278,9 +9309,16 @@ function keepInView(b) {
   // Judged in the view the camera is heading for, position and zoom, not the
   // one it shows now: a move already asked for (Locate on map, a zoom) is
   // not made twice (2.9.2, 2.9.3).
-  const at = (x, y, z) => { const [px, py] = floorPoint(x, y, z); return [(px - camera.targetX) * s + cx, (py - camera.targetY) * s + cy]; };
-  // From the front corner of its footprint up to the top of the machine.
-  const [x, low] = at(b.x + spec.size, b.y + spec.size, 0), high = at(b.x, b.y, spec.height)[1];
+  const at = (x, y, z) => { const [px, py] = viewPoint(x, y, z); return [(px - camera.targetX) * s + cx, (py - camera.targetY) * s + cy]; };
+  // From the corner of its footprint lowest on screen up to the top of the
+  // machine: the front corner, wherever the view has been turned (3D).
+  const n = spec.size, tall = machineTop(b);
+  let x = 0, low = -Infinity, high = Infinity;
+  for (const [cornerX, cornerY] of [[b.x, b.y], [b.x + n, b.y], [b.x, b.y + n], [b.x + n, b.y + n]]) {
+    const foot = at(cornerX, cornerY, 0);
+    if (foot[1] > low) { low = foot[1]; x = foot[0]; }
+    high = Math.min(high, at(cornerX, cornerY, tall)[1]);
+  }
   const top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud')) || 102;
   const bottom = panel.getBoundingClientRect().top;
   if (!(bottom > top + 60)) return;
@@ -11439,11 +11477,15 @@ function renderSettings() {
       action('Confirm reset', 'reset-confirm', {type: 'danger'}) + action('Keep progress', 'reset-cancel', {type: 'alt'}) :
       action('Reset progress', 'reset', {type: 'danger'})) + '</div>' +
     (resetting ? '<p>Confirming replaces this browser’s current plant.</p>' : '') +
+    (otherViewLink() ? '<hr><span class="section-label">VIEW</span><p>The same plant drawn two ways. The flat drawings load at once; the 3D view turns and zooms but needs a moment to start. Your choice is remembered.</p>' +
+      '<div class="settings-row view-row">' + [['2d', '2D drawings'], ['3d', '3D']].map(([key, name]) =>
+        '<button class="action ' + (key === thisView ? '' : 'alt') + '" data-view="' + key + '" aria-pressed="' + (key === thisView) + '">' + name + '</button>').join('') + '</div>' : '') +
+    (typeof worldSettings === 'function' ? worldSettings() : '') +
     '<hr><span class="section-label">LOOK AT A PLANT</span><p>A ready-made plant at three points in the game. Your own is not touched.</p>' +
     '<div class="settings-row">' + STAGES.map(stage => '<a class="action alt" href="' + stageLink(stage) + '">' + stage[0].toUpperCase() + stage.slice(1) + '</a>').join('') + '</div>' +
-    '<hr><span class="section-label">2.5D TRIAL</span><p>Draws the atom splitter, storage, exchange and experimental reactor from Blender renders of the same machines, to compare with the drawings.</p>' +
+    (window.CRITICAL_MASS_3D ? '' : '<hr><span class="section-label">2.5D TRIAL</span><p>Draws the atom splitter, storage, exchange and experimental reactor from Blender renders of the same machines, to compare with the drawings.</p>' +
     '<label>Rendered machines <input id="rendered" type="checkbox"' + (SPRITE_TRIAL.on ? ' checked' : '') + '></label>' +
-    (SPRITE_TRIAL.failed ? '<p>The rendered pictures could not be loaded here. They need the game opened from the web, not from a saved file.</p>' : '') +
+    (SPRITE_TRIAL.failed ? '<p>The rendered pictures could not be loaded here. They need the game opened from the web, not from a saved file.</p>' : '')) +
     (guideLink ? '<hr><span class="section-label">WHAT’S NEW</span><p>Everything added in versions 1.9 and 2.0, explained.</p>' +
       '<div class="settings-row"><a class="action alt" href="' + guideLink + '">What’s new in 2.0 and 1.9</a></div>' : '') +
     '<hr><span class="section-label">LOCATE ON MAP</span><div class="map-index">' +
@@ -11451,12 +11493,18 @@ function renderSettings() {
   $('volume').addEventListener('input', e => { state.settings.volume = Number(e.target.value); });
   $('volume').addEventListener('change', () => { sound('ui'); saveGame(); });
   $('mute').addEventListener('change', e => { state.settings.mute = e.target.checked; sound('ui'); saveGame(); });
-  $('rendered').addEventListener('change', e => {
+  $('rendered')?.addEventListener('change', e => {
     game.settings.rendered = e.target.checked;
     previewCache.clear();
     setSpriteTrial(e.target.checked, () => { previewCache.clear(); if (!settingsMenu.hidden) renderSettings(); });
     sound('ui'); saveGame();
   });
+  for (const b of settingsMenu.querySelectorAll('[data-view]')) b.addEventListener('click', () => {
+    sound('ui');
+    if (b.dataset.view !== thisView) saveGame();
+    chooseView(b.dataset.view);
+  });
+  if (typeof worldSettingsBound === 'function') worldSettingsBound();
 }
 /* Every panel button. The Flux a click moves is shown beside the counter
    (2.9.2): a sale, a grant, a purchase or a refund says what it did to the
@@ -11620,7 +11668,7 @@ function runButtonAction(e) {
     const b = state.buildings.find(item => item.id === Number(key.slice(5)));
     if (b) {
       const half = MACHINES[b.type].size / 2;
-      [camera.targetX, camera.targetY] = floorPoint(b.x + half, b.y + half, 22);
+      [camera.targetX, camera.targetY] = viewPoint(b.x + half, b.y + half, 22);
       openMachine(b.id);
     }
   }
@@ -12132,7 +12180,9 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     if (placement) {
       pointer.inside = false;
-      placementTile = [placementTile[0] + direction[0], placementTile[1] + direction[1]];
+      // In a turned 3D view the arrow still moves the ghost the same way on screen.
+      const step = typeof turnedStep === 'function' ? turnedStep(direction) : direction;
+      placementTile = [placementTile[0] + step[0], placementTile[1] + step[1]];
     } else moveCamera(direction[0] * 49, direction[1] * 49);
   }
   if (placement && key === 'enter' && !e.repeat) { e.preventDefault(); finishPlacement(); }
@@ -12246,7 +12296,7 @@ if (saveBlocked) {
 showAway(awaySummary);
 $('offline-summary').addEventListener('click', event => { if (event.target.id === 'close-offline') $('offline-summary').hidden = true; });
 if (state.splitCount === 0 && state.buildings.length === 3) openMachine(1, false);
-if (spriteTrialWanted()) setSpriteTrial(true, () => previewCache.clear());
+if (spriteTrialWanted() && !window.CRITICAL_MASS_3D) setSpriteTrial(true, () => previewCache.clear());
 requestAnimationFrame(frame);
 </script>
 </body>
