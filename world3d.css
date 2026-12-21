@@ -1,0 +1,15 @@
+/* Critical Mass 3D: Godot's canvas under the original's see-through one. */
+#canvas.engine { position: absolute; inset: 0; z-index: 0; display: block; pointer-events: none; outline: none; background: #e6ebe3; }
+#world { position: relative; z-index: 1; background: transparent; }
+.world-loading { position: absolute; z-index: 2; left: 50%; top: 52%; translate: -50% -50%; width: min(300px, calc(100% - 48px)); padding: 13px 15px 12px;
+  border: 1px solid var(--line, #c9d1c5); border-radius: 7px; background: #fafbf7; box-shadow: 0 10px 28px #39473523; pointer-events: none;
+  transition: opacity .35s ease; font-size: 12px; color: #56625a; }
+.world-loading.done { opacity: 0; }
+.world-loading strong { display: block; color: #242b28; font-size: 13px; margin-bottom: 7px; }
+.world-loading span { display: block; height: 6px; border-radius: 3px; background: #e9eee4; border: 1px solid #c7d0c0; overflow: hidden; }
+.world-loading span i { display: block; height: 100%; width: 0; background: #b9d875; transition: width .2s linear; }
+.world-loading small { display: block; margin-top: 6px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 10.5px; letter-spacing: .04em; }
+.world-loading.failed { pointer-events: auto; }
+.world-loading.failed span { display: none; }
+.turn-button { font-size: 15px; line-height: 1; }
+.graphics-row .action { flex: 1; }

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Critical Mass 3D: beta test</title>
+<!-- The beta tester's page: what the game is, five tasks to try, and a
+     form that turns the tester's answers into a report they copy or
+     download and send themselves. Nothing on this page sends anything
+     anywhere: there is no network request, no analytics and no tracking.
+     The plant summary is read from this browser's own save only when the
+     tester ticks the box, and only into the text on screen. -->
+<style>
+  :root { --ink: #24302a; --soft: #5f6d63; --line: #cfd8cd; --paper: #f4f6f1; --card: #ffffff; --accent: #4e7a4a; --warm: #9c603f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 34px 0 8px; }
+  .eyebrow { font: 600 12px/1.2 ui-monospace, Menlo, monospace; letter-spacing: .08em; color: var(--soft); text-transform: uppercase; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin: 12px 0; }
+  .play { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; padding: 10px 16px; border-radius: 8px; font-weight: 600; margin: 6px 8px 6px 0; }
+  .play.alt { background: #e5ebe3; color: var(--ink); }
+  ol.tasks li { margin: 8px 0; }
+  ol.tasks small, .note { color: var(--soft); }
+  label { display: block; font-weight: 600; margin: 14px 0 4px; }
+  input[type=text], input[type=number], textarea, select { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); }
+  textarea { min-height: 84px; resize: vertical; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  td:last-child { width: 130px; }
+  .ratings { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; }
+  .ratings span { font-weight: 600; }
+  .stars { display: flex; gap: 4px; }
+  .stars label { margin: 0; font-weight: 400; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  button { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 8px; border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+  button.alt { background: #e5ebe3; color: var(--ink); }
+  #report { min-height: 220px; font: 13px/1.45 ui-monospace, Menlo, monospace; }
+  .check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
+  .check input { margin-top: 5px; }
+  #copied { color: var(--accent); font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Beta test</p>
+  <h1>Critical Mass: Powerworks 3D</h1>
+  <p>Thank you for testing. Critical Mass is an incremental game about running a power station: you start by splitting atoms by hand, sell the electricity for Flux (ϟ), and spend Flux on machines and research until you run reactors, open new sites, and eventually fusion. There is no wrong way to play, and nothing you do can break the game for anyone else.</p>
+  <p>
+    <a class="play" href="./">Play the 3D game</a>
+    <a class="play alt" href="classic/">Play the classic 2D version</a>
+  </p>
+  <p class="note">The 3D game needs a recent Chrome, Edge, Safari (16.4 or later) or Firefox (113 or later) and about 16 MB the first time. If the 3D view cannot start it says so and offers the 2D version, which is the same game and the same save.</p>
+
+  <h2>Before you start</h2>
+  <div class="card">
+    <ul>
+      <li>Your progress is saved in this browser only. Use the same browser and device each time.</li>
+      <li>Note the time when you start. The tasks below ask roughly how long each one took, and a rough figure is fine.</li>
+      <li>If something goes wrong, keep going if you can, and write down what you did just before it happened.</li>
+      <li>Please do not look anything up first. What confuses a new player is exactly what we want to hear about.</li>
+    </ul>
+  </div>
+
+  <h2>Five things to try</h2>
+  <ol class="tasks">
+    <li><b>Produce electricity.</b> Make your first electricity and sell it. <small>Usually the first minute or two.</small></li>
+    <li><b>Construct a machine.</b> Build something new on the plant floor. <small>Usually within the first five minutes.</small></li>
+    <li><b>Research a technology.</b> Start and finish one piece of research. <small>Usually within the first fifteen minutes.</small></li>
+    <li><b>Operate a reactor.</b> Build a nuclear reactor and change how hard it runs. <small>Usually twenty to forty minutes in.</small></li>
+    <li><b>Open another site.</b> Unlock and visit a second place to build. <small>A longer goal: usually one and a half to three hours of play, over several sessions if you like.</small></li>
+  </ol>
+  <p class="note">The camera: drag the ground to pan, use the wheel or a pinch to zoom, Q and E (or the two arrow buttons, or a two-finger twist) to turn, and H to recentre.</p>
+
+  <h2>Your report</h2>
+  <p>Fill in whatever you can, then copy the report or download it, and send it to whoever asked you to test. Nothing is sent from this page.</p>
+
+  <form id="form" onsubmit="return false">
+    <label for="who">Your name or nickname (optional)</label>
+    <input id="who" type="text" autocomplete="off">
+
+    <label for="device">Device and browser</label>
+    <input id="device" type="text" placeholder="for example: MacBook Air, Chrome; iPhone 13, Safari; Windows laptop, Edge">
+
+    <label>How long each task took you (minutes from when you started)</label>
+    <table>
+      <tr><td>Produced and sold electricity</td><td><input id="t1" type="number" min="0" step="1" inputmode="numeric"></td></tr>
+      <tr><td>Constructed a machine</td><td><input id="t2" type="number" min="0" step="1" inputmode="numeric"></td></tr>
+      <tr><td>Finished a technology</td><td><input id="t3" type="number" min="0" step="1" inputmode="numeric"></td></tr>
+      <tr><td>Ran a reactor</td><td><input id="t4" type="number" min="0" step="1" inputmode="numeric"></td></tr>
+      <tr><td>Opened another site</td><td><input id="t5" type="number" min="0" step="1" inputmode="numeric"></td></tr>
+      <tr><td>Total time played so far</td><td><input id="t6" type="number" min="0" step="1" inputmode="numeric"></td></tr>
+    </table>
+
+    <label>How did it feel? (1 is poor, 5 is great)</label>
+    <div class="ratings" id="ratings"></div>
+
+    <label for="bugs">Bugs: what went wrong, and what you did just before</label>
+    <textarea id="bugs"></textarea>
+
+    <label for="confusing">Anything confusing: a button, a number, a goal, what to do next</label>
+    <textarea id="confusing"></textarea>
+
+    <label for="waiting">Times you were waiting with nothing to do, or clicking the same thing over and over</label>
+    <textarea id="waiting"></textarea>
+
+    <label for="performance">Performance: slow loading, stutter, heat, battery, or anything that looked wrong</label>
+    <textarea id="performance"></textarea>
+
+    <label for="suggestions">Suggestions, and what you enjoyed most</label>
+    <textarea id="suggestions"></textarea>
+
+    <label class="check"><input id="include" type="checkbox"> Add a short summary of my plant (how far I got) from this browser's save. It is only added to the text below; nothing is sent.</label>
+
+    <div class="row">
+      <button type="button" id="make">Make my report</button>
+    </div>
+    <label for="report">Report</label>
+    <textarea id="report" readonly></textarea>
+    <div class="row">
+      <button type="button" id="copy">Copy report</button>
+      <button type="button" class="alt" id="download">Download as a text file</button>
+      <span id="copied" aria-live="polite"></span>
+    </div>
+  </form>
+</main>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const ASPECTS = [['overall', 'Overall enjoyment'], ['clarity', 'Knowing what to do next'], ['pace', 'Pace (not too slow, not too fast)'],
+    ['controls', 'Camera and controls'], ['looks', 'How it looks']];
+  for (const [key, name] of ASPECTS) {
+    const label = document.createElement('span'); label.textContent = name;
+    const stars = document.createElement('div'); stars.className = 'stars'; stars.setAttribute('role', 'radiogroup'); stars.setAttribute('aria-label', name);
+    for (let n = 1; n <= 5; n++) {
+      const l = document.createElement('label'), r = document.createElement('input');
+      r.type = 'radio'; r.name = key; r.value = String(n);
+      l.append(r, ' ' + n); stars.append(l);
+    }
+    $('ratings').append(label, stars);
+  }
+  const rated = key => document.querySelector('input[name="' + key + '"]:checked')?.value || '-';
+  const val = id => $(id).value.trim();
+
+  /* How far the plant has got, read from this browser's save only when the
+     tester asks. Read only: nothing is written, and a save that cannot be
+     read just says so. */
+  function plantSummary() {
+    let raw = null;
+    try { raw = localStorage.getItem('critical-mass-powerworks.v1'); } catch (e) { return 'Plant: this browser does not allow the page to read storage.'; }
+    if (!raw) return 'Plant: no saved plant in this browser.';
+    try {
+      const s = JSON.parse(raw), worlds = Object.entries(s.worlds || {});
+      const machines = worlds.reduce((n, [, w]) => n + (w.buildings || []).length, 0);
+      const types = {};
+      for (const [, w] of worlds) for (const b of w.buildings || []) types[b.type] = (types[b.type] || 0) + 1;
+      const legacy = s.legacy || {};
+      return ['Plant summary (from this browser\'s save):',
+        '  Programme: ' + ((s.programme && s.programme.stage) >= 5 ? 'complete' : 'stage ' + (((s.programme && s.programme.stage) || 0) + 1) + ' of 5'),
+        '  Sites opened: ' + worlds.map(([id]) => id).join(', '),
+        '  Machines: ' + machines + ' (' + Object.entries(types).map(([t, n]) => t + ' ' + n).join(', ') + ')',
+        '  Technologies done: ' + (s.done || []).length,
+        '  Discoveries: ' + Object.keys(s.discoveries || {}).length,
+        '  Flux earned this run: ' + Math.round(s.earned || 0).toLocaleString('en-GB'),
+        '  Legacy points: ' + (legacy.total || 0) + ', runs begun again: ' + (legacy.resets || 0),
+        '  View chosen: ' + (localStorage.getItem('critical-mass.view') || 'not chosen') +
+          ', 3D graphics: ' + (localStorage.getItem('critical-mass-3d.graphics') || 'not chosen')].join('\n');
+    } catch (e) { return 'Plant: the save could not be read (' + e.message + ').'; }
+  }
+  function webgl2() { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } }
+
+  function report() {
+    const lines = ['CRITICAL MASS 3D BETA REPORT', 'Made ' + new Date().toLocaleString('en-GB'), '',
+      'Tester: ' + (val('who') || '-'), 'Device and browser: ' + (val('device') || '-'),
+      'Screen: ' + screen.width + ' x ' + screen.height + ' at ' + (window.devicePixelRatio || 1) + 'x, window ' + innerWidth + ' x ' + innerHeight +
+        ', touch: ' + (matchMedia('(pointer: coarse)').matches ? 'yes' : 'no') + ', WebGL 2: ' + (webgl2() ? 'yes' : 'no'),
+      'Browser string: ' + navigator.userAgent, '',
+      'Minutes to each task:',
+      '  Produced and sold electricity: ' + (val('t1') || '-'), '  Constructed a machine: ' + (val('t2') || '-'),
+      '  Finished a technology: ' + (val('t3') || '-'), '  Ran a reactor: ' + (val('t4') || '-'),
+      '  Opened another site: ' + (val('t5') || '-'), '  Total time played: ' + (val('t6') || '-'), '',
+      'Ratings (1 to 5):', ...ASPECTS.map(([key, name]) => '  ' + name + ': ' + rated(key)), '',
+      'Bugs:', val('bugs') || '-', '', 'Confusing:', val('confusing') || '-', '',
+      'Waiting or repetitive clicking:', val('waiting') || '-', '', 'Performance:', val('performance') || '-', '',
+      'Suggestions and enjoyed most:', val('suggestions') || '-'];
+    if ($('include').checked) lines.push('', plantSummary());
+    $('report').value = lines.join('\n');
+    return $('report').value;
+  }
+  $('make').addEventListener('click', report);
+  $('copy').addEventListener('click', async () => {
+    const text = $('report').value || report();
+    try { await navigator.clipboard.writeText(text); $('copied').textContent = 'Copied'; }
+    catch (e) { $('report').focus(); $('report').select(); $('copied').textContent = 'Select all and copy the text above'; }
+  });
+  $('download').addEventListener('click', () => {
+    const text = $('report').value || report();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], {type: 'text/plain'}));
+    a.download = 'critical-mass-beta-report.txt';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+})();
+</script>
+</body>
+</html>
