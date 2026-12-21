@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <script>
-/* Critical Mass 3.0.0-beta.2, build aade61188d (powerworks-3d/publish.py). */
+/* Critical Mass 3.0.0-beta.3, build 5f25d1be94 (powerworks-3d/publish.py). */
 window.CRITICAL_MASS_SITE = true;
 window.CM_RELEASE = (() => {
-  const version = '3.0.0-beta.2', build = 'aade61188d', key = 'critical-mass.reloaded-for';
+  const version = '3.0.0-beta.3', build = '5f25d1be94', key = 'critical-mass.reloaded-for';
   // One reload for each reason, so a host that is half way through taking a
   // release can never send the page round and round.
   const reloadOnce = why => {
@@ -5087,6 +5087,25 @@ function legacyBonus(game, extra = 0) { return ECONOMY.legacyPointBonus * (game.
    53-point one. Only the LEGACY button's colour reads it; a point is still
    a point. */
 const legacyReadyAt = game => Math.ceil(.095 * (1 / ECONOMY.legacyPointBonus + game.legacy.total) - 1e-9);
+/* Whether this run's teleport network has linked a second site: a ring keeps
+   its charge once energised, so this stays true for the rest of the run. */
+function networkLinked(game) {
+  const hub = hubOf(game);
+  if (!hub || !transportCharged(hub)) return false;
+  for (const id in game.worlds) {
+    const terminal = id === TRANSPORT.home ? null : terminalOf(game, id);
+    if (terminal && transportCharged(terminal)) return true;
+  }
+  return false;
+}
+/* Whether the LEGACY button is gold. After a first Legacy the points above
+   come within two hours, before commercial fusion, and runs that stopped there
+   earned points more slowly than runs played on, so from the second run it
+   also waits for the network (3.0 beta 3). Beginning again is never refused. */
+function legacyReady(game) {
+  const pending = legacyPending(game);
+  return pending > 0 && pending >= legacyReadyAt(game) && (!game.legacy.resets || networkLinked(game));
+}
 function perkLevel(game, key) { return game.legacy.perks[key] || 0; }
 function perkCost(game, key) { return PERKS[key].costs[perkLevel(game, key)] ?? null; }
 function buyPerk(game, key) {
@@ -5166,7 +5185,7 @@ const SAVE_FORMAT = 1;
 /* The release, as Settings and the website show it. powerworks-3d/publish.py
    refuses to build the site unless the changelog and the What's new page
    carry the same number. */
-const GAME_VERSION = '3.0.0-beta.2';
+const GAME_VERSION = '3.0.0-beta.3';
 function saveObject(game) {
   const worlds = {};
   for (const [id, floor] of Object.entries(game.worlds)) {
@@ -11935,7 +11954,8 @@ function updateLegacy() {
   button.hidden = !known;
   // Gold only once beginning again would raise income by about a fifth
   // (beta): the first point is worth 4% and turned it gold about an hour in.
-  button.classList.toggle('ready', pending > 0 && pending >= legacyReadyAt(game));
+  // On later runs it waits for the teleport network too (3.0 beta 3).
+  button.classList.toggle('ready', legacyReady(game));
   if (known) setText('legacy-button', pending ? 'LEGACY +' + pending : 'LEGACY');
   if (!legacyMenu.hidden) renderLegacy();
 }
@@ -11951,15 +11971,17 @@ function renderLegacy() {
   // The figures as the panel prints them (2.9.2), not to the unit.
   const signature = [pending, legacy.points, legacy.total, legacyConfirming, JSON.stringify(legacy.perks), money(materialsValue(game), 0),
     gramsText(game.fuel.deuterium), gramsText(game.fuel.tritium), amount(componentTotal()), Object.keys(game.worlds).length, anyFloorHas(game, 'fusionplant'), !!hubOf(game),
-    !!game.milestones.sustained, !!game.milestones.positive, FUSION_EXPERIMENT_KEYS.some(key => game.fusionExperiments.levels[key])].join('|');
+    !!game.milestones.sustained, !!game.milestones.positive, FUSION_EXPERIMENT_KEYS.some(key => game.fusionExperiments.levels[key]), legacyReady(game)].join('|');
   if (signature !== legacySignature) {
     legacySignature = signature;
     // 'Nothing yet.' alone: the line below says how much more earns the next
     // point, which is a few per cent of a long run, not a whole run (beta).
-    const readyAt = legacyReadyAt(game);
+    const readyAt = legacyReadyAt(game), later = legacy.resets > 0;
+    const goldText = legacyReady(game) ? '' : '. The LEGACY button turns gold ' + (pending < readyAt ? 'from +' + readyAt + ', about a fifth more income' : '') +
+      (later && !networkLinked(game) ? (pending < readyAt ? ', and ' : '') + 'once your teleport network links a second site: a run earns its points fastest near the end' : '') + '.';
     const offer = pending ?
       '<strong>+' + pending + ' point' + (pending === 1 ? '' : 's') + '</strong> · bonus rises from ' + percent(legacyBonus(game)) +
-        ' to ' + percent(legacyBonus(game, pending)) + (pending < readyAt ? '. The LEGACY button turns gold from +' + readyAt + ', about a fifth more income.' : '') :
+        ' to ' + percent(legacyBonus(game, pending)) + goldText :
       'Nothing yet.';
     // Points come long before a run's content is used up (beta): say what is
     // still ahead, and that waiting costs no points.
