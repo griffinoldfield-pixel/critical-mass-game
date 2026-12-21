@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('aade61188d', 'src/sim.js');
+window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/sim.js');
 /* Economy simulation and save migration. See balance.js for progression values. */
 const STARTERS = [
   {id: 1, type: 'manual', x: 0, y: 1, level: 0},
@@ -3091,6 +3091,25 @@ function legacyBonus(game, extra = 0) { return ECONOMY.legacyPointBonus * (game.
    53-point one. Only the LEGACY button's colour reads it; a point is still
    a point. */
 const legacyReadyAt = game => Math.ceil(.095 * (1 / ECONOMY.legacyPointBonus + game.legacy.total) - 1e-9);
+/* Whether this run's teleport network has linked a second site: a ring keeps
+   its charge once energised, so this stays true for the rest of the run. */
+function networkLinked(game) {
+  const hub = hubOf(game);
+  if (!hub || !transportCharged(hub)) return false;
+  for (const id in game.worlds) {
+    const terminal = id === TRANSPORT.home ? null : terminalOf(game, id);
+    if (terminal && transportCharged(terminal)) return true;
+  }
+  return false;
+}
+/* Whether the LEGACY button is gold. After a first Legacy the points above
+   come within two hours, before commercial fusion, and runs that stopped there
+   earned points more slowly than runs played on, so from the second run it
+   also waits for the network (3.0 beta 3). Beginning again is never refused. */
+function legacyReady(game) {
+  const pending = legacyPending(game);
+  return pending > 0 && pending >= legacyReadyAt(game) && (!game.legacy.resets || networkLinked(game));
+}
 function perkLevel(game, key) { return game.legacy.perks[key] || 0; }
 function perkCost(game, key) { return PERKS[key].costs[perkLevel(game, key)] ?? null; }
 function buyPerk(game, key) {
@@ -3170,7 +3189,7 @@ const SAVE_FORMAT = 1;
 /* The release, as Settings and the website show it. powerworks-3d/publish.py
    refuses to build the site unless the changelog and the What's new page
    carry the same number. */
-const GAME_VERSION = '3.0.0-beta.2';
+const GAME_VERSION = '3.0.0-beta.3';
 function saveObject(game) {
   const worlds = {};
   for (const [id, floor] of Object.entries(game.worlds)) {

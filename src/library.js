@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('aade61188d', 'src/library.js');
+window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/library.js');
 /* The Library. Every page has three depths: a line, a paragraph, and the
    full detail with the numbers in it. Nothing below the line is shown unless
    it is asked for. Machines are keyed by their type and technologies share

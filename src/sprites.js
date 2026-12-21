@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('aade61188d', 'src/sprites.js');
+window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/sprites.js');
 /* The 2.5D trial (2.9.2): some machines drawn from Blender renders instead
    of the canvas drawing, to compare the two. Off unless switched on in
    Settings, or with ?art=rendered in the address.

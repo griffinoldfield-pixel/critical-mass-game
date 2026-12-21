@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('aade61188d', 'src/jimmy.js');
+window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/jimmy.js');
 /* Jimmy. A cowboy who turns up on the mainland every five minutes, ropes
    Ruben with a lasso, rides him flat out round the plant for a minute, gets
    off, walks behind a building and is gone. Like Ruben he changes nothing

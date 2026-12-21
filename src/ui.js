@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('aade61188d', 'src/ui.js');
+window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/ui.js');
 /* DOM interface, synthesised sound and the main runtime. */
 const $ = id => document.getElementById(id);
 const ICONS = {
@@ -2727,7 +2727,8 @@ function updateLegacy() {
   button.hidden = !known;
   // Gold only once beginning again would raise income by about a fifth
   // (beta): the first point is worth 4% and turned it gold about an hour in.
-  button.classList.toggle('ready', pending > 0 && pending >= legacyReadyAt(game));
+  // On later runs it waits for the teleport network too (3.0 beta 3).
+  button.classList.toggle('ready', legacyReady(game));
   if (known) setText('legacy-button', pending ? 'LEGACY +' + pending : 'LEGACY');
   if (!legacyMenu.hidden) renderLegacy();
 }
@@ -2743,15 +2744,17 @@ function renderLegacy() {
   // The figures as the panel prints them (2.9.2), not to the unit.
   const signature = [pending, legacy.points, legacy.total, legacyConfirming, JSON.stringify(legacy.perks), money(materialsValue(game), 0),
     gramsText(game.fuel.deuterium), gramsText(game.fuel.tritium), amount(componentTotal()), Object.keys(game.worlds).length, anyFloorHas(game, 'fusionplant'), !!hubOf(game),
-    !!game.milestones.sustained, !!game.milestones.positive, FUSION_EXPERIMENT_KEYS.some(key => game.fusionExperiments.levels[key])].join('|');
+    !!game.milestones.sustained, !!game.milestones.positive, FUSION_EXPERIMENT_KEYS.some(key => game.fusionExperiments.levels[key]), legacyReady(game)].join('|');
   if (signature !== legacySignature) {
     legacySignature = signature;
     // 'Nothing yet.' alone: the line below says how much more earns the next
     // point, which is a few per cent of a long run, not a whole run (beta).
-    const readyAt = legacyReadyAt(game);
+    const readyAt = legacyReadyAt(game), later = legacy.resets > 0;
+    const goldText = legacyReady(game) ? '' : '. The LEGACY button turns gold ' + (pending < readyAt ? 'from +' + readyAt + ', about a fifth more income' : '') +
+      (later && !networkLinked(game) ? (pending < readyAt ? ', and ' : '') + 'once your teleport network links a second site: a run earns its points fastest near the end' : '') + '.';
     const offer = pending ?
       '<strong>+' + pending + ' point' + (pending === 1 ? '' : 's') + '</strong> · bonus rises from ' + percent(legacyBonus(game)) +
-        ' to ' + percent(legacyBonus(game, pending)) + (pending < readyAt ? '. The LEGACY button turns gold from +' + readyAt + ', about a fifth more income.' : '') :
+        ' to ' + percent(legacyBonus(game, pending)) + goldText :
       'Nothing yet.';
     // Points come long before a run's content is used up (beta): say what is
     // still ahead, and that waiting costs no points.

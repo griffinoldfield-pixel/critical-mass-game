@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('aade61188d', 'src/boot3d.js');
+window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/boot3d.js');
 /* Critical Mass 3D: starting Godot under the original interface.
 
    The game itself is running before this file is read: ui.js has loaded the

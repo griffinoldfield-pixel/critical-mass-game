@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('aade61188d', 'src/world3d.js');
+window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/world3d.js');
 /* Critical Mass 3D: the plant floor, drawn in 3D by Godot.
 
    This file takes the place of powerworks/src/world.js and nothing else.

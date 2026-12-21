@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('aade61188d', 'src/data.js');
+window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/data.js');
 /* Fixed prices in Flux, power in E/s, and research durations in seconds. */
 
 /* Units on screen (2.4). Inside, the game counts energy in E and power in
