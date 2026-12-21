@@ -1,6 +1,6 @@
 {
- "version": "3.0.0-beta.2",
- "build": "aade61188d",
+ "version": "3.0.0-beta.3",
+ "build": "5f25d1be94",
  "files": {
   "3d/index.html": {
    "size": 422,
@@ -8,15 +8,15 @@
   },
   "MANIFEST.txt": {
    "size": 1766,
-   "sha256": "61fbfbb0bf19f7aab5ca41d2055a272321eb113e99417df1b7c362efafa8ca68"
+   "sha256": "0bba91e858df8ffa1141779a892678474d698bda41635623c37576310437f8f1"
   },
   "beta.html": {
    "size": 13108,
    "sha256": "9e7fbfa53662100d77691dfd101dada0bb9e915440cd8d451df144372122239e"
   },
   "classic/index.html": {
-   "size": 880007,
-   "sha256": "c75131a9e7f1de164c74b126a59bb4505f9d8b1a2de197a8c3a0ee1861cba8f1"
+   "size": 881284,
+   "sha256": "4c803ba95d4dc12c2fc12bb14923ac49e7386bd7c88cba6c796cb275f8186949"
   },
   "index.apple-touch-icon.png": {
    "size": 11944,
@@ -32,7 +32,7 @@
   },
   "index.html": {
    "size": 12464,
-   "sha256": "780a35abf4b742b56cf7895cc6868599fe2f5cddad60c5586473fd2b9c61a0aa"
+   "sha256": "f55dbd0a50d9115cf11728fc50e927ac751476da9a137e7429edadec64c8f7c6"
   },
   "index.icon.png": {
    "size": 5700,
@@ -44,7 +44,7 @@
   },
   "index.pck": {
    "size": 5282024,
-   "sha256": "391b3c3669a8be7580c1ab6915d13696395acc82b3bf58d3327a4b0e3a067f42"
+   "sha256": "a134c0eb9723c72076c8402486cc9aaa0c80b0337eed239946516c9ae89d6e08"
   },
   "index.png": {
    "size": 21443,
@@ -84,47 +84,47 @@
   },
   "src/art.js": {
    "size": 68395,
-   "sha256": "99ed898fe95d2feb9018af2290fcb6bc70acaa7ab4a640263648767aa94b1ace"
+   "sha256": "586d2b99b7b2745966272b36d833adef28f9766d43a585f0e05102e688ebea22"
   },
   "src/boot3d.js": {
    "size": 12323,
-   "sha256": "4fa37fa65bf2be1b6d7acbd49730e15bf2eec60a2cbfba028dbd02c92b0751f9"
+   "sha256": "017201eb7f940b6732b4ff88f54a89035239138d0dc92d852839ee5ee4a4bfc7"
   },
   "src/data.js": {
    "size": 81101,
-   "sha256": "9195b9bc316a895b4d08e0f8b5c768e5cd1a595e453cab7d53ad40153fa4d324"
+   "sha256": "69765d26e897c4fdd770664a1bae2cec3322e4e35619b70bce85bb530ac799bb"
   },
   "src/jimmy.js": {
    "size": 22698,
-   "sha256": "20795974304d76d55bd1d1014b14df478cfcf69b1e5a846ca5fb19bdd5d150ee"
+   "sha256": "6b9f3a1cdceb5bd7a213c1a762c7c125c8ff1bba1c58af77e58512ef21c1372e"
   },
   "src/library.js": {
    "size": 75510,
-   "sha256": "306ae754dc48b2f5587da62f54087ac0ceea5d82273c76c2c7869af16879b0c3"
+   "sha256": "90ae67869ca1743ca560986c2142a99fbe220cac0e3648cc4686f2ef621d0878"
   },
   "src/ruben.js": {
    "size": 16742,
-   "sha256": "cd11159f7893c0db20eef1d3b42de9af65f03e2a1cf2d7be212c3c9714c25775"
+   "sha256": "668281461c5511e86db1e85b82a6584acc64948668ed2eb80f74d6421e494122"
   },
   "src/sim.js": {
-   "size": 207556,
-   "sha256": "96e5ea1cc691d1bd66eaf497cb906888f97805c772dfe2129da04f5fa5771d92"
+   "size": 208499,
+   "sha256": "2d1856f08d896737061fec3503dcceae6e9afc5f52d55897b859cb952d6c4fc6"
   },
   "src/sprites.js": {
    "size": 5408,
-   "sha256": "a704d10e8cbc41f24c045deef98393bdbaecd8efe610d31537202cf0ac9e997d"
+   "sha256": "c08bc135b5138b854de4af4170134d0a35971e883f7790ac931a4f7250bff415"
   },
   "src/stages.js": {
    "size": 10699,
-   "sha256": "87af1eb796205fc07cd51e8931d6d74e4b1856c963770aebff050c94fc8548cc"
+   "sha256": "19d6b3d4f11bce23a5a149869c3ba6ba7fad806aa367b4d5d9719860b536745d"
   },
   "src/ui.js": {
-   "size": 263252,
-   "sha256": "7fc4dfc0aeec4802aa7eeae61267954c87ebe92456b1943d713148da42b7b0b2"
+   "size": 263586,
+   "sha256": "ebd13f9b84d61c2399bd02529d9f2a6b6f78b6259a31cafe05f9ab2fe810c705"
   },
   "src/world3d.js": {
    "size": 53420,
-   "sha256": "9412d4cd47ba384d929587b4ceb97d4cd919fa899f08fe6d2c49bca9da09a91c"
+   "sha256": "78461cd70bd780b39b3fc49fc5651375197fbbb2b2ccd55f1678b8ef3f65c67a"
   },
   "styles.css": {
    "size": 72720,
@@ -132,11 +132,11 @@
   },
   "version.json": {
    "size": 77,
-   "sha256": "209cdb35b12294320b972a90be7b6f5792b6ec256f336a2a164086105e27a06f"
+   "sha256": "ff0dff919f70b621e5aa090554ff8a79620d3e2e7aeea954dde137592d18ed28"
   },
   "whats-new.html": {
-   "size": 51453,
-   "sha256": "f294e94a8128a0626d43beda16cc06ebc3cffaad80ab44942d7a0acd9b06dea5"
+   "size": 51803,
+   "sha256": "c6311751fdb4ac97f59083bcb42d17e942dffe04bcbc0dc65f9a83e6a727e9b7"
   },
   "world3d.css": {
    "size": 1364,
