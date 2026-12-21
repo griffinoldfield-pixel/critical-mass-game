@@ -1,129 +1,13 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f4f5f2">
-<meta name="description" content="Build an automated power plant in Critical Mass, an isometric incremental game.">
-<title>Critical Mass 3D</title>
-<link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="world3d.css">
-<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
-<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
-
-
+<title>Critical Mass</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="0; url=../">
+<script>location.replace('../' + location.search + location.hash);</script>
 </head>
 <body>
-<main id="game" aria-label="Critical Mass power plant">
-  <canvas id="canvas" class="engine" aria-hidden="true" tabindex="-1"></canvas>
-  <div id="world-loading" class="world-loading" role="status"><strong>Loading the 3D plant</strong><span><i></i></span><small>Starting</small></div>
-  <canvas id="world" aria-label="Plant in 3D. Q and E turn the view. Drag empty ground to pan. Hold and drag a building to move it. Scroll to zoom. Use the map controls for keyboard navigation."></canvas>
-  <div class="world-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <header class="hud">
-    <div class="brand">
-      <div class="brand-mark" id="brand-icon"></div>
-      <div><div class="wordmark">CRITICAL<span> MASS</span></div><div class="brand-sub">POWERWORKS</div></div>
-    </div>
-    <div class="resources" aria-label="Plant resources">
-      <div class="resource" tabindex="0" data-tip="Flux buys machinery and upgrades. Earn it by selling electricity." aria-label="Flux balance">
-        <span class="resource-icon flux-icon">ϟ</span><div><span class="resource-label">FLUX</span><div class="resource-value" id="flux-value">0.00</div><span class="flux-float" id="flux-float" aria-hidden="true"></span></div>
-      </div>
-      <div class="resource" tabindex="0" data-tip="Energy held in storage, in watt-hours. Production pauses when storage is full." aria-label="Electricity in storage">
-        <span class="resource-icon energy-icon" data-icon="energy"></span><div><span class="resource-label">ELECTRICITY</span><div class="resource-value"><span id="energy-value">0 kWh</span><small id="capacity-value"> / 50 kWh</small></div><span class="resource-meter"><i id="hud-energy"></i></span></div>
-      </div>
-      <div class="resource" tabindex="0" data-tip="Power the plant is producing, in watts, less what cooling towers draw." aria-label="Electricity production">
-        <span class="resource-icon output-icon" data-icon="output"></span><div><span class="resource-label">OUTPUT</span><div class="resource-value"><span id="rate-value">0 kW</span></div></div>
-      </div>
-    </div>
-    <div class="hud-end"><span id="save-status" class="save-status" role="status"><i></i><span>Autosave on</span></span><button id="discovery-button" class="hud-button plain" title="Scientific discoveries"><span class="hud-long">DISCOVERIES</span><span class="hud-short">FOUND</span> <span id="discovery-count">0/18</span></button><button id="materials-button" class="hud-button plain" title="Materials: isotopes, components and fusion fuel" hidden>MATERIALS</button><button id="network-button" class="hud-button plain" title="Travel and transport: where you are, and getting about" hidden>TRAVEL</button><button id="library-button" class="hud-button plain" title="Library: how the real thing works">LIBRARY</button><button id="legacy-button" class="hud-button" title="Legacy: begin again for a lasting bonus" hidden></button><button id="settings-button" class="icon-button" aria-label="Settings" title="Settings" data-icon="settings"></button></div>
-  </header>
-  <div class="site-label" aria-hidden="true">
-    <span class="site-marker"></span><div><strong id="site-name">MAINLAND</strong><span><b class="hint-fine">DRAG GROUND TO PAN · DRAG BUILDINGS TO MOVE</b><b class="hint-touch">DRAG TO PAN · HOLD A BUILDING TO MOVE IT</b></span></div>
-  </div>
-  <nav id="world-switch" class="world-switch" aria-label="Plant floors" hidden></nav>
-  <div id="machine-labels" aria-label="Machines"></div>
-  <div id="crew-name" role="tooltip" hidden></div>
-  <aside id="panel" class="panel" aria-label="Machine controls" hidden></aside>
-  <aside id="build-menu" class="panel build-menu" aria-label="Construction" hidden></aside>
-  <section id="tech-menu" class="panel tech-menu" aria-label="Technology tree" hidden></section>
-  <section id="settings-menu" class="panel settings-menu" aria-label="Settings" hidden></section>
-  <section id="materials-menu" class="panel discovery-menu materials-menu" aria-label="Materials" hidden></section>
-  <section id="environment-menu" class="panel discovery-menu environment-menu" aria-label="Environment" hidden></section>
-  <section id="network-menu" class="panel discovery-menu network-menu" aria-label="Travel and transport" hidden></section>
-  <section id="jump-menu" class="panel discovery-menu jump-menu" role="dialog" aria-label="Teleport" hidden></section>
-  <section id="discovery-menu" class="panel discovery-menu" aria-label="Scientific discoveries" hidden></section>
-  <section id="programme-menu" class="panel programme-menu" aria-label="Scientific Development Programme" hidden></section>
-  <div id="programme-tracker" class="programme-tracker" hidden></div>
-  <div id="discovery-note" class="discovery-note" role="status" hidden></div>
-  <section id="reader" class="panel reader" aria-label="Library" hidden></section>
-  <div id="hover-card" class="hover-card" role="tooltip" hidden></div>
-  <section id="legacy-menu" class="panel settings-menu legacy-menu" aria-label="Legacy" hidden></section>
-  <div id="placement-note" class="placement-note" hidden><span id="placement-text"></span><button class="repeat-toggle" id="repeat-placement" aria-pressed="false" title="Keep placing copies (or hold Shift)">REPEAT</button><button class="icon-button" id="cancel-placement" aria-label="Cancel placement" title="Cancel placement (Esc)" data-icon="close"></button></div>
-  <div id="move-note" class="placement-note" role="status" hidden></div>
-  <div id="toast" class="toast" role="status" hidden></div>
-  <div id="venture-result" class="venture-result" role="status" aria-live="polite" hidden></div>
-  <div id="offline-summary" class="offline-summary" role="dialog" aria-label="Offline progress" hidden></div>
-  <div id="stage-note" class="stage-note" hidden></div>
-  <div id="portal" class="portal" aria-hidden="true" hidden></div>
-  <div id="site-card" class="site-card" aria-hidden="true" hidden><strong id="site-card-name"></strong><small id="site-card-note"></small></div>
-  <footer class="floor-controls">
-    <div class="build-control">
-      <button class="build-button" id="build-button" aria-expanded="false"><span data-icon="build"></span><span>Construct</span><kbd>B</kbd></button>
-      <span class="asset-count" id="asset-count">03 MACHINES</span>
-    </div>
-    <div class="nav-controls" aria-label="Map controls">
-      <span id="coordinates" class="coordinates">X +000  Y +000</span>
-      <div class="zoom-group">
-        <button class="icon-button" id="zoom-out" aria-label="Zoom out" title="Zoom out" data-icon="minus"></button>
-        <span id="zoom-value">100%</span>
-        <button class="icon-button" id="zoom-in" aria-label="Zoom in" title="Zoom in" data-icon="plus"></button>
-        <button class="icon-button recenter" id="home-camera" aria-label="Recenter camera" title="Recenter camera (H)" data-icon="center"></button>
-      </div>
-    </div>
-  </footer>
-  <input id="save-input" type="file" accept=".json,application/json" hidden>
-</main>
-<script>window.CRITICAL_MASS_3D = true;</script>
-<script src="src/data.js"></script>
-<script src="src/sim.js"></script>
-<script src="src/library.js"></script>
-<script src="src/stages.js"></script>
-<script src="src/art.js"></script>
-<script src="src/sprites.js"></script>
-<script src="src/ruben.js"></script>
-<script src="src/jimmy.js"></script>
-<script src="src/world3d.js"></script>
-<script src="src/ui.js"></script>
-<script src="src/boot3d.js"></script>
-<script>
-		/* The engine is published gzipped and in PARTS pieces (GitHub will not
-		   take a 38 MB file); join and unpack it here, before Godot reads it. */
-		(() => {
-			const plain = window.fetch.bind(window), PARTS = 2;
-			window.fetch = (input, init) => {
-				const url = typeof input === 'string' ? input : input.url;
-				if (!/index\.wasm(\?|$)/.test(url)) return plain(input, init);
-				let i = 0, reader = null;
-				const joined = new ReadableStream({async pull(c) {
-					for (;;) {
-						if (!reader) {
-							if (i >= PARTS) { c.close(); return; }
-							const r = await plain(url.replace('index.wasm', 'index.wasm.gz.' + (++i)), init);
-							if (!r.ok) { c.error(new Error('engine part ' + i + ': ' + r.status)); return; }
-							reader = r.body.getReader();
-						}
-						const {done, value} = await reader.read();
-						if (done) { reader = null; continue; }
-						c.enqueue(value); return;
-					}
-				}});
-				const body = joined.pipeThrough(new DecompressionStream('gzip'));
-				return Promise.resolve(new Response(body, {status: 200, headers: {'Content-Type': 'application/wasm'}}));
-			};
-		})();
-		</script>
-<script src="index.js"></script>
-<script>startWorld({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5701556,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, false);</script>
+<p>Critical Mass 3D is now the main game. <a href="../">Play it here</a>; your plant is the same.</p>
 </body>
 </html>
-
