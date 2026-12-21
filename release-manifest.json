@@ -1,0 +1,146 @@
+{
+ "version": "3.0.0-beta.2",
+ "build": "aade61188d",
+ "files": {
+  "3d/index.html": {
+   "size": 422,
+   "sha256": "5394b02032d0337a1c124eaf55022358ba487c9d2c21f7e8da7b4bb7d449a6b3"
+  },
+  "MANIFEST.txt": {
+   "size": 1766,
+   "sha256": "61fbfbb0bf19f7aab5ca41d2055a272321eb113e99417df1b7c362efafa8ca68"
+  },
+  "beta.html": {
+   "size": 13108,
+   "sha256": "9e7fbfa53662100d77691dfd101dada0bb9e915440cd8d451df144372122239e"
+  },
+  "classic/index.html": {
+   "size": 880007,
+   "sha256": "c75131a9e7f1de164c74b126a59bb4505f9d8b1a2de197a8c3a0ee1861cba8f1"
+  },
+  "index.apple-touch-icon.png": {
+   "size": 11944,
+   "sha256": "01d4f63e525941e06ce74f5187dad030d20a8d52a07ce365ae4e94af97a3b1f5"
+  },
+  "index.audio.position.worklet.js": {
+   "size": 2973,
+   "sha256": "be33985bc7160d6bf9646f259cd86b259cd67b02ccb297ee5c44f8ac84327bc8"
+  },
+  "index.audio.worklet.js": {
+   "size": 7298,
+   "sha256": "5b476a9c9ce642c0ee4256436d1bc31d9c38f868aca0f9a8e2a57c18d2dec2a3"
+  },
+  "index.html": {
+   "size": 12464,
+   "sha256": "780a35abf4b742b56cf7895cc6868599fe2f5cddad60c5586473fd2b9c61a0aa"
+  },
+  "index.icon.png": {
+   "size": 5700,
+   "sha256": "ad3c35ad0facf487c618204bd98db543034fc95224eadc7f08c7a9ff38d5b3b5"
+  },
+  "index.js": {
+   "size": 279815,
+   "sha256": "33c94cb3175f3333b82e2a3be5e8e86f77986f0aa2042b1631f6367a4e5bb6ba"
+  },
+  "index.pck": {
+   "size": 5282024,
+   "sha256": "391b3c3669a8be7580c1ab6915d13696395acc82b3bf58d3327a4b0e3a067f42"
+  },
+  "index.png": {
+   "size": 21443,
+   "sha256": "3cb4495c0b98dfbe4b663cbf2b6836473572339beb66d902367893162a70be0e"
+  },
+  "index.wasm.gz.1": {
+   "size": 8388608,
+   "sha256": "af706309e8d1cd382ebb89196a9087391fc25f9948cf292d8b77263fc7a82816"
+  },
+  "index.wasm.gz.2": {
+   "size": 1666150,
+   "sha256": "4476bc0aed18c17fe0e10d7dae1d5dc3a175b4b1be9db9fe55754fa179dfc12c"
+  },
+  "sprites/battery.png": {
+   "size": 311589,
+   "sha256": "b41d4bad370870e62a34db90b729c30c95723de023d9214e39da1dc2d6a89add"
+  },
+  "sprites/exchange.png": {
+   "size": 440437,
+   "sha256": "ea53564749640fdc66856c8dc88ac9d0b5d81552b7886a890886b6e32fd5cbc3"
+  },
+  "sprites/manual.png": {
+   "size": 517673,
+   "sha256": "f6b872c62aaeebe288dae9dbcea617050112191e2136d733806413910814d84a"
+  },
+  "sprites/reactor.png": {
+   "size": 2063449,
+   "sha256": "b947d5d82866a0b15138edc98fb53a3c545addfef433db7441cc63f114e7a113"
+  },
+  "sprites/sprites.json": {
+   "size": 34816,
+   "sha256": "39354bc7bc1624f0da8210cb5958fb4ff17281578487c19207c91b7c6aa52777"
+  },
+  "sprites/storage.png": {
+   "size": 329009,
+   "sha256": "29358ec8405c06064a2be41d9ef14647a1940110e6b3c219310681bb194aaa8b"
+  },
+  "src/art.js": {
+   "size": 68395,
+   "sha256": "99ed898fe95d2feb9018af2290fcb6bc70acaa7ab4a640263648767aa94b1ace"
+  },
+  "src/boot3d.js": {
+   "size": 12323,
+   "sha256": "4fa37fa65bf2be1b6d7acbd49730e15bf2eec60a2cbfba028dbd02c92b0751f9"
+  },
+  "src/data.js": {
+   "size": 81101,
+   "sha256": "9195b9bc316a895b4d08e0f8b5c768e5cd1a595e453cab7d53ad40153fa4d324"
+  },
+  "src/jimmy.js": {
+   "size": 22698,
+   "sha256": "20795974304d76d55bd1d1014b14df478cfcf69b1e5a846ca5fb19bdd5d150ee"
+  },
+  "src/library.js": {
+   "size": 75510,
+   "sha256": "306ae754dc48b2f5587da62f54087ac0ceea5d82273c76c2c7869af16879b0c3"
+  },
+  "src/ruben.js": {
+   "size": 16742,
+   "sha256": "cd11159f7893c0db20eef1d3b42de9af65f03e2a1cf2d7be212c3c9714c25775"
+  },
+  "src/sim.js": {
+   "size": 207556,
+   "sha256": "96e5ea1cc691d1bd66eaf497cb906888f97805c772dfe2129da04f5fa5771d92"
+  },
+  "src/sprites.js": {
+   "size": 5408,
+   "sha256": "a704d10e8cbc41f24c045deef98393bdbaecd8efe610d31537202cf0ac9e997d"
+  },
+  "src/stages.js": {
+   "size": 10699,
+   "sha256": "87af1eb796205fc07cd51e8931d6d74e4b1856c963770aebff050c94fc8548cc"
+  },
+  "src/ui.js": {
+   "size": 263252,
+   "sha256": "7fc4dfc0aeec4802aa7eeae61267954c87ebe92456b1943d713148da42b7b0b2"
+  },
+  "src/world3d.js": {
+   "size": 53420,
+   "sha256": "9412d4cd47ba384d929587b4ceb97d4cd919fa899f08fe6d2c49bca9da09a91c"
+  },
+  "styles.css": {
+   "size": 72720,
+   "sha256": "764f58952b79e3ad865a31d2b6c27039374392a146c8ddfbe2427a0c226eab51"
+  },
+  "version.json": {
+   "size": 77,
+   "sha256": "209cdb35b12294320b972a90be7b6f5792b6ec256f336a2a164086105e27a06f"
+  },
+  "whats-new.html": {
+   "size": 51453,
+   "sha256": "f294e94a8128a0626d43beda16cc06ebc3cffaad80ab44942d7a0acd9b06dea5"
+  },
+  "world3d.css": {
+   "size": 1364,
+   "sha256": "058abbcd1dda9a79596db6b5a0961fae3f37b320c6a5746d5f67aef486fbeec9"
+  }
+ }
+}
