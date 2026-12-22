@@ -40,8 +40,8 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9d4329; out
   box-shadow: 0 3px 12px #35432e0b;
 }
 .brand { display: flex; gap: 10px; align-items: center; flex: 0 0 auto; }
-.brand-mark { width: 35px; height: 35px; display: grid; place-items: center; color: #fff; background: #28342b; border-radius: 5px; }
-.brand-mark .icon { width: 24px; height: 24px; }
+.brand-mark { width: 35px; height: 35px; display: grid; place-items: center; }
+.brand-mark .icon { width: 35px; height: 35px; }
 .wordmark { font-size: 17px; font-weight: 820; letter-spacing: -.055em; white-space: nowrap; line-height: 1; }
 .wordmark span { color: #414b43; }
 .brand-sub { margin-top: 5px; font: 600 9px var(--mono); letter-spacing: .23em; color: var(--muted); }
@@ -163,6 +163,9 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9d4329; out
 .reader .page p { font-size: 14px; line-height: 1.62; margin: 6px 0 14px; }
 .reader .page .page-short { font-size: 16px; line-height: 1.45; color: #24352a; margin: 8px 0 16px; }
 .reader .page .action { min-width: 180px; margin-bottom: 6px; }
+.reader .science-figure { margin: 14px 0 16px; padding: 8px; border: 1px solid #d5e0d5; border-radius: 6px; background: #f1f5ee; }
+.reader .science-figure svg { display: block; width: 100%; height: auto; }
+.reader .science-figure figcaption { margin: 6px 4px 2px; font-size: 13px; line-height: 1.45; color: #344c43; }
 .reader .page-foot { margin-top: 14px; padding-top: 12px; border-top: 1px solid #dce3d8; }
 .reader .page-foot .action { flex: 0 0 auto; min-width: 0; margin: 0; }
 .library-list { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 7px 0 15px; }
@@ -183,8 +186,21 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9d4329; out
 .legacy-worth { color: #5a5134; }
 .legacy-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 12px; }
 .legacy-lists ul { margin: 6px 0 0; padding-left: 15px; color: #4c584f; font-size: 11.5px; line-height: 1.5; }
+.legacy-rank { font-size: 12px; line-height: 1.45; }
+.legacy-branches { display: flex; flex-wrap: wrap; gap: 5px; }
+.legacy-branches button { padding: 7px 9px; border: 1px solid #c8d3c4; border-radius: 4px; background: #f6f8f2; font-size: 12px; color: #344239; }
+.legacy-branches button[aria-pressed="true"] { background: #355a4b; color: white; border-color: #355a4b; }
+.legacy-branches small { font: 10px var(--mono); white-space: nowrap; }
 .perk-list { margin-top: 8px; }
 .perk { display: grid; grid-template-columns: 1fr auto; gap: 8px; width: 100%; padding: 8px 10px; border: 1px solid #dce3d7; border-radius: 4px; background: #f5f7f1; text-align: left; }
+.legacy-plan { padding: 11px 12px; border-radius: 5px; background: #edf3e6; border: 1px solid #c8d7ba; color: #31492e; }
+.legacy-plan strong { font: 700 13px var(--mono); }
+.legacy-plan span { float: right; font-size: 11px; }
+.legacy-plan p { margin: 5px 0 0; color: inherit; }
+.legacy-plan small { display: block; margin-top: 6px; line-height: 1.5; }
+.legacy-menu .legacy-actions { position: sticky; bottom: 0; padding: 9px 0; background: #fafbf7; border-top: 1px solid #dce3d7; }
+.legacy-actions button { min-width: 0; white-space: normal; }
+.perk.planned { border-color: #9bad86; background: #ecf3e5; }
 .perk:hover:not(:disabled) { border-color: #b08a3c; background: #f8f3df; }
 .perk:disabled { color: #56635a; }
 .perk strong, .perk small { display: block; }
@@ -336,6 +352,14 @@ kbd { display: inline-grid; min-width: 19px; height: 19px; padding: 0 4px; place
 .build-item.undiscovered canvas { filter: brightness(0); }
 .build-item.undiscovered strong { font-family: var(--mono); letter-spacing: .16em; }
 .build-price { align-self: start; margin-top: 5px; color: #3a503c; font: 600 11px var(--mono); white-space: nowrap; }
+/* A long materials bill must fit inside the construction panel. */
+.build-menu .build-price small { white-space: normal; max-width: 13ch; overflow-wrap: anywhere; }
+@media (max-width: 400px) {
+  .build-menu .build-item { grid-template-columns: 54px minmax(0, 1fr); gap: 4px 8px; }
+  .build-menu .build-item canvas { width: 54px; height: auto; grid-row: span 2; }
+  .build-menu .build-price { grid-column: 2; margin-top: 0; white-space: normal; }
+  .build-menu .build-price small { display: inline; margin-left: 8px; }
+}
 .settings-menu { top: 81px; right: 24px; }
 .settings-menu h2 { margin-bottom: 12px; }
 .settings-row { margin-top: 8px; }
@@ -387,6 +411,8 @@ kbd { display: inline-grid; min-width: 19px; height: 19px; padding: 0 4px; place
 .tech-detail h3 { font-size: 16px; }
 .tech-detail p { margin: 5px 0; }
 .tech-detail .action { flex: none; }
+/* Leave room for the panel's overlay scrollbar beside Start research. */
+@media (min-width: 681px) { .tech-detail { padding-inline-end: 10px; } }
 .tech-progress { margin: 7px 0 0; }
 .lab-equipment { border-top: 1px solid #dce3d8; margin-top: 9px; padding-block: 9px 0; font-size: 13px; }
 .lab-equipment summary { cursor: pointer; color: #536158; }
@@ -434,7 +460,7 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
   .hud { height: auto; flex-wrap: wrap; gap: 0; padding-inline: 11px; }
   .brand { height: 47px; }
   .hud-end { min-height: 47px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; align-content: center; row-gap: 5px; padding-block: 4px; }
-  .brand-mark { width: 27px; height: 27px; } .brand-mark .icon { width: 19px; height: 19px; }
+  .brand-mark { width: 27px; height: 27px; } .brand-mark .icon { width: 27px; height: 27px; }
   .wordmark { font-size: 14px; } .brand-sub { font-size: 8px; margin-top: 3px; }
   .resources { flex: 1 0 100%; height: 55px; order: 3; border-top: 1px solid #e0e4dc; }
   .resource, .resource:nth-child(2) { flex: 1 1 auto; min-width: 0; gap: 5px; padding-inline: 5px; }
@@ -473,6 +499,7 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
   /* Opened, the floor list stands over the programme tracker. */
   .world-switch:not(.folded) { z-index: 6; }
   body:has(#panel:not([hidden])) .world-switch { display: none; }
+  .reader .science-figure { margin-inline: -7px; padding: 3px; }
   .panel.reader { top: calc(var(--hud, 102px) + 11px); width: calc(100% - 22px); max-height: calc(100% - var(--hud, 102px) - 83px); } .library-list { grid-template-columns: 1fr; }
   #panel { top: auto; bottom: 66px; right: 11px; max-height: min(51vh, calc(100% - var(--hud, 102px) - 93px)); }
   .floor-controls { inset: auto 11px 13px; }
@@ -500,16 +527,23 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
 }
 
 /* Offline progress, shown once on return. */
-.offline-summary { position: absolute; z-index: 12; left: 50%; top: 50%; translate: -50% -50%; width: 300px; max-width: calc(100% - 32px); padding: 14px 16px; border: 1px solid #c8d0c3; border-top: 4px solid #6d8a5c; border-radius: 5px; background: #fafbf7; box-shadow: 0 10px 30px #39473533; color: #374039; font-size: 12px; }
+.offline-summary { position: absolute; z-index: 12; left: 50%; top: 50%; translate: -50% -50%; width: 410px; max-height: calc(100% - 32px); overflow-y: auto; overscroll-behavior: contain; max-width: calc(100% - 32px); padding: 14px 16px; border: 1px solid #c8d0c3; border-top: 4px solid #6d8a5c; border-radius: 5px; background: #fafbf7; box-shadow: 0 10px 30px #39473533; color: #374039; font-size: 12px; }
 .offline-summary small { color: #6c796d; font: 600 10px var(--mono); letter-spacing: .14em; }
-.offline-summary dl { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; margin: 10px 0 0; }
+.offline-summary dl { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); overflow-wrap: anywhere; gap: 5px 12px; margin: 10px 0 0; }
 .offline-summary dt { color: #56635a; }
 .offline-summary dd { margin: 0; font: 600 12px var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
 .offline-summary ul { margin: 8px 0 0; padding: 0; list-style: none; }
 .offline-summary li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-top: 1px dashed #d3dacd; font-size: 11px; }
 .offline-summary li b { font: 600 11px var(--mono); white-space: nowrap; }
 .offline-summary p { margin: 10px 0; color: #6c796d; font-size: 11px; line-height: 1.4; }
-.offline-summary button { width: 100%; }
+.offline-summary .offline-net { font-weight: 700; color: #274c3e; padding: 6px 0; border-block: 1px solid #d5e0d1; }
+.offline-summary button { width: 100%; position: sticky; bottom: 0; }
+@media (max-width: 420px) {
+  .offline-summary dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .offline-summary dt { margin-top: 5px; }
+  .offline-summary dd { text-align: left; }
+  .offline-summary .offline-net { border: none; padding: 1px 0; }
+}
 
 /* Experimental ventures: the laboratory's second tab and the result card. */
 .lab-tabs { display: flex; gap: 2px; margin-bottom: 4px; border-bottom: 1px solid #d6ddd1; }
@@ -681,6 +715,15 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
 .material-sell .action { flex: 1; justify-content: center; padding: 6px 6px; font-size: 11px; white-space: nowrap; gap: 6px; }
 .component-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) 84px; gap: 10px; align-items: center; padding: 9px 10px;
   border: 1px solid #dfe5da; border-radius: 4px; background: #fbf9f5; }
+.parts-plan { margin: 10px 0; padding: 12px; background: #edf3ee; border: 1px solid #c5d6cb; border-left: 3px solid #537964; border-radius: 4px; color: #2f4738; }
+.parts-plan strong, .parts-plan small { display: block; margin-top: 5px; }
+.parts-plan small { font-size: 11px; line-height: 1.4; color: #455e50; }
+.parts-plan p { margin: 7px 0; font-size: 12px; line-height: 1.45; }
+.parts-plan .plan-warning { padding: 7px 9px; color: #754914; background: #fff5d8; border-radius: 3px; }
+.line-plan { margin-top: 10px; padding-top: 9px; border-top: 1px solid #c5d6cb; font-size: 12px; }
+.line-plan .action { margin-top: 8px; white-space: normal; text-align: left; }
+.line-time { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.line-time b { flex: none; font: 600 12px var(--mono); }
 .component-row .material-name small + small { margin-top: 2px; color: #4f5c52; font-family: inherit; letter-spacing: 0; font-size: 11.5px; }
 .fab-inputs { font: 600 12px var(--mono); color: #46554a; margin: 4px 0 8px; }
 .fitting { margin-top: 6px; }
@@ -690,6 +733,9 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
 .fuel-section { margin-top: 16px; padding-top: 12px; border-top: 1px solid #dfe5da; }
 .fuel-section > p { margin: 6px 0; }
 .fuel-row { display: grid; grid-template-columns: 34px minmax(110px, 1fr) 84px; gap: 10px; align-items: center; }
+@media (max-width: 360px) {
+  .fuel-row { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 6px; }
+}
 /* Fuel figures and tank reservations (2.8.2). */
 .fuel-card { padding: 9px 10px; border: 1px solid #dfe5da; border-radius: 4px; background: #f7f9fb; }
 .fuel-figures, .fuel-reserve-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
@@ -742,6 +788,9 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
 .plasma-meter > i.shutdown, .plasma-meter > i.offline { background: #98a39c; }
 #tok-net.positive { color: #47762d; }
 #tok-net.negative { color: #a14a2c; }
+#tok-delivery { margin-top: 8px; padding: 8px 10px 4px; border-left: 3px solid #bd762c; border-radius: 3px; background: #fff2d9; color: #704014; font-size: 12px; font-weight: 600; line-height: 1.4; }
+#tok-delivery button { display: block; min-height: 30px; border: 0; background: none; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
+#tok-delivery button:hover { color: #3e250c; }
 .tok-milestones { display: grid; gap: 5px; margin: 6px 0 4px; }
 .tok-milestone { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; padding: 6px 8px; border: 1px solid #e1e6dc; border-radius: 4px;
   font: 500 10.5px var(--mono); color: #66716a; }
@@ -870,3 +919,8 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
    window is open, instead of covering their buttons (2.9.2). */
 @media (max-width: 924px) { body:has(#panel:not([hidden])) .venture-result, body:has(#tech-menu:not([hidden])) .venture-result { visibility: hidden; } }
 .stage-note.elsewhere { z-index: 8; }
+
+/* Coordinates and plant size need light backing over the sea. */
+body:has(.world-chip.active[data-world="seren"]) :is(.asset-count, .coordinates) {
+  color: #314841; background: #f9faf7e8; padding: 6px 8px; border-radius: 4px;
+}

@@ -1,15 +1,94 @@
 /* Critical Mass 3D: Godot's canvas under the original's see-through one. */
+/* The fonts the stylesheet names, which the page never loaded before: trimmed
+   copies made by brand-source/make_fonts.py (SIL Open Font License, in fonts/).
+   Until they arrive the system fonts show, then these. */
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 600; font-display: swap; src: url(fonts/plex-mono-600.woff) format('woff'); }
+@font-face { font-family: 'IBM Plex Mono'; font-weight: 700; font-display: swap; src: url(fonts/plex-mono-700.woff) format('woff'); }
+@font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url(fonts/inter.woff) format('woff'); }
 #canvas.engine { position: absolute; inset: 0; z-index: 0; display: block; pointer-events: none; outline: none; background: #e6ebe3; }
 #world { position: relative; z-index: 1; background: transparent; }
-.world-loading { position: absolute; z-index: 2; left: 50%; top: 52%; translate: -50% -50%; width: min(300px, calc(100% - 48px)); padding: 13px 15px 12px;
-  border: 1px solid var(--line, #c9d1c5); border-radius: 7px; background: #fafbf7; box-shadow: 0 10px 28px #39473523; pointer-events: none;
+/* The loading card: the plant drawn in ink as the engine arrives (3.0.0-beta.3+).
+   boot3d.js inks each line from the engine's byte count, in order, and moves
+   the pointer on the dimension line; nothing here moves on its own except the
+   steam once the engine is starting, which reduced motion turns off. */
+.world-loading { position: absolute; z-index: 2; left: 50%; top: 52%; translate: -50% -50%; width: min(320px, calc(100% - 32px)); padding: 12px 14px 11px;
+  border: 2px solid #28342b; background: #f9faf7; box-shadow: 0 10px 28px #39473523; pointer-events: none;
   transition: opacity .35s ease; font-size: 12px; color: #56625a; }
 .world-loading.done { opacity: 0; }
-.world-loading strong { display: block; color: #242b28; font-size: 13px; margin-bottom: 7px; }
-.world-loading span { display: block; height: 6px; border-radius: 3px; background: #e9eee4; border: 1px solid #c7d0c0; overflow: hidden; }
+.world-loading .plant-ink { display: block; width: 100%; height: auto; margin-bottom: 8px; }
+.plant-ink .guide { fill: none; stroke: #c3ccbe; stroke-width: 1.2; stroke-dasharray: 3 3; }
+.plant-ink .ink { fill: none; stroke: #28342b; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.plant-ink .rim { fill: #79bbc9; opacity: 0; transition: opacity .4s; }
+.plant-ink .steam { fill: none; stroke: #98a69c; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 2 5; opacity: 0; }
+.plant-ink .measure { fill: none; stroke: #606a64; stroke-width: 1; }
+.plant-ink .pointer { fill: #28342b; }
+.plant-ink text { font: 600 9px 'IBM Plex Mono', ui-monospace, monospace; fill: #606a64; letter-spacing: .06em; }
+.world-loading.starting .rim { opacity: 1; }
+.world-loading.starting .steam { opacity: 1; animation: plant-steam 2.4s ease-in-out infinite alternate; }
+@keyframes plant-steam { to { translate: 0 -4px; opacity: .4; } }
+@media (prefers-reduced-motion: reduce) { .world-loading.starting .steam { animation: none; } }
+.world-loading strong { display: block; padding-top: 9px; border-top: 2px solid #28342b; color: #242b28;
+  font: 700 11.5px 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; }
+/* The drawing is the progress; the plain bar stays for a card without it. */
+.world-loading span { display: block; height: 6px; margin-top: 7px; border-radius: 3px; background: #e9eee4; border: 1px solid #c7d0c0; overflow: hidden; }
+.world-loading .plant-ink ~ span { display: none; }
 .world-loading span i { display: block; height: 100%; width: 0; background: #b9d875; transition: width .2s linear; }
-.world-loading small { display: block; margin-top: 6px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 10.5px; letter-spacing: .04em; }
+.world-loading small { display: block; margin-top: 5px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; }
 .world-loading.failed { pointer-events: auto; }
 .world-loading.failed span { display: none; }
+.world-loading.failed .ink { stroke: #c34e2d; }
+.world-loading.failed strong { color: #a8401f; }
+.world-loading.failed small { font-family: inherit; font-size: 13px; font-weight: 400; letter-spacing: 0; line-height: 1.45; color: #242b28; }
+.world-loading a { color: #9d4329; }
+/* On a phone the objectives, and on a first visit the splitter's panel, cover
+   the floor below the site label, so the card sits just under it, shorter. */
+@media (max-width: 600px) {
+  .world-loading { top: 180px; translate: -50% 0; padding: 8px 12px 9px; }
+  .world-loading .plant-ink { width: auto; height: 64px; margin: 0 auto 6px; }
+  .world-loading strong { padding-top: 7px; }
+}
 .turn-button { font-size: 15px; line-height: 1; }
 .graphics-row .action { flex: 1; }
+
+/* Keep the small readouts clear of dark swells and whitecaps. */
+.offshore .asset-count, .offshore .coordinates {
+  color: #314841;
+  background: rgba(249, 250, 247, .94);
+  padding: 6px 8px;
+  border-radius: 4px;
+}
+
+@media (max-width: 1150px) {
+  body:has(#stage-note:not([hidden])) :is(.asset-count, .coordinates) { display: none; }
+}
+@media (max-width: 680px) {
+  .offshore .site-label div > span { display: none; }
+}
+
+/* Disposable Gobi preview only. Keep the normal stage links accessible. */
+.stage-note:has(#gobi-weather) { flex-wrap: wrap; gap: 6px 12px; }
+#gobi-weather { max-width: 100%; border: 1px solid #b08a3c; border-radius: 4px; padding: 4px; font: 600 12px var(--mono); color: #5a4712; background: #fffaf0; }
+
+/* Let the preview wrap without covering the programme toggle. */
+@media (max-width: 1100px) {
+  body:has(#gobi-weather) .programme-tracker { bottom: 128px; }
+}
+@media (max-width: 680px) {
+  body:has(#gobi-weather) .site-label div > span { display: none; }
+  body:has(#gobi-weather) .programme-tracker { bottom: 148px; }
+  .stage-note:has(#gobi-weather) {
+    display: grid; grid-template-columns: 1fr 1fr minmax(114px, 1.55fr);
+    grid-template-rows: 32px 26px; gap: 2px 8px; padding: 6px 10px;
+    width: min(390px, calc(100% - 22px)); text-align: center;
+  }
+  #gobi-weather { grid-column: span 2; min-width: 0; width: 100%; }
+  .stage-note:has(#gobi-weather) a { line-height: 26px; }
+}
+@media (max-width: 680px) and (max-height: 700px) {
+  body:has(#gobi-weather) .site-label { display: none; }
+  body:has(#gobi-weather) .world-switch { top: calc(var(--hud, 102px) + 12px); }
+}
+@media (max-width: 355px) {
+  /* The turn buttons take the space normally used by the zoom readout. */
+  #zoom-value { display: none; }
+}
