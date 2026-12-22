@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/boot3d.js');
+window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/boot3d.js');
 /* Critical Mass 3D: starting Godot under the original interface.
 
    The game itself is running before this file is read: ui.js has loaded the
@@ -49,7 +49,7 @@ window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/boot3d.js');
       else if (what === 'cancel') bringing = false;
       else {
         bringing = false;
-        try { replacePlant(parseGame(oldPlant())); saveGame(); toast('The first trial’s plant is here. Its old copy is kept as it was.'); }
+        try { if (replacePlant(parseGame(oldPlant())) === null) return; toast('The first trial’s plant is here. Its old copy is kept as it was.'); }
         catch (error) { toast('The first trial’s plant could not be read: ' + error.message); }
       }
       renderSettings();
@@ -85,6 +85,25 @@ window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/boot3d.js');
      download or start that goes quiet is caught by a watchdog. */
   const box = document.querySelector('#world-loading'), bar = box?.querySelector('i'), line = box?.querySelector('small');
   const engineCanvas = document.getElementById('canvas');
+  // The card's drawing (build.py's PLANT_INK): each line is inked in turn as
+  // its share of the bytes arrives, so the drawing is the real progress. Set
+  // only when the count changes, never per frame.
+  const drawing = box?.querySelector('.plant-ink');
+  const inks = drawing ? [...drawing.querySelectorAll('.ink')] : [];
+  const lengths = inks.map(path => +path.dataset.len || 1), allLength = lengths.reduce((a, b) => a + b, 0);
+  const pointer = drawing?.querySelector('.pointer'), totalLabel = drawing?.querySelector('.total');
+  function ink(fraction) {
+    let start = 0;
+    inks.forEach((path, n) => {
+      const share = lengths[n] / allLength, done = Math.max(0, Math.min(1, (fraction - start) / share));
+      start += share;
+      path.style.strokeDashoffset = 100 - 100 * done;
+    });
+    pointer?.setAttribute('transform', 'translate(' + (232 * Math.max(0, Math.min(1, fraction))).toFixed(1) + ' 0)');
+  }
+  // What the player sees: the stylesheet's offset until the first count.
+  window.loadingInk = () => inks.map(path => parseFloat(getComputedStyle(path).strokeDashoffset));
+  window.loadingBytes = () => bytes;
   const mb = n => (n / 1048576).toFixed(1);
   // Seconds of quiet allowed, counted only while the page is in view: Godot
   // downloads and starts from animation frames, which a hidden tab does not get.
@@ -134,6 +153,10 @@ window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/boot3d.js');
     // would be stuck on something nobody can see.
     if (engineCanvas) engineCanvas.tabIndex = -1;
     if (!box) return;
+    // The plant can be drawn before the engine's last count arrives: the
+    // card fades out whole, never half inked.
+    ink(1);
+    if (totalLabel && !totalLabel.textContent && bytes > 0) totalLabel.textContent = mb(bytes) + ' MB';
     // Also clears a 'slow to start' card: the plant came after all.
     box.classList.add('done');
     clearTimeout(hiding);
@@ -163,26 +186,60 @@ window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/boot3d.js');
       e.preventDefault();
       failed('The 3D view lost its graphics.', '3D view stopped', true);
     });
+    // Godot puts its own logo in the tab when it starts: it looks for this
+    // id, makes a rel="icon" link if there is none, and fills in its href.
+    // A link with the id and no rel takes that picture and shows nothing,
+    // so the tab keeps the game's icon from brand/.
+    if (!document.getElementById('-gd-engine-icon')) {
+      const decoy = document.createElement('link');
+      decoy.id = '-gd-engine-icon';
+      document.head.appendChild(decoy);
+    }
     loading = true;
+    ink(0);
     addEventListener('unhandledrejection', onRejection);
     addEventListener('error', onError);
     watchdog = setInterval(tick, 1000);
     try {
+      // Godot draws into its own buffer and copies the complete picture to
+      // this canvas each frame. Keeping another copy on the browser side
+      // makes WebKit reject that transfer after the first few frames.
+      // The first getContext call fixes these flags for Godot as well.
+      const gl = engineCanvas?.getContext('webgl2', {
+        alpha: false, antialias: false, preserveDrawingBuffer: false
+      });
+      if (!gl) {
+        failed('The browser could not open the 3D canvas. Close other 3D tabs and try again.', '3D view unavailable', true);
+        return;
+      }
       const engine = new Engine(config);
       engine.startGame({
         onProgress(current, total) {
           if (current > bytes) { bytes = current; quiet = 0; }
           if (!downloaded && total > 0 && current >= total) { downloaded = true; quiet = 0; }
+          // The size goes on the drawing even if the plant came first.
+          if (totalLabel && !totalLabel.textContent && total > 0) totalLabel.textContent = mb(total) + ' MB';
           if (!box || !loading) return;
           // The game runs while the engine arrives; the line says so.
           if (total > 0) {
             bar.style.width = Math.min(100, current / total * 100) + '%';
+            ink(current / total);
             line.textContent = mb(current) + ' of ' + mb(total) + ' MB · you can play meanwhile';
           } else line.textContent = mb(current) + ' MB · you can play meanwhile';
         }
       }).then(() => {
         if (!downloaded) { downloaded = true; quiet = 0; }
-        if (line && loading) line.textContent = 'Starting';
+        // With no total from the engine (a cached copy can come without one)
+        // the label waited; now the size is known, even if the plant is
+        // already drawn and the card gone.
+        if (totalLabel && !totalLabel.textContent && bytes > 0) totalLabel.textContent = mb(bytes) + ' MB';
+        if (line && loading) {
+          line.textContent = 'Starting';
+          // All of it is here: the drawing is finished and the tower's rim
+          // fills while the engine starts, which has no count to show.
+          ink(1);
+          box.classList.add('starting');
+        }
       }, error => failed(reason(error)));
     } catch (error) { failed(reason(error)); }
   };
@@ -197,7 +254,7 @@ window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/boot3d.js');
     if (!box) return;
     clearTimeout(hiding);
     box.hidden = false;
-    box.classList.remove('done');
+    box.classList.remove('done', 'starting');
     box.classList.add('failed');
     box.querySelector('strong').textContent = title;
     line.textContent = '';

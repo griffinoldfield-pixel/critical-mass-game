@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/data.js');
+window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/data.js');
 /* Fixed prices in Flux, power in E/s, and research durations in seconds. */
 
 /* Units on screen (2.4). Inside, the game counts energy in E and power in
@@ -808,7 +808,7 @@ const COMPONENTS = {
   precision: {name: 'Precision components', one: 'precision component', symbol: 'PC', inputs: {co60: 3, i131: 1}, rate: 25, time: 120, units: 2,
     use: 'Research precision, for the whole research network: +5% research speed a level, three levels. Also go into advanced reactor modules.'},
   modules: {name: 'Advanced reactor modules', one: 'advanced reactor module', symbol: 'RM', inputs: {mo99: 4, precision: 2}, rate: 80, time: 300, units: 1,
-    use: 'Fitted to a fission reactor as an Advanced reactor enhancement: +8% electricity. The experimental tokamak will need 20.'}
+    use: 'Fitted to a fission reactor as an Advanced reactor enhancement: +8% electricity.'}
 };
 /* What the components buy. A fitting is fitted once to one fission reactor
    and goes with it; its Flux is a share of the reactor's price, so a big
@@ -875,6 +875,7 @@ const DISCOVERIES = {
 };
 
 /* Legacy perks, bought with points. Each level costs the next number in costs. */
+const LEGACY_BRANCHES = {core: 'Foundations', works: 'Industry', science: 'Research', nuclear: 'Nuclear', sites: 'Logistics'};
 const PERKS = {
   seed: {name: 'Seed capital', costs: [1, 3, 6], flux: [0, 600, 6000, 60000],
     text: 'Begin every run with Flux already in the bank.'},
@@ -883,7 +884,41 @@ const PERKS = {
   contacts: {name: 'Old contacts', costs: [2, 4, 6], boost: {sales: 1.05},
     text: '+5% sale value for each level.'},
   archive: {name: 'Sealed archive', costs: [5],
-    text: 'The opening technologies you had researched survive beginning again.'}
+    text: 'The opening technologies you had researched survive beginning again.'},
+  mTooling: {branch: 'works', name: 'Production tooling', costs: [6, 15, 30], ranks: [1, 2, 3], factors: [1, 1.15, 1.30, 1.40],
+    text: 'Isotope labs and processors run 15%, 30% or 40% faster at full power. Energy per batch stays the same.'},
+  mStandard: {branch: 'works', name: 'Standard parts', costs: [20, 25], ranks: [2, 5], percent: [100, 90, 80],
+    text: 'Fusion and transport buildings need 10% or 20% fewer parts. Each quantity rounds up.'},
+  mLine: {branch: 'works', name: 'Third production line', costs: [35], ranks: [4], extra: 1,
+    text: 'Build a third isotope laboratory and a third materials processor on each floor.'},
+  mWorks: {branch: 'works', name: 'Works manager', costs: [40], ranks: [8], capstone: true, share: .5,
+    text: 'Start each new run with half the parts for a commercial fusion reactor, rounded down.'},
+  rGrants: {branch: 'science', name: 'Research council grants', costs: [5, 12], ranks: [1, 3], minimum: 1000000, price: [1, .85, .7],
+    text: 'Technologies priced from 1M Flux cost 15% or 30% less. Excludes site surveys.'},
+  rMethods: {branch: 'science', name: 'Published methods', costs: [10], ranks: [2], duration: .85,
+    text: 'Cut remaining research time by 15% on technologies priced from 1M Flux, excluding site surveys.'},
+  rChemistry: {branch: 'science', name: 'Process chemistry', costs: [20], ranks: [5], units: 3,
+    text: 'Each batch yields three precision components for the same materials and electricity.'},
+  rTheory: {branch: 'science', name: 'Module theory', costs: [40], ranks: [8], capstone: true, precision: 1,
+    text: 'Each advanced reactor module uses one precision component instead of two.'},
+  nLicences: {branch: 'nuclear', name: 'Reactor licences', costs: [10, 15], ranks: [4, 7], factors: [1, 1.12, 1.24],
+    text: 'Large and advanced fission reactors generate 12% or 24% more electricity.'},
+  nDesign: {branch: 'nuclear', name: 'Fusion design office', costs: [15], ranks: [4], factor: 1.10,
+    text: 'Commercial fusion generates 10% more electricity before heating and magnet costs.'},
+  nHeritage: {branch: 'nuclear', name: 'Plasma heritage', costs: [20, 35], ranks: [5, 7], price: [1, .85, .7], parts: [6, 5, 4],
+    text: 'Commercial fusion costs 15% or 30% less Flux. Save a sixth or a third of parts after Standard parts, rounding bills up.'},
+  nChief: {branch: 'nuclear', name: 'Chief engineer', costs: [40], ranks: [8], capstone: true, factor: 1.15,
+    text: 'Large, advanced and commercial fusion reactors produce a further 15% after other upgrades.'},
+  lCharters: {branch: 'sites', name: 'Survey charters', costs: [8], ranks: [1], factor: .5,
+    text: 'Dogger Park and Gobi Desert surveys cost half the Flux and take half the time.'},
+  lLeases: {branch: 'sites', name: 'Site leases', costs: [5, 12], ranks: [1, 3], step: .04, maximum: .96,
+    text: 'Add 4 or 8 percentage points to remote production, including research upgrades, up to 96%.'},
+  lPermits: {branch: 'sites', name: 'Export permits', costs: [12, 18], ranks: [2, 6], factors: [1, 1.2, 1.4],
+    text: 'Increase researched electricity export limits by 20% or 40%.'},
+  lNetwork: {branch: 'sites', name: 'Network licence', costs: [35], ranks: [6], price: [1, .7], parts: [4, 3],
+    text: 'Save 30% of Flux and a quarter of parts on teleporters and terminals after Standard parts, rounding bills up.'},
+  lHarbour: {branch: 'sites', name: 'Harbour master', costs: [40], ranks: [8], capstone: true, factor: 1.2,
+    text: 'Tidal turbines, floating reactors, wind turbines and solar fields generate 20% more electricity.'}
 };
 
 /* Experimental ventures: put Flux into an experiment in a laboratory and

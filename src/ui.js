@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/ui.js');
+window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/ui.js');
 /* DOM interface, synthesised sound and the main runtime. */
 const $ = id => document.getElementById(id);
 const ICONS = {
@@ -15,7 +15,8 @@ function icon(name) {
   return '<svg class="icon" role="presentation" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' + ICONS[name] + '</svg>';
 }
 document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); });
-$('brand-icon').innerHTML = '<svg class="icon" viewBox="0 0 24 24" role="presentation"><path d="m12 2.5 8.5 4.9v9.2L12 21.5l-8.5-4.9V7.4L12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.15"/><path d="M3.8 7.6 12 12.5l8.2-4.9M12 12.5v8.7" fill="none" stroke="currentColor" stroke-width="1.15"/><path d="m12 6.5 5 2.9-5 2.9-5-2.9 5-2.9Z" fill="#c4e578"/><path d="m14.5 16.3 3.7-2.1" stroke="#c4e578" stroke-width="1.4"/></svg>';
+// The game's icon (powerworks/brand/icon.svg): a cooling tower on a paper plate.
+$('brand-icon').innerHTML = '<svg class="icon" viewBox="0 0 64 64" role="presentation"><rect x="2" y="2" width="60" height="60" rx="12" fill="#f9faf7" stroke="#28342b" stroke-width="4"/><path d="M22.5 15h19c-3.2 10-3.4 19 4.5 33.5h-28C25.9 34 25.7 25 22.5 15Z" fill="#28342b"/><ellipse cx="32" cy="15" rx="9.5" ry="2.6" fill="#79bbc9"/><path d="M13 48.5h38" stroke="#28342b" stroke-width="4" stroke-linecap="round"/></svg>';
 function amount(value, precision = 0) {
   // A value that would round up to 1000.0 of one unit is shown in the next:
   // ϟ999,950 is ϟ1.0M, not ϟ1000.0K (2.9.2).
@@ -43,6 +44,10 @@ let game = freshGame(), localReady = true, awaySummary = null;
    save or starts a new plant. Before, the next autosave replaced it with
    an empty plant. */
 let saveBlocked = false;
+// If the browser refuses a read we do not know which plant is stored or
+// who owns it. Only a fresh load can establish that safely.
+let storageReadFailed = false;
+const storageReadNote = 'Cannot read browser storage. Saving is off in this tab. Reload to try again.';
 /* Looking at a ready-made plant: nothing is loaded and nothing is saved. */
 /* Asked for as #stage-mid (works everywhere, the web version included) or
    the older ?stage=mid. Changing the # reloads into the other plant. */
@@ -95,12 +100,13 @@ const keepsNoSave = !!viewing || leavingForView;
 /* The save that could not be read, kept for its Export button, and what
    went wrong with it. A plant whose time away could not be worked out
    loads as it was saved instead of being set aside (beta). */
-let unreadSave = null, unreadError = null, awayFailed = false;
+let unreadSave = null, unreadError = null, awayFailed = false, upgradeRaw = null;
 if (viewing) game = buildStage(viewing);
 else if (!leavingForView) {
   let raw = null;
-  try { raw = localStorage.getItem(SAVE_KEY); } catch { /* storage refused: the probe below says so */ }
-  if (raw) {
+  try { raw = localStorage.getItem(SAVE_KEY); }
+  catch { storageReadFailed = saveBlocked = true; }
+  if (raw !== null) {
     try { game = parseGame(raw); }
     catch (error) {
       game = freshGame();
@@ -110,6 +116,7 @@ else if (!leavingForView) {
     }
   }
   if (raw && !saveBlocked) {
+    if (requiresUpgradeCopy(raw)) upgradeRaw = raw;
     try {
       if (game.savedAt) awaySummary = offlineProgress(game, (Date.now() - game.savedAt) / 1000);
       if (!untouchedPlant(game)) keepGood(localStorage, raw);
@@ -120,7 +127,7 @@ else if (!leavingForView) {
       game = parseGame(raw); awaySummary = null; awayFailed = true;
     }
   }
-  if (!raw) {
+  if (raw === null && !storageReadFailed) {
     try { localStorage.setItem(SAVE_KEY + '.probe', '1'); localStorage.removeItem(SAVE_KEY + '.probe'); }
     catch { localReady = false; }
   }
@@ -167,10 +174,19 @@ const tabId = Math.random().toString(36).slice(2), OWNER_KEY = SAVE_KEY + '.tab'
 let savedElsewhere = false;
 const elsewhereNote = 'This plant is being played in another tab, so this one has stopped saving. Reload here to carry on in this tab.';
 // A ready-made plant never saves, so it never takes the save from a real tab.
-function claimSave() { if (keepsNoSave) return; try { localStorage.setItem(OWNER_KEY, tabId); } catch { /* no storage: nothing to share */ } }
-function ownsSave() { try { const owner = localStorage.getItem(OWNER_KEY); return owner === null || owner === tabId; } catch { return true; } }
+function claimSave() { if (keepsNoSave || storageReadFailed) return; try { localStorage.setItem(OWNER_KEY, tabId); } catch { /* no storage: nothing to share */ } }
+function ownsSave() {
+  if (storageReadFailed) return false;
+  try { const owner = localStorage.getItem(OWNER_KEY); return owner === null || owner === tabId; }
+  catch {
+    storageReadFailed = saveBlocked = true;
+    clearTimeout(saveTimer);
+    noteUnread();
+    return false;
+  }
+}
 function noteElsewhere() {
-  if (savedElsewhere) return;
+  if (savedElsewhere || storageReadFailed) return;
   savedElsewhere = true;
   clearTimeout(saveTimer);
   saveText('Open in another tab · not saving', true);
@@ -188,8 +204,14 @@ function noteElsewhere() {
    be a toast that went after 12 seconds. */
 function noteUnread() {
   saveText('Save not read · autosave off', true);
-  const newer = unreadError?.newer === true, good = saveSummary(backupText('good'));
   const note = $('stage-note');
+  if (storageReadFailed) {
+    note.innerHTML = '<span>' + storageReadNote + '</span><button type="button" id="reload-here">Reload</button>';
+    note.hidden = false; note.classList.add('elsewhere');
+    $('reload-here').addEventListener('click', () => location.reload());
+    return;
+  }
+  const newer = unreadError?.newer === true, good = saveSummary(backupText('good'));
   note.innerHTML = '<span>' + (newer ? 'Your plant was saved by a newer version of Critical Mass, so this page will not save over it. Reload to get the newest version.' :
     'Your saved plant could not be read. It is kept as it was, and nothing is saved over it until you choose.') + '</span>' +
     (newer ? '<button type="button" data-unread="reload">Reload</button>' : '') +
@@ -203,11 +225,11 @@ function noteUnread() {
     if (what === 'reload') location.reload();
     else if (what === 'export') exportUnread();
     else if (what === 'good') restoreBackup('good');
-    else { replacePlant(freshGame()); toast('New plant started · the save that could not be read is still kept in this browser'); }
+    else if (replacePlant(freshGame()) !== null) toast('New plant started · the save that could not be read is still kept in this browser');
   });
 }
 function exportUnread() {
-  if (unreadSave) download(new Blob([unreadSave], {type: 'application/json'}), 'critical-mass-unread-save.json');
+  if (unreadSave !== null) download(new Blob([unreadSave], {type: 'application/json'}), 'critical-mass-unread-save.json');
 }
 function backupText(key) { try { return localStorage.getItem(BACKUP_KEYS[key]); } catch { return null; } }
 function restoreBackup(key) {
@@ -215,6 +237,7 @@ function restoreBackup(key) {
   try { next = parseGame(backupText(key)); }
   catch (error) { toast('This backup could not be read: ' + error.message); return; }
   const kept = replacePlant(next);
+  if (kept === null) return;
   sound('research'); toast('Backup restored' + (kept ? ' · the plant it replaced is the before copy in Settings' : ''));
 }
 claimSave();
@@ -251,6 +274,35 @@ function askToKeepStorage() {
   persistAsked = true;
   try { navigator.storage?.persisted?.().then(kept => kept || navigator.storage.persist()).catch(() => {}); } catch { /* not offered here */ }
 }
+function noteSaved(show) {
+  localReady = true;
+  lastSave = currentTime;
+  clearTimeout(saveTimer);
+  saveText('Saved');
+  saveTimer = setTimeout(() => saveText('Autosave on'), 2600);
+  if (show) toast('Plant progress saved');
+  if (savePaused) { savePaused = false; $('stage-note').hidden = true; }
+  if (!persistAsked && !untouchedPlant(game)) askToKeepStorage();
+}
+function exportUpgrade() {
+  const raw = upgradeRaw ?? backupText('upgrade');
+  if (raw && !onWeb) download(new Blob([raw], {type: 'application/json'}), 'critical-mass-before-upgrade.json');
+}
+function readyToUpgrade() {
+  if (upgradeRaw === null || keepUpgradeCopy(localStorage, upgradeRaw)) return true;
+  lastSave = currentTime;
+  clearTimeout(saveTimer);
+  saveText('Save paused · backup needed', true);
+  const note = $('stage-note');
+  note.innerHTML = '<span>Saving paused. Your older save is untouched. Check that this is the only game tab and that your browser has space, then try saving again.</span>' +
+    (onWeb ? '' : '<button type="button" id="upgrade-export">Export old save</button>') +
+    '<button type="button" id="upgrade-retry">Try saving</button>';
+  note.hidden = false; note.classList.add('elsewhere');
+  $('upgrade-export')?.addEventListener('click', exportUpgrade);
+  $('upgrade-retry').addEventListener('click', () => saveGame(true));
+  savePaused = true;
+  return false;
+}
 function saveGame(show = false) {
   if (keepsNoSave) return true;
   if (!savedElsewhere && !ownsSave()) noteElsewhere();
@@ -263,7 +315,7 @@ function saveGame(show = false) {
   if (saveBlocked) {
     lastSave = currentTime;
     saveText('Save not read · autosave off', true);
-    if (show) toast(unreadError?.newer ? 'Your plant was saved by a newer version, so nothing is saved over it. Reload to get the newest version.' :
+    if (show) toast(storageReadFailed ? storageReadNote : unreadError?.newer ? 'Your plant was saved by a newer version, so nothing is saved over it. Reload to get the newest version.' :
       'Your saved plant could not be read, so it is kept and nothing is saved over it. Import a save or start a new plant in Settings.');
     return false;
   }
@@ -276,16 +328,11 @@ function saveGame(show = false) {
     if (show) toast(pausedNote);
     return false;
   }
+  if (!readyToUpgrade()) return false;
   try {
     localStorage.setItem(SAVE_KEY, text);
-    localReady = true;
-    lastSave = currentTime;
-    clearTimeout(saveTimer);
-    saveText('Saved');
-    saveTimer = setTimeout(() => saveText('Autosave on'), 2600);
-    if (show) toast('Plant progress saved');
-    if (savePaused) { savePaused = false; $('stage-note').hidden = true; }
-    if (!persistAsked && !untouchedPlant(game)) askToKeepStorage();
+    upgradeRaw = null;
+    noteSaved(show);
     return true;
   } catch {
     localReady = false;
@@ -297,12 +344,47 @@ function saveGame(show = false) {
     return false;
   }
 }
-/* Before anything replaces the plant: a reset, an import, a backup
-   restored, or the first 3D trial's plant brought over (boot3d.js). The
-   plant being replaced is kept as the before copy under Backups (beta). */
+/* Commit the replacement to storage before switching the visible plant.
+   null means it was refused. false means no before copy was needed. */
 function replacePlant(next) {
-  const kept = !keepsNoSave && keepBefore(localStorage, game);
+  if (keepsNoSave) { restore(next); return false; }
+  if (savedElsewhere || !ownsSave()) {
+    if (!storageReadFailed) noteElsewhere();
+    toast(storageReadFailed ? storageReadNote : elsewhereNote);
+    return null;
+  }
+  const text = checkedSave(next);
+  if (!text) { toast('The replacement could not be saved. Your current plant is unchanged.'); return null; }
+  if (!readyToUpgrade()) return null;
+  let kept = false, previous;
+  try {
+    // A full store can refuse an extra backup but accept a smaller reset.
+    // Never proceed on the assumption that the copy was written.
+    if (saveBlocked && unreadSave !== null && !keepRejected(localStorage, unreadSave)) {
+      toast('Cannot back up the unread save. It is still in place.');
+      return null;
+    }
+    if (!untouchedPlant(game)) {
+      previous = localStorage.getItem(BACKUP_KEYS.before);
+      kept = keepBefore(localStorage, game);
+      if (!kept) { toast('Cannot save a backup. Your current plant is unchanged.'); return null; }
+    }
+    localStorage.setItem(SAVE_KEY, text);
+    upgradeRaw = null;
+  } catch {
+    // In particular, restoring the before copy must not consume it if the
+    // larger plant does not fit. The original primary save is still intact.
+    if (kept) {
+      try {
+        if (previous === null) localStorage.removeItem(BACKUP_KEYS.before);
+        else localStorage.setItem(BACKUP_KEYS.before, previous);
+      } catch { toast('The previous backup could not be put back.'); }
+    }
+    toast('Cannot save the replacement. Your current plant is unchanged.');
+    return null;
+  }
   restore(next);
+  noteSaved(false);
   return kept;
 }
 function download(blob, filename) {
@@ -331,6 +413,28 @@ function exportGame() {
 function openingCamera() {
   resetCamera(true);
   if (!viewing || viewing === 'start') return;
+  // The Mainland examples have an open floor, with objectives and sites
+  // at the left. Fit the projected silhouettes once, before the first pan.
+  if (state.world === 'mainland' && width > 680 && state.buildings.length) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const b of state.buildings) {
+      const {size, height} = MACHINES[b.type];
+      const [x, y] = viewPoint(b.x + size / 2, b.y + size / 2);
+      x0 = Math.min(x0, x - size * ISO_X); x1 = Math.max(x1, x + size * ISO_X);
+      y0 = Math.min(y0, y - size * ISO_Y - height); y1 = Math.max(y1, y + size * ISO_Y);
+    }
+    // The tracker (23px inset, 250px wide) has yet to appear at launch.
+    const left = 273 + 16, right = width - 16;
+    const top = viewing === 'end' ? document.querySelector('.site-label').getBoundingClientRect().bottom + 4 : hudHeight + 12;
+    const bottom = $('stage-note').getBoundingClientRect().top - 12;
+    const fit = Math.min((right - left) / (x1 - x0), (bottom - top) / (y1 - y0));
+    zoomBy(Math.min(viewing === 'end' ? .56 : .8, fit / scale()), ...center(), true);
+    camera.targetX = (x0 + x1) / 2;
+    camera.targetY = (y0 + y1) / 2;
+    moveCamera(centreX() - (left + right) / 2, centreY() - (top + bottom) / 2);
+    camera.x = camera.targetX; camera.y = camera.targetY;
+    return;
+  }
   let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
   for (const b of state.buildings) {
     const size = MACHINES[b.type].size;
@@ -378,15 +482,14 @@ function nextWorld() {
 }
 function restore(next) {
   game = next;
-  // The player chose this plant over the one that could not be read, or over
-  // the one another tab is playing: this tab saves it from now on.
-  saveBlocked = false; savedElsewhere = false; claimSave();
+  // The replacement is already saved, or this is a no-save preview.
+  saveBlocked = false; unreadSave = null; unreadError = null;
   if (!viewing) $('stage-note').hidden = true;
   $('venture-result').hidden = true; ventureCardShown = false; ventureSignature = '';
   freshTech.clear(); justResearched = null; readyAnnounced = -1;
   for (const id of Object.keys(cameras)) delete cameras[id];
   techSelected = 'atomic'; resetting = false; pendingImport = null; restoring = '';
-  showWorld(game.current); saveGame();
+  showWorld(game.current);
   openMachine(1, false);
 }
 /* The row of floors under the site label. Hidden until there is a second one. */
@@ -532,7 +635,7 @@ function closeAll(keep = null) {
   if (keep !== panel && keep !== techMenu) selectedId = null;
   $('build-button').setAttribute('aria-expanded', String(keep === buildMenu));
   if (keep !== settingsMenu) { resetting = false; pendingImport = null; restoring = ''; }
-  if (keep !== legacyMenu) legacyConfirming = false;
+  if (keep !== legacyMenu) { legacyConfirming = false; legacyOrder.length = 0; }
   pendingDismantle = null;
 }
 function openMachine(id, playSound = true, details = false) {
@@ -648,7 +751,10 @@ function renderMachine(b) {
   }
   // On a phone the docked panel hides the tracker, so it carries the next goal itself (2.9.2).
   panel.innerHTML = heading(spec.category, spec.color) + '<button class="panel-goal" id="panel-goal" data-action="programme-open" hidden></button>' +
-    '<div class="panel-body"><h1>' + machineName(b) + '</h1><p>' + spec.description + '</p>' +
+    '<div class="panel-body"><h1>' + machineName(b) + '</h1>' +
+    (isFusion(b) ? '<div id="tok-delivery" hidden><div id="tok-delivery-text"></div>' +
+      '<button data-action="tok-materials">View fuel in Materials</button></div>' : '') +
+    '<p>' + spec.description + '</p>' +
     readLink(b.type) +
     inner + wearMarkup(b) + dismantleMarkup(b) + '</div>';
   updateMachine();
@@ -713,9 +819,9 @@ function updateDismantle(b, prefix = '') {
   const pauses = confirming && b.type === 'lab' && networkLabs(state) === 1 && state.projects.length;
   const overheats = isTower(b.type) ? coolingLossNote(b) : '';
   // The refund is Flux only (beta): parts and fittings are never given back.
-  const parts = MACHINES[b.type].parts, fitted = b.shielded || b.enhanced || b.advanced || (isTokamak(b) && b.controller) ||
+  const parts = !!MACHINES[b.type].parts, fitted = b.shielded || b.enhanced || b.advanced || (isTokamak(b) && b.controller) ||
     anyFitted(b.mods);
-  const lost = parts || fitted ? ' · ' + (parts ? 'Its ' + partsText(parts) + (fitted ? ' and its fittings are' : ' are') : 'Its fittings are') + ' not returned' : '';
+  const lost = parts || fitted ? ' · ' + (parts ? 'Its components' + (fitted ? ' and its fittings are' : ' are') : 'Its fittings are') + ' not returned' : '';
   setText(prefix + 'refund-note', detail + lost + (pauses ? ' · Research pauses until you build another lab' : '') + (overheats ? ' · Without it: ' + overheats : ''));
 }
 /* Any reactor that would overheat and shut down if this cooling tower moved
@@ -946,12 +1052,12 @@ function namedMachines() {
   return named;
 }
 /* Why a ??? row is still hidden, without giving away what it is (2.9.2). */
-function hiddenReason(spec) {
+function hiddenReason(spec, type) {
   if (spec.tech && !done(state, spec.tech)) return 'Needs research';
   // Only while that machine is missing, as discoverConstruction waits for it.
   if ((spec.needs && !state.buildings.some(b => b.type === spec.needs)) ||
     (spec.needsReactor && !state.buildings.some(b => isReactor(b.type)))) return 'Needs another machine first';
-  return 'Shown at ' + money(Math.ceil(spec.cost * ECONOMY.constructionRevealFraction), 0);
+  return 'Shown at ' + money(Math.ceil(constructionPrice(state, type) * ECONOMY.constructionRevealFraction), 0);
 }
 /* Each machine's picture in Construct is drawn once and copied after that,
    since it never changes; opening Construct cost a few milliseconds (2.9.2). */
@@ -966,19 +1072,19 @@ function updateBuild() {
   if (buildMenu.hidden) return;
   const named = namedMachines();
   const revealed = constructionCatalog.map(([type]) => discoverConstruction(state, type) || named.has(type));
-  const signature = state.world + ':' + revealed.join(',') + ':' + constructionCatalog.map(([, spec], i) => revealed[i] ? '' : hiddenReason(spec)).join();
+  const signature = state.world + ':' + perkLevel(state, 'mStandard') + ':' + perkLevel(state, 'nHeritage') + ':' + perkLevel(state, 'lNetwork') + ':' + revealed.join(',') + ':' + constructionCatalog.map(([type, spec], i) => revealed[i] ? '' : hiddenReason(spec, type)).join();
   const list = $('construction-list');
   if (list.dataset.revealed !== signature) {
     list.innerHTML = constructionCatalog.map(([type, spec], index) => {
       const preview = '<canvas aria-hidden="true"></canvas>';
       if (!revealed[index]) return '<button class="build-item undiscovered" disabled aria-label="Undiscovered building">' +
-        preview + '<span><strong aria-hidden="true">???</strong><small class="build-rule">' + hiddenReason(spec) + '</small></span></button>';
+        preview + '<span><strong aria-hidden="true">???</strong><small class="build-rule">' + hiddenReason(spec, type) + '</small></span></button>';
       const effect = spec.rate ? '+' + powerText(spec.rate) : spec.capacity ? '+' + energyText(spec.capacity) + ' storage' :
         spec.cooling ? '−' + spec.cooling + ' heat · ' + powerText(spec.draw) : spec.store ? '+' + spec.store + (type === 'fuelproc' ? ' g fuel tanks' : ' isotope units') :
         spec.aura ? Object.entries(spec.aura).map(([stat, by]) => '+' + Math.round((by - 1) * 100) + '% ' + stat).join(' ') :
-        spec.fusion || spec.transport ? '+ ' + partsText(spec.parts) : 'Technology tree';
+        spec.fusion || spec.transport ? '+ ' + partsText(constructionParts(state, type)) : 'Technology tree';
       return '<button class="build-item" data-action="place-' + type + '" id="build-' + type + '">' + preview + '<span><strong>' +
-        spec.name + '</strong><small>' + spec.short + '</small><small class="build-rule" id="rule-' + type + '"></small></span><span class="build-price">' + money(spec.cost, 0) +
+        spec.name + '</strong><small>' + spec.short + '</small><small class="build-rule" id="rule-' + type + '"></small></span><span class="build-price">' + money(constructionPrice(state, type), 0) +
         '<small>' + effect + '</small></span></button>';
     }).join('');
     list.querySelectorAll('canvas').forEach((preview, index) => drawPreview(preview, constructionCatalog[index][0]));
@@ -987,12 +1093,12 @@ function updateBuild() {
   for (const [index, [type, spec]] of constructionCatalog.entries()) {
     if (!revealed[index]) continue;
     const blocker = constructionBlocker(state, type);
-    const btn = $('build-' + type), affordable = state.bank.flux >= spec.cost;
+    const btn = $('build-' + type), affordable = state.bank.flux >= constructionPrice(state, type);
     btn.disabled = Boolean(blocker || !affordable);
     // Any shortfall also says how long present sales take to cover it (2.8.1;
     // for every price since 2.9.2, not only the big ones).
-    const wait = !blocker && !affordable ? fluxWaitText(game, spec.cost) : '';
-    setText('rule-' + type, blocker || (!affordable ? 'Need ' + money(spec.cost - state.bank.flux) + ' more' + (wait ? ', ' + wait : '') :
+    const wait = !blocker && !affordable ? fluxWaitText(game, constructionPrice(state, type)) : '';
+    setText('rule-' + type, blocker || (!affordable ? 'Need ' + money(constructionPrice(state, type) - state.bank.flux) + ' more' + (wait ? ', ' + wait : '') :
       spec.size > 1 ? spec.size + ' × ' + spec.size + ' tiles' : '1 tile'));
   }
 }
@@ -1010,7 +1116,7 @@ $('repeat-placement').addEventListener('click', () => {
 });
 function beginPlacement(type) {
   const spec = MACHINES[type];
-  if (constructionBlocker(state, type) || state.bank.flux < spec.cost) return;
+  if (constructionBlocker(state, type) || state.bank.flux < constructionPrice(state, type)) return;
   repeatPlacement = false; $('repeat-placement').setAttribute('aria-pressed', 'false');
   closeAll(); placement = type;
   const [cx, cy] = center();
@@ -1038,7 +1144,7 @@ function finishPlacement() {
   sound('buy');
   toast(machineName(building) + ' online');
   // Another copy when asked for, if one is still allowed and affordable.
-  const again = (shiftHeld || repeatPlacement) && !constructionBlocker(state, type) && state.bank.flux >= MACHINES[type].cost;
+  const again = (shiftHeld || repeatPlacement) && !constructionBlocker(state, type) && state.bank.flux >= constructionPrice(state, type);
   if (!again) cancelPlacement();
   saveGame();
   // The first laboratory opens its research window at once, since research
@@ -1046,9 +1152,22 @@ function finishPlacement() {
   if (!again && type === 'lab' && networkLabs(state) === 1) openMachine(building.id, false);
 }
 /* The remote efficiency now, under the branch that sets it (2.9.1). */
+function techEffectText(key) {
+  const tech = TECH[key];
+  if (key === 'tokamakDesign' && perkLevel(game, 'mStandard')) {
+    return 'Unlocks the experimental tokamak. With Standard parts it needs ' + constructionParts(game, 'tokamak').modules + ' advanced reactor modules.';
+  }
+  if (tech.remote && perkLevel(game, 'lLeases')) {
+    return 'With Site leases this level supports ' + Math.round(remoteEfficiency([key], game) * 100) + '% output at remote sites.';
+  }
+  if (tech.exportRate && perkLevel(game, 'lPermits')) {
+    return tech.effect + ' With Export permits the limit from this technology is ' + powerText(exportLimit(game, key)) + '.';
+  }
+  return tech.effect;
+}
 function remoteNote(key) {
   if (!TECH[key].remote && key !== 'marine' && key !== 'highland') return '';
-  const now = Math.round(remoteEfficiency(game.done) * 100), n = game.network;
+  const now = Math.round(remoteEfficiency(game.done, game) * 100), n = game.network;
   return ' <b>Now: sites you are not at run at ' + now + '%; you are ' + (n.journey ? 'on the way to ' + siteName(n.journey.to) : 'at ' + siteName(n.location)) + '.</b>';
 }
 function techStatusLabel(status) {
@@ -1165,12 +1284,12 @@ function renderTech() {
   for (const [i, project] of state.projects.entries()) {
     setWidth('project-bar-' + i, (1 - project.remaining / TECH[project.key].time) * 100);
     setText('project-time-' + i, Math.floor((1 - project.remaining / TECH[project.key].time) * 100) + '% · ' +
-      formatTime(Math.ceil(project.remaining / Math.max(1e-9, projectSpeed(state)))) + ' left');
+      formatTime(Math.ceil(researchETA(state, project.key, project.remaining))) + ' left');
   }
   updatePrecision();
   updateUpgrade(lab, 'lab-');
   updateDismantle(lab, 'lab-');
-  const key = techSelected, t = TECH[key], status = researchStatus(state, key);
+  const key = techSelected, t = TECH[key], price = researchPrice(state, key), status = researchStatus(state, key);
   const blocking = t.pre.filter(k => !done(state, k)).map(k => TECH[k].name);
   for (const k of shown) {
     $('tech-' + k).classList.toggle('active', k === key);
@@ -1181,29 +1300,29 @@ function renderTech() {
   // rebuilt Start research under the pointer; the estimate is written below (2.9.2).
   const sig = key + status + state.projects.map(p => p.key).join() + free +
     // Where you are, for the remote efficiency note (review fix).
-    game.network.location + (game.network.journey ? game.network.journey.to : '') + remoteEfficiency(game.done);
+    game.network.location + (game.network.journey ? game.network.journey.to : '') + remoteEfficiency(game.done, game);
   if (techDetailsKey !== sig) {
-    const eta = Math.ceil(t.time / Math.max(1e-9, projectSpeed(state, state.projects.length + 1)));
-    $('tech-detail').innerHTML = '<div style="flex:1"><h3>' + t.name + '</h3><p>' + t.effect + remoteNote(key) + '</p>' + readLink(key) + '<span class="section-label" id="tech-summary">' +
+    const eta = Math.ceil(researchETA(state, key, t.time, state.projects.length + 1));
+    $('tech-detail').innerHTML = '<div style="flex:1"><h3>' + t.name + '</h3><p>' + techEffectText(key) + remoteNote(key) + '</p>' + readLink(key) + '<span class="section-label" id="tech-summary">' +
       (status === 'locked' ? 'Requires ' + blocking.join(' + ') : status === 'done' ? 'RESEARCH COMPLETE' : status === 'running' ? '' :
-        money(t.flux, 0) + ' · ' + formatTime(eta)) + '</span>' +
+        money(price, 0) + ' · ' + formatTime(eta)) + '</span>' +
       (status === 'running' ? '<div class="storage-meter tech-progress"><i id="tech-progress"></i></div>' : '') +
       '</div>' + (status === 'available' ? action('Start research', 'start-research', {id: 'start-research'}) : '');
     techDetailsKey = sig;
   }
   if ($('start-research')) {
-    $('start-research').disabled = !free || state.bank.flux < t.flux;
+    $('start-research').disabled = !free || state.bank.flux < price;
     // A project also says how long present sales take to pay for it (2.8.1, every price since 2.9.2).
-    const eta = formatTime(Math.ceil(t.time / Math.max(1e-9, projectSpeed(state, state.projects.length + 1))));
-    const wait = free && state.bank.flux < t.flux ? fluxWaitText(game, t.flux) : '';
+    const eta = formatTime(Math.ceil(researchETA(state, key, t.time, state.projects.length + 1)));
+    const wait = free && state.bank.flux < price ? fluxWaitText(game, price) : '';
     setText('tech-summary', !free ? 'All ' + researchSlots(state) + ' project slot' + (researchSlots(state) === 1 ? '' : 's') + ' in use · ' + nextSlotText() :
       // Short of Flux, it says by how much, as Construct and upgrades do (2.9.2).
-      money(t.flux, 0) + ' · ' + eta + (free && state.bank.flux < t.flux ? ' · ' + money(t.flux - state.bank.flux) + ' more' + (wait ? ', ' + wait : '') : ''));
+      money(price, 0) + ' · ' + eta + (free && state.bank.flux < price ? ' · ' + money(price - state.bank.flux) + ' more' + (wait ? ', ' + wait : '') : ''));
   }
   if (status === 'running') {
     const project = runningProject(state, key);
     const progress = clamp((1 - project.remaining / t.time) * 100, 0, 100);
-    setText('tech-summary', Math.floor(progress) + '% · ' + formatTime(Math.ceil(project.remaining / Math.max(1e-9, projectSpeed(state)))) + ' remaining');
+    setText('tech-summary', Math.floor(progress) + '% · ' + formatTime(Math.ceil(researchETA(state, project.key, project.remaining))) + ' remaining');
     setWidth('tech-progress', progress);
   }
 }
@@ -1384,12 +1503,12 @@ function updateProgramme() {
   const progress = programmeProgress(game);
   const steps = firstStepsProgress(game);
   // The next fusion goal (2.8.1), worked out at most once a second.
-  if (currentTime - goalAt >= 1 || goalAt < 0) { goalAt = currentTime; goal = open ? fusionGoal(game) : null; }
+  if (currentTime - goalAt >= 1 || goalAt < 0) { goalAt = currentTime; goal = open ? fusionGoal(game) : null; goalParts = goal && nextPartsStep(game); }
   // Rebuilt only when what it lists changes. While an objective counts, the
   // figures are written in place, so its buttons are never replaced between
   // press and release, which used to swallow clicks ten times a second (2.9.2).
   const idle = researchIdle();
-  const signature = [p.stage, open, ready, idle, ...progress.map(o => o.done), ...steps.slice(0, 3).map(s => s.key),
+  const signature = [p.stage, open, ready, idle, !!goalParts, ...progress.map(o => o.done), ...steps.slice(0, 3).map(s => s.key),
     goal ? goal.name + ':' + goal.need.map(n => n.ok).join() + ':' + goal.meanwhile.length : ''].join('|');
   if (signature !== trackerSignature) {
     trackerSignature = signature;
@@ -1411,7 +1530,8 @@ function updateProgramme() {
           '<button class="tracker-open" data-action="programme-open">Open programme</button>') : '') +
       (open && goal ? '<div class="tracker-goal"><b>NEXT · ' + goal.name.toUpperCase() + '</b><ul>' + goal.need.map((n, i) => '<li class="' + (n.ok ? 'done' : '') + '"><i>' +
         (n.ok ? '✓' : '') + '</i><span id="tracker-need-' + i + '"></span></li>').join('') + '</ul>' +
-        (goal.meanwhile.length ? '<p id="tracker-meanwhile"></p>' : '') + '</div>' : '');
+        (goal.meanwhile.length ? '<p id="tracker-meanwhile"></p>' : '') +
+        (goalParts ? '<button class="tracker-open" data-action="parts-plan">View parts plan in Materials</button>' : '') + '</div>' : '');
   }
   if (!open) return;
   writeStepCounts(steps.slice(0, 3), 'tracker-step-');
@@ -1421,7 +1541,7 @@ function updateProgramme() {
     if (goal.meanwhile.length) setText('tracker-meanwhile', 'Meanwhile: ' + goal.meanwhile.join('; ') + '.');
   }
 }
-let goalAt = -1, goal = null;
+let goalAt = -1, goal = null, goalParts = null;
 /* The next thing to do, in one line, for a phone's docked panel (2.9.2). */
 function nextGoalText(ready) {
   const p = game.programme, stage = PROGRAMME[p.stage];
@@ -1516,21 +1636,25 @@ function showAway(summary) {
   const rows = summary.research.map(project => '<li><span>' + TECH[project.key].name + '</span><b>' +
     (project.done ? 'Complete' : Math.floor(project.before * 100) + '% → ' + Math.floor(project.after * 100) + '%') + '</b></li>').join('');
   const node = $('offline-summary');
+  node.scrollTop = 0;
   node.innerHTML = '<small>OFFLINE PROGRESS</small>' +
     '<dl><dt>Time away</dt><dd>' + formatTime(Math.floor(summary.away)) + (summary.away > summary.counted ? ' (' + ECONOMY.idleLimitHours + 'h counted)' : '') + '</dd>' +
     '<dt>Offline efficiency</dt><dd>' + Math.round(summary.efficiency * 100) + '%</dd>' +
-    '<dt>Electricity generated</dt><dd>' + energyText(summary.produced) + '</dd>' +
-    '<dt>Flux earned</dt><dd>' + money(summary.flux) + '</dd>' +
+    '<dt class="offline-net">Bank change</dt><dd class="offline-net">' + (summary.netFlux > 0 ? '+' : '') + money(summary.netFlux) + '</dd>' +
+    '<dt>Usable electricity</dt><dd>' + energyText(summary.produced) + '</dd>' +
+    '<dt>Electricity sold</dt><dd>' + energyText(summary.sold) + ' · ' + money(summary.flux) + '</dd>' +
+    (summary.drawn ? '<dt>Cooling towers</dt><dd>' + energyText(summary.drawn) + ' used</dd>' : '') +
     (Object.keys(summary.isotopes || {}).length ? '<dt>Isotopes made</dt><dd>' + Object.entries(summary.isotopes).map(([key, n]) =>
       n + ' ' + ISOTOPES[key].symbol).join(', ') + ' · ' + energyText(summary.isotopeEnergy) + ' used</dd>' : '') +
     (Object.keys(summary.orders || {}).length ? '<dt>Isotopes sold by order</dt><dd>' + Object.entries(summary.orders).map(([key, line]) =>
-      line.count + ' ' + ISOTOPES[key].symbol).join(', ') + ' · ' + money(Object.values(summary.orders).reduce((sum, line) => sum + line.flux, 0), 0) + '</dd>' : '') +
+      line.count + ' ' + ISOTOPES[key].symbol).join(', ') + ' · ' + money(summary.orderFlux, 0) + '</dd>' : '') +
     (Object.keys(summary.components || {}).length ? '<dt>Components made</dt><dd>' + Object.entries(summary.components).map(([key, n]) =>
       n + ' ' + COMPONENTS[key].symbol).join(', ') + ' · ' + energyText(summary.componentEnergy) + ' used</dd>' : '') +
     (Object.keys(summary.fuel || {}).length ? '<dt>Fusion fuel made</dt><dd>' + Object.entries(summary.fuel).map(([key, n]) =>
       n + ' g ' + FUELS[key].symbol).join(', ') + ' · ' + energyText(summary.fuelEnergy) + ' and ' + money(summary.fuelFlux, 0) + ' used</dd>' : '') +
-    (summary.fusion > 0 || summary.fusionDrawn > 0 ? '<dt>Tokamak electricity</dt><dd>' + energyText(summary.fusion) + ' made · ' + energyText(summary.fusionDrawn) +
-      ' drawn · ' + Object.entries(summary.fusionFuel || {}).map(([key, g]) => gramsText(g) + ' ' + FUELS[key].symbol).join(', ') + ' burnt</dd>' : '') +
+    (summary.fusion > 0 || summary.fusionDrawn > 0 ? '<dt>Fusion electricity</dt><dd>' + energyText(summary.fusion) + ' made · ' + energyText(summary.fusionDrawn) +
+      ' used' + (summary.fusionStorage > 0 ? ' including ' + energyText(summary.fusionStorage) + ' from storage' : '') +
+      (Object.keys(summary.fusionFuel).length ? ' · ' + Object.entries(summary.fusionFuel).map(([key, g]) => gramsText(g) + ' ' + FUELS[key].symbol).join(', ') + ' burnt' : '') + '</dd>' : '') +
     ((summary.milestones || []).length ? '<dt>Fusion milestones</dt><dd>' + summary.milestones.map(key => FUSION_MILESTONES[key].name).join(', ') + '</dd>' : '') +
     ((summary.experiments || []).length ? '<dt>Fusion experiment levels</dt><dd>' + summary.experiments.map(key => FUSION_EXPERIMENTS[key].name).join(', ') + '</dd>' : '') +
     (Object.keys(summary.hazards || {}).length ? '<dt>Weather</dt><dd>' + Object.entries(summary.hazards).map(([key, n]) => {
@@ -1634,7 +1758,7 @@ function renderPage() {
   const page = LIBRARY[readerKey];
   reader.innerHTML = heading('Library · ' + page.group, '#6f8f9c') + '<div class="panel-body page"><h2>' + page.title + '</h2>' +
     '<p class="page-short">' + page.short + '</p>' +
-    (readerDepth >= 1 ? '<span class="section-label">HOW IT WORKS</span><p>' + page.how + '</p>' : action('How it works', 'deeper')) +
+    (readerDepth >= 1 ? '<span class="section-label">HOW IT WORKS</span><p>' + page.how + '</p>' + libraryDiagram(readerKey) : action('How it works', 'deeper')) +
     (readerDepth >= 2 ? '<span class="section-label">THE FULL DETAIL</span><p>' + page.deep + '</p>' :
       readerDepth === 1 ? action('The full detail', 'deeper') : '') +
     '<div class="settings-row page-foot">' + (readerFromBuilding() ? action('Back to ' + machineName(readerFromBuilding()).toLowerCase(), 'reader-back', {type: 'alt'}) : '') +
@@ -1818,8 +1942,8 @@ const SHUTDOWN_REASONS = {
   cold: 'The plasma fell below ignition temperature and went out. Keep heating above ' + Math.round(TOKAMAK.ignition * 100) + '%.',
   unstable: 'The plasma was too unstable for too long and was released safely. Raise confinement or lower heating before restarting.',
   electricity: 'Not enough electricity in this floor\'s storage to heat and hold the plasma, so it was released safely.',
-  'fuel-deuterium': 'Out of deuterium: the plasma went out safely.',
-  'fuel-tritium': 'Out of tritium: the plasma went out safely.'
+  'fuel-deuterium': 'The plasma shut down safely when deuterium ran out.',
+  'fuel-tritium': 'The plasma shut down safely when tritium ran out.'
 };
 const pct = fraction => Math.round(fraction * 100) + '%';
 const signedPower = rate => (rate < 0 ? '−' : '+') + powerText(Math.abs(rate));
@@ -1842,6 +1966,13 @@ function tokamakProblem(b) {
   if (effectiveConfinement(b) < confinementNeed(b.plasma, t)) return 'Confinement is too weak for this heating: about ' +
     pct(Math.min(1, Math.ceil(need / t.step) * t.step)) + ' would hold it. Raise confinement or lower heating.';
   return 'The plasma is settling.';
+}
+/* Shared wording for the reactor panel and the two Materials cards. */
+function fuelDeliveryText(key, f) {
+  const name = FUELS[key].name;
+  const next = f.nextBatch == null ? 'No batch is on the way.' :
+    'Next batch in about ' + formatTime(Math.ceil(f.nextBatch)) + ' at current power.';
+  return (f.stock ? name + ' may run out in ' + formatTime(Math.ceil(f.runsOut)) + ' at this burn.' : name + ' tank empty.') + ' ' + next;
 }
 function tokamakPanel(b) {
   const t = plasmaSpec(b);
@@ -1939,11 +2070,20 @@ function updateTokamakPanel(b) {
     'With full electricity these settings settle at ' + pct(forecast.stability) + ' stability: ' + powerText(forecast.gross) + ' gross, ' +
     powerText(forecast.input) + ' in, ' + signedPower(forecast.net) + ' net.' + (forecast.stability < t.stableAt ? ' Not stable: confinement is too weak for this heating.' : '') +
     (isTokamak(b) && !game.milestones.positive ? netAdvice(b) : ''));
-  const problem = tokamakProblem(b);
-  setText('tok-note', s === 'offline' ? 'Set heating above ' + pct(t.ignition) + ' and enough confinement to hold it, then start the plasma.' :
-    s === 'shutdown' ? (SHUTDOWN_REASONS[b.reason] || 'Shut down.') + (b.plasma >= t.restartBelow ? ' The plasma is dispersing.' : ' Ready to restart.') :
-    s === 'stable' ? 'Plasma confined and burning.' : problem);
   const blocker = tokamakStartBlocker(state, b);
+  setText('tok-note', s === 'offline' ? (blocker ? blocker + '.' : 'Set heating above ' + pct(t.ignition) + ' and enough confinement to hold it, then start the plasma.') :
+    s === 'shutdown' ? (SHUTDOWN_REASONS[b.reason] || 'Shut down.') + ' ' + (blocker ? blocker + '.' : 'Ready for manual restart.') :
+    s === 'stable' ? 'Plasma confined and burning.' : tokamakProblem(b));
+  const missing = live ? null : missingTokamakFuel(state);
+  const st = live || missing ? fuelStats(game) : null;
+  const first = live ? st.firstShortage : missing;
+  const fuel = first && st.fuels[first];
+  const warn = !!fuel && (!!missing || fuel.gap || fuel.nextBatch == null);
+  $('tok-delivery').hidden = !warn;
+  if (warn) {
+    $('tok-delivery').dataset.fuel = first;
+    setText('tok-delivery-text', fuelDeliveryText(first, fuel));
+  } else setText('tok-delivery-text', '');
   $('tok-start').hidden = live;
   $('tok-start').disabled = !!blocker;
   $('tok-start').firstElementChild.textContent = b.status === 'shutdown' ? 'Restart plasma' : 'Start plasma';
@@ -1960,15 +2100,13 @@ function updateTokamakPanel(b) {
     'No fuel is burning, so none is being paid for.');
   // Live, the time left is the plant's (2.8.2): every reactor's burn against
   // what the processors make, as MATERIALS shows it, not the stock alone.
-  const st = live ? fuelStats(game) : null;
-  let left = Infinity;
-  if (st) for (const key of FUEL_KEYS) if (st.fuels[key].runsOut != null) left = Math.min(left, st.fuels[key].runsOut);
-  setText('tok-time', live ? (Number.isFinite(left) ? formatTime(Math.floor(left)) : 'Kept up') : !Number.isFinite(hours) ? 'None burning' : formatTime(Math.floor(hours * 3600)));
+  setText('tok-time', live ? (fuel ? formatTime(Math.ceil(fuel.runsOut)) : burn > 0 ? 'Kept up' : 'None burning') :
+    !Number.isFinite(hours) ? 'None burning' : formatTime(Math.floor(hours * 3600)));
   setText('tok-burn', burn <= 0 ? (blocker && !live ? blocker + '.' : 'No fuel burns until the plasma passes ignition.') :
     (live ? 'Burning ' : 'Would burn ') + gramsText(tokamakFuelRate(b, 'deuterium', burn, plasma)) + ' of deuterium and ' + gramsText(tokamakFuelRate(b, 'tritium', burn, plasma)) +
     ' of tritium an hour' + (live ? '' : ' at this heating') + ', from the plant\'s fuel store.' +
-    (st ? ' The plant\'s processors can make ' + gramsText(st.fuels.deuterium.steady) + ' of deuterium and ' + gramsText(st.fuels.tritium.steady) + ' of tritium an hour, counting any waiting at a stock target or for room' +
-      (Number.isFinite(left) ? '; the first fuel runs out in the time shown.' : ', enough to keep up with every reactor.') : ''));
+    (live ? ' Repeating processors can supply ' + gramsText(st.fuels.deuterium.steady) + ' of deuterium and ' + gramsText(st.fuels.tritium.steady) + ' of tritium an hour.' +
+      (fuel ? ' At this burn, ' + FUELS[first].name.toLowerCase() + ' is expected to run out first.' : '') : ''));
   updateTokamakControl(b);
   updateFusionExperiments(b);
   updateTokamakUpgrades(b);
@@ -2063,6 +2201,12 @@ function updateTokamakMilestones(b) {
 function tokamakAction(what) {
   const b = state.buildings.find(item => item.id === selectedId);
   if (!b || !isFusion(b)) return;
+  if (what === 'materials') {
+    const key = $('tok-delivery').dataset.fuel;
+    openMaterials();
+    $('fuel-card-' + key)?.scrollIntoView({block: 'center'});
+    return;
+  }
   let changed = false, buy = false;
   if (what === 'start') { changed = startTokamak(state, b); if (changed) pop(b, 'PLASMA START', '#7a6cc0', 14); }
   else if (what === 'stop') { changed = stopTokamak(b); if (changed) pop(b, 'SHUTDOWN', '#6b6f86', 12); }
@@ -2102,7 +2246,7 @@ function fusionExperimentDone(key, level, b, floor) {
 }
 /* Materials processors (2.6): the production panel, like a laboratory's. */
 const inputName = key => (ISOTOPES[key] || COMPONENTS[key]).name;
-const inputsText = key => Object.entries(COMPONENTS[key].inputs).map(([input, n]) => n + ' ' + inputName(input)).join(' + ');
+const inputsText = key => Object.entries(componentInputs(state, key)).map(([input, n]) => n + ' ' + inputName(input)).join(' + ');
 const inputsHave = (key, input) => inputStock(state, input)[input];
 /* The isotope taking the most of the plant's store, and whether any running
    laboratory on any floor is waiting for room. The waiting notes name it,
@@ -2128,8 +2272,8 @@ function fabricatorPanel(b) {
   const recipes = COMPONENT_KEYS.map(key => {
     const r = COMPONENTS[key];
     return '<button class="recipe" data-action="fab-pick-' + key + '" id="fab-recipe-' + key + '"><span class="recipe-symbol">' + r.symbol + '</span>' +
-      '<span class="recipe-name"><strong>' + r.name + '</strong><small>' + inputsText(key) + ' · ' + r.time + ' s · ' + powerText(r.rate) + ' · ' +
-      energyText(componentBatchEnergy(key)) + '</small></span><span class="recipe-value">×' + r.units + '</span></button>';
+      '<span class="recipe-name"><strong>' + r.name + '</strong><small>' + inputsText(key) + ' · ' + Math.ceil(productionTime(state, r)) + ' s · ' + powerText(productionRate(state, r)) + ' · ' +
+      energyText(componentBatchEnergy(key)) + '</small></span><span class="recipe-value">×' + componentYield(state, key) + '</span></button>';
   }).join('');
   return stats([['STATUS', 'fab-status', 'Idle'], ['DRAWING', 'fab-draw', '0 kW'], ['IN STOCK', 'fab-stock', '0']]) +
     '<span class="section-label">CURRENT BATCH · <b id="fab-current">None</b></span><div class="storage-meter"><i id="fab-progress"></i></div>' +
@@ -2146,14 +2290,14 @@ function updateFabricatorPanel(b) {
   const r = COMPONENTS[b.recipe], batch = componentBatchEnergy(b.recipe), share = Math.min(1, b.progress / batch);
   const running = b.status === 'running', supply = b.supply ?? 1, idle = b.status === 'idle';
   setText('fab-status', fabricatorStatus(b));
-  setText('fab-draw', powerText(running && !b.hold ? r.rate * supply : 0));
+  setText('fab-draw', powerText(running && !b.hold ? productionRate(state, r) * supply : 0));
   setText('fab-stock', amount(game.components[b.recipe]) + ' ' + r.symbol);
   setWidth('fab-progress', share * 100);
   setText('fab-current', idle ? 'None' : r.name.toUpperCase());
   setText('fab-progress-text', idle ? 'Choose a component and press Start.' : b.progress <= 0 ? 'Not begun: ' +
     (b.hold === 'inputs' ? 'waiting for its materials.' : b.status === 'paused' ? 'paused.' : supply <= .001 ? 'waiting for electricity.' : 'beginning.') :
     Math.floor(share * 100) + '% · ' + energyText(b.progress) + ' of ' + energyText(batch) + ' · ' +
-    formatTime(Math.ceil(Math.max(0, batch - b.progress) / r.rate)) + ' left at full power');
+    formatTime(Math.ceil(Math.max(0, batch - b.progress) / productionRate(state, r))) + ' left at full power');
   $('fab-next').hidden = idle || (!b.next && !b.repeat);
   setText('fab-next', 'NEXT BATCH · ' + COMPONENTS[b.next || b.recipe].name + (b.next ? ' · chosen, after this batch' : ''));
   for (const [key, on] of [['single', !b.repeat], ['continuous', b.repeat]]) {
@@ -2165,7 +2309,7 @@ function updateFabricatorPanel(b) {
   }
   const after = b.progress > 0 ? b.next || b.recipe : b.recipe;
   setText('fab-use', COMPONENTS[after].use);
-  setText('fab-inputs', Object.entries(COMPONENTS[after].inputs).map(([input, n]) =>
+  setText('fab-inputs', Object.entries(componentInputs(state, after)).map(([input, n]) =>
     inputName(input) + ': ' + amount(inputsHave(after, input)) + ' of ' + n).join(' · '));
   setText('fab-note', b.hold === 'inputs' ? 'Waiting for ' + inputsText(b.recipe) + '. It begins by itself when they are in stock; sell orders keep them back for it.' +
       (labsWaitingForRoom() ? ' Isotope storage is full, ' + ISOTOPES[fullestIsotope()].name + ' taking the most room, so laboratories are waiting for it.' + storeCureText() : '') :
@@ -2255,7 +2399,10 @@ function componentRates() {
   const rates = {};
   for (const key of COMPONENT_KEYS) rates[key] = 0;
   for (const id in game.worlds) for (const b of game.worlds[id].buildings) {
-    if (b.type === 'fabricator' && b.status === 'running' && !b.hold) rates[b.recipe] += COMPONENTS[b.recipe].units * 3600 / COMPONENTS[b.recipe].time;
+    if (b.type === 'fabricator' && b.status === 'running' && !b.hold) {
+      const floor = game.worlds[id];
+      rates[b.recipe] += componentYield(floor, b.recipe) * 3600 * floorShare(floor) / productionTime(floor, COMPONENTS[b.recipe]);
+    }
   }
   return rates;
 }
@@ -2272,8 +2419,9 @@ function componentMarkup() {
   const rows = COMPONENT_KEYS.map(key => {
     const item = COMPONENTS[key];
     return '<div class="component-row"><span class="recipe-symbol">' + item.symbol + '</span><div class="material-name"><strong>' + item.name + '</strong><small>' +
-      inputsText(key) + ' → ' + item.units + ' · ' + item.time + ' s · ' + powerText(item.rate) + '</small><small>' + item.use + '</small></div>' +
-      '<div class="material-figure"><b>' + amount(game.components[key]) + '</b><small>' + (rates[key] ? amount(rates[key]) + ' AN HOUR' : 'IN STOCK') + '</small></div></div>';
+      inputsText(key) + ' → ' + componentYield(state, key) + ' · ' + Math.ceil(productionTime(state, item)) + ' s · ' + powerText(productionRate(state, item)) + '</small><small>' + item.use +
+      (key === 'modules' ? ' The experimental tokamak needs ' + constructionParts(game, 'tokamak').modules + '.' : '') + '</small></div>' +
+      '<div class="material-figure"><b>' + amount(game.components[key]) + '</b><small>' + (rates[key] ? 'UP TO ' + amount(rates[key]) + ' AN HOUR' : 'IN STOCK') + '</small></div></div>';
   }).join('');
   return '<div class="fuel-section"><span class="section-label">MANUFACTURED COMPONENTS · ' + amount(componentTotal()) + ' IN STOCK</span>' +
     '<p>Made by materials processors on any floor from the plant\'s isotopes, kept in one stock for the whole plant with no limit, and spent on reactor fittings (in a reactor\'s panel) and research precision (in a laboratory). The recipes are a game\'s shorthand, not real industry. ' +
@@ -2418,12 +2566,12 @@ function fuelSignature() {
   const st = fuelStats(game);
   // Built from the strings the cards print, so a tenth of a gram the panel
   // does not show no longer rebuilds its buttons under the pointer (2.9.2).
-  return st.capacity + ':' + Math.floor(st.used) + ':' + Math.floor(st.free) + ':' + st.auto + ':' + FUEL_KEYS.map(key => {
+  return st.capacity + ':' + Math.floor(st.used) + ':' + Math.floor(st.free) + ':' + st.auto + ':' + st.active + ':' + FUEL_KEYS.map(key => {
     const f = st.fuels[key];
     return gramsText(f.stock) + ':' + f.reserved + ':' + fuelPerHour(f.made) + ':' + fuelPerHour(f.most) + ':' + (f.most > f.made + .05) + ':' +
       fuelPerHour(f.burnt) + ':' + fuelPerHour(f.burnt - f.steady) + ':' + (f.steady > 0) + ':' + f.short + ':' + f.processors + ':' +
       (f.net > .05 ? '+' : f.net < -.05 ? '-' : '') + fuelPerHour(f.net) + ':' +
-      (f.runsOut == null ? '' : Math.round(f.runsOut / 60)) + ':' + f.targets.join('/') + ':' + JSON.stringify(f.holds);
+      fuelSupplyNote(key, f) + ':' + f.targets.join('/') + ':' + JSON.stringify(f.holds);
   }).join(',') + ':' + fuelProcessors().map(({b}) => b.level + b.status + b.advanced + (upgradeInfo(state, b)?.cost <= game.bank.flux)).join(',');
 }
 /* What each reason holding a fuel's processors means, as a short note. */
@@ -2434,15 +2582,21 @@ function fuelHoldNotes(key, holds) {
     flux: c => n(c) + ' waiting for Flux', reactor: c => n(c) + ' waiting for a running fission reactor on its floor', paused: c => n(c) + ' paused'};
   return Object.entries(holds).map(([why, c]) => ['', text[why] ? text[why](c) : n(c) + ' waiting']);
 }
+function fuelSupplyNote(key, f) {
+  if (f.gap || (!f.stock && f.nextBatch != null)) return fuelDeliveryText(key, f);
+  if (!f.short) return '';
+  const seconds = f.runsOut < 60 ? Math.ceil(f.runsOut) : Math.round(f.runsOut / 60) * 60;
+  return 'Burn exceeds repeat production by ' + fuelPerHour(f.burnt - f.steady) +
+    '. Stock may run out in about ' + formatTime(seconds) + ' at this burn.';
+}
 function fuelCard(key, f) {
-  const item = FUELS[key], notes = [];
-  if (f.short) notes.push(['warn', 'Unsustainable: the reactors burn ' + fuelPerHour(f.burnt - f.steady) + ' more than ' +
-    (f.steady > 0 ? 'its processors can make.' : 'is being made.') + (f.runsOut != null ? ' Runs out in about ' + formatTime(Math.max(60, Math.round(f.runsOut / 60) * 60)) + ' at this burn.' : '')]);
-  else if (f.burnt > 0) notes.push(['ok', f.net >= 0 ? 'Sustainable: made as fast as it burns.' : 'Sustainable: the processors held by a target or the tanks start again as the stock falls.']);
+  const item = FUELS[key], notes = [], note = fuelSupplyNote(key, f);
+  if (note) notes.push(['warn', note]);
+  else if (f.burnt > 0) notes.push(['ok', f.net >= 0 ? 'Hourly production covers current use.' : 'Processors resume as stock falls.']);
   else if (!f.processors && !f.holds.paused) notes.push(['', 'Not being made.']);
   if (f.targets.length) notes.push(['', 'Stock target' + (f.targets.length === 1 ? ' ' : 's ') + f.targets.map(t => amount(t) + ' g').join(', ') + '.']);
   notes.push(...fuelHoldNotes(key, f.holds));
-  return '<div class="fuel-card"><div class="fuel-row"><span class="recipe-symbol">' + item.symbol + '</span><div class="material-name"><strong>' + item.name + '</strong>' +
+  return '<div class="fuel-card" id="fuel-card-' + key + '"><div class="fuel-row"><span class="recipe-symbol">' + item.symbol + '</span><div class="material-name"><strong>' + item.name + '</strong>' +
     '<small>' + amount(f.reserved) + ' G RESERVED</small></div><div class="material-figure"><b>' + gramsText(f.stock) + '</b><small>IN STOCK</small></div></div>' +
     '<div class="fuel-figures"><span><small>MADE NOW</small><b>' + fuelPerHour(f.made) + '</b><small>' + (f.most > f.made + .05 ? 'OF ' + fuelPerHour(f.most) + ' MAX' : f.most ? 'AT FULL POWER' : 'NO PROCESSOR') + '</small></span>' +
     '<span><small>BURNT</small><b>' + fuelPerHour(f.burnt) + '</b><small>' + (f.burnt ? 'BY FUSION' : 'NOTHING BURNING') + '</small></span>' +
@@ -2453,7 +2607,7 @@ function fuelCard(key, f) {
 function fuelMarkup() {
   if (!fuelShown()) return '';
   const st = fuelStats(game), processors = fuelProcessors(), full = st.used >= st.capacity - 1e-9;
-  const active = processors.filter(({b}) => b.status === 'running' && !b.hold).length;
+  const active = st.active;
   const step = fuelReserveStep();
   const tanks = processors.map(({world, floor, b}) => {
     const next = upgradeInfo(floor, b);
@@ -2512,7 +2666,7 @@ function isotopePanel(b) {
   const recipes = ISOTOPE_KEYS.map(key => {
     const r = ISOTOPES[key];
     return '<button class="recipe" data-action="isotope-pick-' + key + '" id="recipe-' + key + '"><span class="recipe-symbol">' + r.symbol + '</span>' +
-      '<span class="recipe-name"><strong>' + r.name + '</strong><small>' + r.time + ' s · ' + powerText(r.rate) + ' · ' + energyText(isotopeBatchEnergy(key)) + ' · ' +
+      '<span class="recipe-name"><strong>' + r.name + '</strong><small>' + Math.ceil(productionTime(state, r)) + ' s · ' + powerText(productionRate(state, r)) + ' · ' + energyText(isotopeBatchEnergy(key)) + ' · ' +
       r.units + ' units' + (r.needsReactor ? ' · needs a running reactor' : '') + '</small></span><span class="recipe-value" id="recipe-value-' + key + '"></span></button>';
   }).join('');
   return stats([['STATUS', 'iso-status', 'Idle'], ['DRAWING', 'iso-draw', '0 kW'], ['IN STOCK', 'iso-stock', '0']]) +
@@ -2532,10 +2686,10 @@ function updateIsotopePanel(b) {
   const r = ISOTOPES[b.recipe], batch = isotopeBatchEnergy(b.recipe), share = b.progress / batch;
   const running = b.status === 'running', supply = b.supply ?? 1;
   setText('iso-status', isotopeStatus(b));
-  setText('iso-draw', powerText(running && !b.hold ? r.rate * supply : 0));
+  setText('iso-draw', powerText(running && !b.hold ? productionRate(state, r) * supply : 0));
   setText('iso-stock', compact(game.materials[b.recipe]) + ' ' + r.symbol);
   setWidth('iso-progress', share * 100);
-  const left = (batch - b.progress) / r.rate, idle = b.status === 'idle';
+  const left = (batch - b.progress) / productionRate(state, r), idle = b.status === 'idle';
   setText('iso-current', idle ? 'None' : r.name.toUpperCase());
   setText('iso-progress-text', idle ? 'Choose an isotope and press Start.' :
     Math.floor(share * 100) + '% · ' + energyText(b.progress) + ' of ' + energyText(batch) + ' · ' + formatTime(Math.ceil(left)) + ' left at full power');
@@ -2602,11 +2756,81 @@ function openMaterials() {
   cancelPlacement(); closeAll(materialsMenu); materialsMenu.hidden = false;
   materialsSignature = ''; renderMaterials(); sound('ui');
 }
+function lineOptionKey(option) {
+  return 'line-option-' + option.kind + '-' + option.site + (option.id == null ? '' : '-' + option.id);
+}
+function processorMarkup(plan) {
+  const option = processorOptions(game, plan);
+  if (!option) return '';
+  const {kind, site, seconds, count} = option;
+  const name = site && WORLDS[site].name;
+  const line = (label, time) => '<div class="line-time"><span>' + label + '</span><b>' + formatTime(time) + '</b></div>';
+  let content = seconds === null ? '<p>No materials processors built.</p>' :
+    line(count + (count === 1 ? ' processor' : ' processors'), seconds);
+  let button = '';
+  if (kind === 'preview') {
+    content += line((count ? 'With one more on ' : 'With one on ') + siteName(site) + ' (' + Math.round(option.share * 100) + '% speed)', option.withExtra);
+    button = action('Preview processor · ' + name, lineOptionKey(option), {right: money(option.price, 0), type: 'alt', full: true});
+  } else if (kind) {
+    const reason = {idle: 'idle', paused: 'paused', inputs: 'waiting for inputs', power: 'waiting for electricity'};
+    content += '<p>A processor on ' + siteName(site) + ' is ' + reason[kind] + '.</p>';
+    button = action('Open processor · ' + name, lineOptionKey(option), {type: 'alt', full: true});
+  }
+  return '<div class="line-plan"><b>Processor time for new batches</b>' + content +
+    '<small>Estimated with all processors free, powered and supplied. Parts are shared across sites.</small>' + button + '</div>';
+}
+function openLineOption(key) {
+  if (materialsMenu.hidden) return;
+  const step = nextPartsStep(game);
+  const option = step && processorOptions(game, partsPlan(game, step));
+  if (!option?.kind || key !== lineOptionKey(option)) {
+    materialsSignature = ''; renderMaterials(); toast('The parts plan has changed. Check the new figures.'); return;
+  }
+  switchWorld(option.site);
+  if (option.kind === 'preview') beginPlacement('fabricator');
+  else openMachine(option.id);
+}
+function partsPlanMarkup(step) {
+  if (!step) return '';
+  const plan = partsPlan(game, step);
+  const title = MACHINES[step.key].name + (step.at ? ' on ' + siteName(step.at) : '');
+  const lines = [];
+  if (plan.ready) lines.push('<p>All parts are in stock.</p>');
+  else {
+    const jobs = COMPONENT_KEYS.filter(key => plan.batches[key]).map(key =>
+      plan.batches[key] + ' × ' + COMPONENTS[key].name.toLowerCase());
+    const feed = ISOTOPE_KEYS.filter(key => plan.missing[key]).map(key =>
+      plan.missing[key] + ' ' + ISOTOPES[key].name + ' (' + plan.labBatches[key] + ' ' + (plan.labBatches[key] === 1 ? 'batch' : 'batches') + ')');
+    if (jobs.length) lines.push('<p><b>New processor batches</b><br>' + jobs.join(' · ') + '</p>');
+    if (feed.length) lines.push('<p><b>Extra isotopes</b><br>' + feed.join(' · ') + '</p>');
+    else lines.push('<p>' + (jobs.length ? 'Enough isotope supply for these batches.' : 'The batches under way cover the remaining parts.') + '</p>');
+    if (plan.atRisk.length) lines.push('<p class="plan-warning">Check KEEP for ' +
+      listText(plan.atRisk.map(key => ISOTOPES[key].name)) + '. Auto sell could use these inputs.</p>');
+    lines.push('<small>Includes inputs for modules. Counts stock and batches already running on all sites. Nothing is reserved.</small>');
+    lines.push(processorMarkup(plan));
+  }
+  return '<section class="parts-plan" aria-label="Parts plan"><span class="section-label">NEXT BUILD · PARTS PLAN</span>' +
+    '<strong>' + title + '</strong><small>Build cost in parts · ' + partsText(plan.bill) + '</small>' + lines.join('') + '</section>';
+}
+function planSignature(step) {
+  if (!step) return '';
+  let key = step.key + '/' + (step.at || '') + '/' + (game.bank.flux >= constructionPrice(game, 'fabricator'));
+  for (const id in game.worlds) {
+    const floor = game.worlds[id];
+    key += '/' + id + '/' + floorShare(floor) + '/' + processorSupply(floor);
+    for (const b of floor.buildings) {
+      if (b.type === 'fabricator') key += '/' + b.id + ':' + processorIssue(floor, b);
+      if ((b.type === 'fabricator' || b.type === 'isotope') && b.status === 'running' && b.progress > 0) key += '/' + b.recipe;
+    }
+  }
+  return key;
+}
 function renderMaterials() {
   if (materialsMenu.hidden) return;
   const time = plantTime(game);
   const stores = storageFacilities();
-  const signature = componentSignature() + '|' + fuelSignature() + '|' + marketMinute(time) + '|' + ISOTOPE_KEYS.map(key => game.materials[key] + ':' + orderSignature(key)).join('|') + '|' + isotopeCapacity(state) + '|' +
+  const step = nextPartsStep(game);
+  const signature = planSignature(step) + '|' + componentSignature() + '|' + fuelSignature() + '|' + marketMinute(time) + '|' + ISOTOPE_KEYS.map(key => game.materials[key] + ':' + orderSignature(key)).join('|') + '|' + isotopeCapacity(state) + '|' +
     stores.map(({b}) => b.level + ':' + (upgradeInfo(state, b)?.cost <= game.bank.flux)).join(',');
   if (signature === materialsSignature) return;
   materialsSignature = signature;
@@ -2629,6 +2853,7 @@ function renderMaterials() {
   const isotopes = isotopesShown();
   materialsMenu.innerHTML = heading('Materials', MACHINES.isotope.color) + '<div class="panel-body">' +
     '<div class="tech-header"><h2>Materials</h2><span>' + (isotopes ? 'COLLECTION VALUE ' + money(materialsValue(game), 0) : fuelShown() ? 'FUSION FUEL' : 'COMPONENTS') + '</span></div>' +
+    partsPlanMarkup(step) +
     (isotopes ? '<p>Isotopes made by isotope laboratories on every floor, kept in one stock for the whole plant. Keep them, or sell them for Flux at the price shown on each button. Prices change once a minute, wandering up to a quarter either side of the base price and always drifting back towards it. The charts show the last hour. An automatic sell order sells everything above its reserve whenever the price is at or above its minimum, checked every ' + ISOTOPE_ORDERS.interval + ' seconds, on every floor and while the game is closed.</p>' +
     // Late on, an isotope laboratory's sales are a fraction of a per cent of
     // the plant's income (beta), so say what isotopes are for by then.
@@ -2720,6 +2945,8 @@ $('materials-button').addEventListener('click', openMaterials);
 
 /* Legacy. The button appears once the first point is in sight. */
 let legacyConfirming = false, legacySignature = '';
+const legacyOrder = [];
+let legacyBranch = 'core';
 const percent = fraction => '+' + Math.round(fraction * 100) + '%';
 function updateLegacy() {
   const pending = legacyPending(game), button = $('legacy-button');
@@ -2736,13 +2963,13 @@ function openLegacy() {
   cancelRelocation();
   if (!legacyMenu.hidden) { closeAll(); return; }
   cancelPlacement(); closeAll(legacyMenu); legacyMenu.hidden = false;
-  legacyConfirming = false; legacySignature = '';
+  legacyConfirming = false; legacySignature = ''; legacyOrder.length = 0; legacyBranch = 'core'; legacyMenu.scrollTop = 0;
   renderLegacy(); sound('ui');
 }
 function renderLegacy() {
   const legacy = game.legacy, pending = legacyPending(game);
   // The figures as the panel prints them (2.9.2), not to the unit.
-  const signature = [pending, legacy.points, legacy.total, legacyConfirming, JSON.stringify(legacy.perks), money(materialsValue(game), 0),
+  const signature = [pending, legacyBranch === 'science' && !legacyConfirming && perkBlocker(game, 'rTheory'), legacyBranch, legacy.rank, legacy.points, legacy.total, legacyOrder.join(), legacyConfirming, game.done.length, JSON.stringify(legacy.perks), money(materialsValue(game), 0),
     gramsText(game.fuel.deuterium), gramsText(game.fuel.tritium), amount(componentTotal()), Object.keys(game.worlds).length, anyFloorHas(game, 'fusionplant'), !!hubOf(game),
     !!game.milestones.sustained, !!game.milestones.positive, FUSION_EXPERIMENT_KEYS.some(key => game.fusionExperiments.levels[key]), legacyReady(game)].join('|');
   if (signature !== legacySignature) {
@@ -2763,20 +2990,60 @@ function renderLegacy() {
     const aheadText = ahead.length ? '<p class="legacy-worth">Much of this run may still be ahead: ' + listText(ahead) +
       '. Points count everything ever earned, so waiting loses none; beginning again sooner costs the plant, not points.</p>' : '';
     const kept = Object.keys(FUSION_MILESTONES).filter(key => game.milestones[key]);
+    const preview = legacyConfirming ? legacyPreview(game, legacyOrder) : null;
+    const shop = preview || game;
+    const available = shop.legacy.points;
+    const changes = legacyOrder.length && preview ? Object.entries(PERKS).filter(([id]) => legacyOrder.includes(id))
+      .map(([id, perk]) => perk.name + ' ' + perkLevel(shop, id)).join(' · ') : '';
+    const branches = Object.entries(LEGACY_BRANCHES).map(([id, name]) => {
+      let levels = 0, owned = 0;
+      for (const key in PERKS) if ((PERKS[key].branch || 'core') === id) {
+        levels += PERKS[key].costs.length;
+        owned += perkLevel(shop, key);
+      }
+      return '<button data-action="branch-' + id + '" aria-pressed="' + (legacyBranch === id) + '">' +
+        name + ' <small>' + owned + '/' + levels + '</small></button>';
+    }).join('');
     const perks = Object.entries(PERKS).map(([key, perk]) => {
-      const level = perkLevel(game, key), cost = perkCost(game, key);
-      return '<button class="perk" data-action="perk-' + key + '"' + (cost === null || cost > legacy.points ? ' disabled' : '') + '>' +
+      if ((perk.branch || 'core') !== legacyBranch) return '';
+      const level = perkLevel(shop, key), cost = perkCost(shop, key);
+      const planned = level > perkLevel(game, key);
+      const blocker = cost === null ? '' : perkBlocker(shop, key);
+      const reason = blocker || (cost > available ? (cost - available) + ' more points needed' : '');
+      return '<button class="perk' + (planned ? ' planned' : '') + '" data-action="' + (preview ? 'plan-' : 'perk-') + key + '"' +
+        (cost === null || reason ? ' disabled' : '') + '>' +
         '<span><strong>' + perk.name + '</strong><small>' + perk.text + '</small><small class="build-rule">LEVEL ' + level + ' OF ' +
-        perk.costs.length + (key === 'seed' && level ? ' · ' + money(perk.flux[level], 0) : '') + '</small></span>' +
+        perk.costs.length + (planned ? ' · PLANNED' : '') + (perk.capstone ? ' · FULL BRANCH' : '') +
+        (reason ? ' · ' + reason : '') +
+        (key === 'seed' ? ' · ' + (cost !== null ? 'NEXT ' + money(perk.flux[level + 1], 0) : money(perk.flux[level], 0)) : '') + '</small></span>' +
         '<span class="build-price">' + (cost === null ? 'DONE' : cost + ' PT') + '</span></button>';
     }).join('');
-    legacyMenu.innerHTML = heading('Legacy', '#b08a3c') + '<div class="panel-body"><h2>Begin again</h2>' +
-      '<p>Clear every floor and every technology, and keep a lasting bonus for everything this plant has ever earned.</p>' +
+    const focused = document.activeElement?.dataset?.action;
+    const scroll = legacyMenu.scrollTop;
+    const rankNote = anyFloorHas(game, 'fusionplant') ? (preview ? 'Includes this run’s commercial fusion reactor.' : 'Begin again now to gain one rank.') :
+      'Have a commercial fusion reactor on any floor when you begin again to gain one rank.';
+    const shopList = '<p class="legacy-rank"><b>RANK ' + shop.legacy.rank + '</b> · ' + rankNote + '</p>' +
+      '<div class="legacy-branches" role="group" aria-label="Perk branches">' + branches + '</div>' +
+      '<div class="build-list perk-list">' + perks + '</div>';
+    const title = heading('Legacy', '#b08a3c');
+    if (preview) {
+      legacyMenu.innerHTML = title + '<div class="panel-body"><h2>Plan your next run</h2>' +
+        '<p>Choose perks to start with. Nothing is spent until you confirm. Unspent points carry over.</p>' +
+        '<div class="legacy-plan" aria-live="polite"><strong>' + available + ' PT LEFT</strong><span>' +
+        legacy.points + ' saved + ' + pending + ' earned</span><p>' + money(preview.startFlux, 0) + ' starting Flux · ' +
+        preview.kept.length + ' technologies kept' + (perkLevel(shop, 'mWorks') ? ' · ' + partsText(preview.startParts) : '') + '</p>' + (changes ? '<small>' + changes + '</small>' : '') + '</div>' +
+        '<div class="settings-row">' + action('Undo last', 'legacy-undo', {type: 'alt', disabled: !legacyOrder.length}) +
+        action('Clear plan', 'legacy-clear', {type: 'alt', disabled: !legacyOrder.length}) + '</div>' + shopList +
+        '<p class="legacy-worth">Beginning again clears all floors, stock, projects and Common and Uncommon discoveries. On a saved plant you can undo this in Backups.</p>' +
+        '<div class="settings-row legacy-actions">' + action('Keep this plant', 'legacy-cancel', {type: 'alt'}) +
+        action('Yes, begin again', 'legacy-confirm', {type: 'danger'}) + '</div></div>';
+    } else legacyMenu.innerHTML = title + '<div class="panel-body"><h2>Begin again</h2>' +
+      '<p>Start a new plant with a lasting bonus. You can plan how to spend the points before you commit.</p>' +
       stats([['POINTS EARNED', 'legacy-total', legacy.total], ['BONUS NOW', 'legacy-bonus', percent(legacyBonus(game))], ['RUNS', 'legacy-runs', legacy.resets + 1]]) +
       '<p class="legacy-worth">Every point is worth +' + Math.round(ECONOMY.legacyPointBonus * 100) +
       '% electricity, +' + Math.round(ECONOMY.legacyPointBonus * 100) + '% sale value and +' + Math.round(ECONOMY.legacyPointBonus * 100) + '% research speed, on every floor, for good.</p>' +
       '<span class="section-label">IF YOU BEGAN AGAIN NOW</span><p>' + offer + '</p><div class="inline-status" id="legacy-next"></div>' + aheadText +
-      '<div class="legacy-lists"><div><span class="section-label">YOU LOSE</span><ul><li>Every machine on every floor</li><li>Every technology</li><li>Common and Uncommon discoveries</li><li>The other floors, until researched again</li><li>Flux in the bank</li><li>A running experiment or uncollected result, not refunded</li>' +
+      '<div class="legacy-lists"><div><span class="section-label">YOU LOSE</span><ul><li>Every machine on every floor</li><li>Technologies outside your archive</li><li>Common and Uncommon discoveries</li><li>The other floors, until researched again</li><li>Flux in the bank</li><li>A running experiment or uncollected result, not refunded</li>' +
       '<li>The programme\'s rewards; it starts again at Stage 1</li>' +
       (FUSION_EXPERIMENT_KEYS.some(key => game.fusionExperiments.levels[key]) ? '<li>Fusion experiment results</li>' : '') +
       (done(state, 'isotopes') || materialsValue(game) > 0 ? '<li>Isotopes in stock, worth ' + money(materialsValue(game), 0) + ' now, and any batch being made</li>' : '') +
@@ -2786,13 +3053,16 @@ function renderLegacy() {
       '<div><span class="section-label">YOU KEEP</span><ul><li>Legacy points and perks</li><li>Anything read in the Library</li><li>Rare and rarer discoveries</li>' +
       (kept.length ? '<li>' + (kept.length > 1 ? 'Both fusion milestones: the commercial reactor needs no tokamak next time' : FUSION_MILESTONES[kept[0]].name + ' milestone') + '</li>' : '') +
       (game.network.first ? '<li>The record of your first teleportation</li>' : '') + '<li>Settings</li></ul></div></div>' +
-      '<div class="settings-row">' + (legacyConfirming ?
-        action('Yes, begin again', 'legacy-confirm', {type: 'danger'}) + action('Keep this plant', 'legacy-cancel', {type: 'alt'}) :
-        action('Begin again', 'legacy-begin', {full: true, disabled: !pending, right: pending ? '+' + pending + ' PT' : ''})) + '</div>' +
-      '<hr><span class="section-label">PERKS · ' + legacy.points + ' POINT' + (legacy.points === 1 ? '' : 'S') + ' TO SPEND</span>' +
-      '<div class="build-list perk-list">' + perks + '</div></div>';
+      '<div class="settings-row">' + action('Plan next run', 'legacy-begin', {full: true, disabled: !pending, right: pending ? '+' + pending + ' PT' : ''}) + '</div>' +
+      '<hr><span class="section-label">BUY NOW · ' + legacy.points + ' POINT' + (legacy.points === 1 ? '' : 'S') + ' TO SPEND</span>' +
+      shopList + '</div>';
+    legacyMenu.scrollTop = scroll;
+    if (focused && /^[a-zA-Z0-9-]+$/.test(focused)) {
+      const target = legacyMenu.querySelector('[data-action="' + focused + '"]');
+      if (target && !target.disabled) target.focus({preventScroll: true});
+    }
   }
-  setText('legacy-next', 'Next point after ' + money(legacyNextIn(game), 0) + ' more in sales');
+  if (!legacyConfirming) setText('legacy-next', 'Next point after ' + money(legacyNextIn(game), 0) + ' more in sales');
 }
 $('legacy-button').addEventListener('click', openLegacy);
 function openSettings() {
@@ -2865,18 +3135,19 @@ function summaryText(summary) {
 }
 function backupsSection() {
   if (keepsNoSave) return '';
-  const rows = [['good', 'Last good load'], ['before', 'Before the last replacement']].map(([key, name]) => {
+  const rows = [['good', 'Last good load'], ['before', 'Before the last replacement'], ['upgrade', 'Before the save upgrade']].map(([key, name]) => {
     const summary = saveSummary(backupText(key));
     if (!summary) return '';
     return '<p class="settings-note">' + name + ': ' + summaryText(summary) + '</p><div class="settings-row">' + (restoring === key ?
       action('Confirm restore', 'backup-confirm', {type: 'danger'}) + action('Keep this plant', 'backup-cancel', {type: 'alt'}) :
-      action('Restore', 'backup-' + key, {type: 'alt'})) + '</div>' +
+      action('Restore', 'backup-' + key, {type: 'alt'}) +
+      (key === 'upgrade' && !onWeb ? action('Export old save', 'export-upgrade', {type: 'alt'}) : '')) + '</div>' +
       (restoring === key ? '<p>Confirming replaces the plant you have now with this copy. The plant you have now becomes the before copy, so this can be undone.</p>' : '');
   }).join('');
   return '<hr><span class="section-label">BACKUPS</span><p>Copies of your plant kept beside the save, in the same browser storage. They undo a reset, an import or a bad save, ' +
     'but go with the save if the browser clears this site’s data.' + (onWeb ? '' : ' Export a save to keep a copy somewhere else.') + '</p>' +
     (rows || '<p class="settings-note">None yet. A copy is kept when a saved plant loads, and before anything replaces your plant.</p>') +
-    (saveBlocked && unreadSave && !onWeb ? '<div class="settings-row">' + action('Export the unread save', 'export-unread', {type: 'alt'}) + '</div>' : '');
+    (saveBlocked && unreadSave !== null && !onWeb ? '<div class="settings-row">' + action('Export the unread save', 'export-unread', {type: 'alt'}) + '</div>' : '');
 }
 /* Every panel button. The Flux a click moves is shown beside the counter
    (2.9.2): a sale, a grant, a purchase or a refund says what it did to the
@@ -2929,6 +3200,12 @@ function runButtonAction(e) {
   else if (key.startsWith('materials-upgrade-')) upgradeStore(key.slice(18));
   else if (key.startsWith('materials-order-')) changeOrder(key.slice(16));
   else if (key === 'programme-open') openProgramme();
+  else if (key.startsWith('line-option-')) openLineOption(key);
+  else if (key === 'parts-plan') {
+    if (materialsMenu.hidden) openMaterials();
+    else renderMaterials();
+    materialsMenu.scrollTop = 0;
+  }
   else if (key.startsWith('env-')) environmentAction(key.slice(4));
   else if (key.startsWith('net-')) networkAction(key.slice(4));
   else if (key.startsWith('jump-')) jumpAction(key.slice(5));
@@ -3017,35 +3294,61 @@ function runButtonAction(e) {
   else if (key === 'deeper') {
     readerDepth++; noteRead(readerKey, readerDepth); renderPage(); sound('ui');
   }
-  else if (key === 'legacy-begin' || key === 'legacy-cancel') { legacyConfirming = key === 'legacy-begin'; renderLegacy(); }
+  else if (key.startsWith('branch-') && Object.hasOwn(LEGACY_BRANCHES, key.slice(7))) {
+    legacyBranch = key.slice(7);
+    renderLegacy();
+  }
+  else if (key === 'legacy-begin' || key === 'legacy-cancel') {
+    legacyOrder.length = 0;
+    legacyConfirming = key === 'legacy-begin' && legacyPending(game) > 0;
+    legacyMenu.scrollTop = 0;
+    renderLegacy();
+  } else if (legacyConfirming && (key.startsWith('plan-') || key === 'legacy-undo' || key === 'legacy-clear')) {
+    if (key === 'legacy-undo') legacyOrder.pop();
+    else if (key === 'legacy-clear') legacyOrder.length = 0;
+    else if (legacyPreview(game, [...legacyOrder, key.slice(5)])) legacyOrder.push(key.slice(5));
+    renderLegacy();
+  }
   else if (key === 'legacy-confirm') {
-    const gained = beginAgain(game);
-    if (gained) {
-      for (const id of Object.keys(cameras)) delete cameras[id];
-      // An experiment's card from the old run would offer a Collect that pays nothing (2.9.2).
-      $('venture-result').hidden = true; ventureCardShown = false; ventureSignature = '';
-      freshTech.clear(); justResearched = null; readyAnnounced = -1;
-      techSelected = 'atomic';
-      showWorld('mainland'); saveGame();
+    if (saveBlocked) { saveGame(true); return; }
+    // Apply the reset to a checked copy so a failed backup or write cannot
+    // clear the live plant or award points for a run that never started.
+    const current = checkedSave(game);
+    if (!current) { toast('Cannot start a new run. The current plant could not be saved.'); return; }
+    const next = parseGame(current);
+    const gained = beginAgain(next, legacyOrder);
+    if (!gained) { toast('Review your Legacy plan before beginning again.'); return; }
+    if (gained && replacePlant(next) !== null) {
       sound('research'); toast('Began again · +' + gained + ' legacy point' + (gained === 1 ? '' : 's') + ' · ' + percent(legacyBonus(game)) + ' for good');
-      openMachine(1, false);
     }
   } else if (key.startsWith('perk-')) {
-    if (buyPerk(game, key.slice(5))) { sound('buy'); saveGame(); renderLegacy(); }
+    if (legacyConfirming) return;
+    const prior = {...game.legacy.perks}, points = game.legacy.points;
+    if (buyPerk(game, key.slice(5))) {
+      if (saveGame()) sound('buy');
+      else {
+        game.legacy.perks = prior; game.legacy.points = points;
+        toast('Could not save this perk. Your points are unchanged.');
+      }
+      renderLegacy();
+    }
   }
   else if (key === 'reset') { resetting = true; pendingImport = null; restoring = ''; renderSettings(); }
   else if (key === 'reset-cancel') { resetting = false; renderSettings(); }
   else if (key === 'reset-confirm') {
     const kept = replacePlant(freshGame());
+    if (kept === null) return;
     toast('New plant started' + (kept ? ' · the old one is kept under Backups in Settings' : ''));
   }
   else if (key === 'import-confirm' && pendingImport) {
     const kept = replacePlant(pendingImport);
+    if (kept === null) return;
     pendingImport = null;
     sound('research'); toast('Saved plant restored' + (kept ? ' · the one it replaced is kept under Backups in Settings' : ''));
   }
   else if (key === 'import-cancel') { pendingImport = null; renderSettings(); }
-  else if (key === 'backup-good' || key === 'backup-before') { restoring = key.slice(7); resetting = false; pendingImport = null; renderSettings(); }
+  else if (key === 'export-upgrade') exportUpgrade();
+  else if (key === 'backup-good' || key === 'backup-before' || key === 'backup-upgrade') { restoring = key.slice(7); resetting = false; pendingImport = null; renderSettings(); }
   else if (key === 'backup-cancel') { restoring = ''; renderSettings(); }
   else if (key === 'backup-confirm' && restoring) { const which = restoring; restoring = ''; restoreBackup(which); }
   else if (key === 'export-unread') exportUnread();
@@ -3133,7 +3436,7 @@ function weatherNotice(floor, phase, kind, severity) {
    you are at runs in full, the others at the remote efficiency. Shown
    whenever there is more than one site. */
 function presenceText() {
-  const n = game.network, remote = Math.round(remoteEfficiency(game.done) * 100);
+  const n = game.network, remote = Math.round(remoteEfficiency(game.done, game) * 100);
   if (n.journey) return 'ON THE WAY TO ' + WORLDS[n.journey.to].floor + ' ' + journeyWay(n.journey.from, n.journey.to).toUpperCase() + ' · ' +
     clockText(n.journey.left) + ' · EVERY SITE AT ' + remote + '%';
   if (n.location === game.current) return 'YOU ARE HERE IN PERSON · FULL OUTPUT';
@@ -3162,7 +3465,7 @@ function setOff(id) {
   const from = game.network.location, j = startJourney(game, id);
   sound('ui'); saveGame();
   toast('Setting off ' + journeyWay(from, id) + ' to ' + siteName(id) + ': ' + minutesText(j.total) + '. Every site runs at ' +
-    Math.round(remoteEfficiency(game.done) * 100) + '% until you arrive.');
+    Math.round(remoteEfficiency(game.done, game) * 100) + '% until you arrive.');
   netSignature = ''; jumpSignature = ''; updateSwitcher();
 }
 function journeyArrived(id) {
@@ -3388,14 +3691,14 @@ function drawNetwork() {
   const machineSig = b => b ? transportStatus(b) + Math.floor((b.charge || 0) / MACHINES[b.type].charge * 100) : '-';
   const signature = [n.location, n.jumps, !!n.first, game.current, hub ? machineSig(hub) : '-', ...Object.keys(WORLDS).map(id => siteState(id) + machineSig(terminalOf(game, id)) + steadyBlocker(game, id)),
     ...['quantumTransport', 'teleportField', 'transportNetwork'].map(key => researchStatus(state, key) + Math.floor((runningProject(state, key)?.remaining || 0) / 60)),
-    Math.floor(game.bank.flux / 1e7), canReturnHome(game), n.journey ? n.journey.to + minutesText(n.journey.left) : '-', remoteEfficiency(game.done)].join('|');
+    Math.floor(game.bank.flux / 1e7), canReturnHome(game), n.journey ? n.journey.to + minutesText(n.journey.left) : '-', remoteEfficiency(game.done, game)].join('|');
   if (signature === netSignature) return;
   netSignature = signature; netGainAt = -1;
   const sites = Object.keys(WORLDS).map(id => {
     const here = presentAt(n, id), open = !!game.worlds[id], blocker = steadyBlocker(game, id), status = siteState(id);
     const good = status === 'ONLINE' || status === 'CONNECTED';
     return '<div class="net-site' + (here ? ' here' : '') + '"><span><strong>' + WORLDS[id].name + '</strong><small>' +
-      (!open ? 'Research ' + TECH[WORLDS[id].tech].name + ' to open it' : (here ? 'You are here in person · full output' : 'Running at ' + Math.round(remoteEfficiency(game.done) * 100) + '%') + ' · ' +
+      (!open ? 'Research ' + TECH[WORLDS[id].tech].name + ' to open it' : (here ? 'You are here in person · full output' : 'Running at ' + Math.round(remoteEfficiency(game.done, game) * 100) + '%') + ' · ' +
         (id === TRANSPORT.home ? (hub ? 'the hub' : 'no teleporter') : terminalOf(game, id) ? 'terminal installed' : 'no terminal') +
         (here ? '' : '<span id="net-gain-' + id + '"></span>')) +
       '</small></span><b class="' + (good ? 'on' : '') + '">' + status + '</b>' +
@@ -3407,11 +3710,11 @@ function drawNetwork() {
   const research = ['quantumTransport', 'teleportField', 'transportNetwork'].map(key => {
     const status = researchStatus(state, key), project = runningProject(state, key);
     return '<div><span>' + TECH[key].name + '</span><b>' + (status === 'done' ? 'Complete' : project ? 'Researching · ' + Math.floor(100 - project.remaining / TECH[key].time * 100) + '%' :
-      status === 'available' ? 'Available · ' + money(TECH[key].flux, 0) : 'Locked') + '</b></div>';
+      status === 'available' ? 'Available · ' + money(researchPrice(state, key), 0) : 'Locked') + '</b></div>';
   }).join('');
   const hubSpec = MACHINES.teleporter, termSpec = MACHINES.terminal;
   const machineLine = (b, spec, where) => b ? transportStatus(b) + (transportCharged(b) ? ' · ' + powerText(spec.standby) + ' standby' : ' · ' + Math.floor((b.charge || 0) / spec.charge * 100) + '% energised') :
-    'Not built · ' + money(spec.cost, 0) + ' + ' + partsText(spec.parts) + ', then ' + energyText(spec.charge) + ' to energise' + (where ? ', ' + where : '');
+    'Not built · ' + money(constructionPrice(game, spec === hubSpec ? 'teleporter' : 'terminal'), 0) + ' + ' + partsText(constructionParts(game, spec === hubSpec ? 'teleporter' : 'terminal')) + ', then ' + energyText(spec.charge) + ' to energise' + (where ? ', ' + where : '');
   const terminals = Object.keys(WORLDS).filter(id => machineAllowed(termSpec, id)).map(id =>
     '<div><span>' + WORLDS[id].name + '</span><b>' + (game.worlds[id] ? machineLine(terminalOf(game, id), termSpec) : 'Site not open') + '</b></div>').join('');
   networkMenu.innerHTML = heading('Travel and transport', MACHINES.teleporter.color) + '<div class="panel-body">' +
@@ -3420,9 +3723,9 @@ function drawNetwork() {
     (canReturnHome(game) ? '<div class="settings-row">' + action('Emergency return to the Mainland', 'net-home', {full: true, type: 'alt', right: 'Instant, free'}) + '</div>' +
       '<div class="inline-status">The network cannot take you home just now: ' + travelBlocker(game, TRANSPORT.home) + '.</div>' : '') +
     (n.journey ? '<div class="inline-status">On the way to ' + siteName(n.journey.to) + ' ' + journeyWay(n.journey.from, n.journey.to) + ' · ' + minutesText(n.journey.left) + ' left. Every site runs at ' +
-      Math.round(remoteEfficiency(game.done) * 100) + '% until you arrive.</div>' : '') +
+      Math.round(remoteEfficiency(game.done, game) * 100) + '% until you arrive.</div>' : '') +
     '<p>The floor selector shows and runs any open site from wherever you are. Where you are in person matters: that site runs in full, every other at ' +
-    Math.round(remoteEfficiency(game.done) * 100) + '%' + (remoteEfficiency(game.done) < TECH.remoteOps3.remote ? ', more with Remote operations research' : '') +
+    Math.round(remoteEfficiency(game.done, game) * 100) + '%' + (!game.done.includes('remoteOps3') ? ', more with Remote operations research' : '') +
     ', and servicing there costs half. Ordinary travel is free and takes a few minutes; a jump through the network is instant.</p>' +
     stats([['ACTIVATION', 'net-jump', energyText(TRANSPORT.jump) + ' a jump'], ['JUMPS', 'net-jumps', fmtCount(n.jumps)], ['FIRST TELEPORTATION', 'net-first', n.first ? discoveryDate(n.first.at) : 'Not yet']]) +
     '<span class="section-label">RESEARCH</span><div class="net-list">' + research + '</div>' +

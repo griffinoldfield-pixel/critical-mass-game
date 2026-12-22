@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/library.js');
+window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/library.js');
 /* The Library. Every page has three depths: a line, a paragraph, and the
    full detail with the numbers in it. Nothing below the line is shown unless
    it is asked for. Machines are keyed by their type and technologies share
@@ -194,3 +194,119 @@ function libraryKey(key) {
   return '';
 }
 function libraryEntry(key) { return LIBRARY[libraryKey(key)] || null; }
+
+/* Original Library figures. See docs/LIBRARY_FIGURES.md for sources and
+   the conventions used here. All geometry is local to the opened page. */
+function libraryDiagram(key) {
+  const topic = key === 'manual' || key === 'branch0' ? 'reactor' : key;
+  const ink = '#233f3e', green = '#2c7060', blue = '#34728a', rust = '#ab592f';
+  const label = (x, y, text, anchor = 'start', color = ink) =>
+    '<text x="' + x + '" y="' + y + '" fill="' + color + '" text-anchor="' + anchor + '">' + text + '</text>';
+  const stroke = (path, color = ink, width = 2, extra = '') =>
+    '<path d="' + path + '" fill="none" stroke="' + color + '" stroke-width="' + width + '" ' + extra + '/>';
+  const dot = (x, y, r, color, extra = '') =>
+    '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + color + '" ' + extra + '/>';
+  const arrow = (x, y, angle, color = green) =>
+    '<path d="M-11 -6L1 0L-11 6L-8 0Z" fill="' + color + '" transform="translate(' + x + ' ' + y + ') rotate(' + angle + ')"/>';
+  let title, caption, art = '';
+  if (topic === 'reactor') {
+    title = 'One possible fission event';
+    caption = 'A heavy nucleus absorbs a neutron and splits. The fragments carry away much of the released energy. Some of the new neutrons can trigger further splits.';
+    const nucleus = (x, y, r) => dot(x, y, r + 5, '#d7e4dc') +
+      dot(x, y, r, '#92b8a4', 'stroke="' + green + '" stroke-width="2"') +
+      stroke('M' + (x - r * .62) + ' ' + y + 'q0 ' + (-r * .59) + ' ' + (r * .62) + ' ' + (-r * .62), '#e6f4ea', 4);
+    art = stroke('M23 112H97', blue, 2.5) + arrow(98, 112, 0, blue) + dot(47, 112, 7, blue) +
+      label(17, 87, 'Neutron', 'start', blue) + nucleus(142, 112, 34) +
+      label(141, 181, 'Heavy nucleus', 'middle') + stroke('M188 112H228', green, 3) + arrow(229, 112, 0) +
+      '<path d="M248 82L258 104L278 94L266 113L281 128L258 122L250 144L245 122L227 128L238 111L227 98L245 103Z" fill="#dfa250"/>' +
+      stroke('M268 96L316 53M270 131L321 170', green, 2.5) + arrow(315, 54, -43) + arrow(320, 169, 38) +
+      nucleus(344, 44, 21) + nucleus(344, 181, 16) +
+      label(251, 27, 'Fragments', 'middle') + stroke('M249 150V185', rust) + label(249, 206, 'Energy', 'middle', rust) +
+      stroke('M279 87L387 65M286 111H365M281 137L384 157', blue, 2, 'stroke-dasharray="4 5"') +
+      dot(392, 64, 6, blue) + dot(370, 111, 6, blue) + dot(390, 158, 6, blue) +
+      label(467, 117, 'Neutrons', 'end', blue);
+  } else if (topic === 'tower') {
+    title = 'An evaporative cooling tower';
+    caption = 'Warm cooling water falls through rising air. A small fraction evaporates, taking heat with it. The cooler water collects below and returns to the condenser.';
+    art = '<path d="M177 29H288Q267 100 328 184H136Q198 100 177 29Z" fill="#e1ece6" stroke="#70948a" stroke-width="2.5"/>' +
+      '<path d="M136 184H328V202H136Z" fill="#a2cbd8" stroke="#34728a" stroke-width="2"/>' +
+      stroke('M18 88H273', rust, 5) + arrow(147, 88, 0, rust) + label(17, 74, 'Warm water', 'start', rust) +
+      stroke('M240 193H28', blue, 5) + arrow(18, 193, 180, blue) + label(17, 177, 'Cool return', 'start', blue) +
+      stroke('M103 144H165Q200 144 200 104M414 144H299Q269 144 269 104', green, 3) +
+      arrow(200, 101, -90) + arrow(269, 101, -90) + label(340, 129, 'Air enters', 'start', green) +
+      label(315, 34, 'Moist air', 'start', green) + label(315, 55, 'leaves', 'start', green);
+    for (const x of [201, 233, 265]) art += stroke('M' + x + ' 73q-7 -14 0 -29t0 -29', green, 3) + arrow(x, 11, -90);
+    for (const x of [191, 212, 233, 254, 275]) {
+      art += stroke('M' + x + ' 89v6', rust, 3);
+      for (let j = 0; j < 5; j++) {
+        const offset = (x - 233) * j * .12;
+        art += dot(x + offset, 103 + j * 16, 3, j < 2 ? '#c97945' : blue);
+      }
+    }
+    art += stroke('M232 162v16', blue, 2.5) + arrow(232, 179, 90, blue);
+  } else if (topic === 'tokamak') {
+    title = 'A twisted magnetic field';
+    caption = 'The field runs around the ring and around its cross-section. Charged particles spiral around field lines, helping to keep hot plasma away from the vessel wall.';
+    // Project the centreline and a field line on the surface of a torus.
+    const curve = (radius, offset, start, end) => {
+      let d = '';
+      for (let i = 0; i <= 160; i++) {
+        const angle = start + (end - start) * i / 160;
+        const twist = 3 * angle + offset;
+        const r = 132 + radius * Math.cos(twist);
+        const x = 225 + r * Math.cos(angle);
+        const y = 116 + .46 * r * Math.sin(angle) - .888 * radius * Math.sin(twist);
+        d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+      }
+      return d;
+    };
+    for (const start of [Math.PI, 0]) {
+      const centre = curve(0, 0, start, start + Math.PI);
+      art += stroke(centre, '#799990', 69) + stroke(centre, '#e1ebe5', 64) +
+        stroke(centre, '#e8b057', 44) + stroke(centre, '#ffdc93', 33) +
+        stroke(curve(19, .5, start, start + Math.PI), '#175d65', 3.5);
+    }
+    art += label(22, 23, 'Magnetic field', 'start', '#175d65') + stroke('M102 32L140 54', '#175d65') +
+      label(461, 40, 'Vessel', 'end') + stroke('M400 45L354 59L349 63') +
+      label(446, 202, 'Plasma', 'end', rust) + stroke('M376 196L341 184L314 163', rust);
+  } else if (topic === 'tidal') {
+    title = 'A tidal stream turbine';
+    caption = 'Moving seawater turns the rotor. A generator converts the rotation into electrical energy. The current slows and can reverse as the tide changes.';
+    art = '<path d="M0 29Q20 21 40 29T80 29T120 29T160 29T200 29T240 29T280 29T320 29T360 29T400 29T440 29T480 29V201H0Z" fill="#d7e9ef"/>' +
+      '<path d="M0 196L123 192L241 198L366 190L480 196V220H0Z" fill="#c6d6c6"/>' +
+      stroke('M0 29Q20 21 40 29T80 29T120 29T160 29T200 29T240 29T280 29T320 29T360 29T400 29T440 29T480 29', '#618da1', 2) +
+      '<path d="M239 193L245 116H261L268 193Z" fill="#728e88"/><path d="M227 194V185H280V194Z" fill="#4a6967"/>' +
+      stroke('M278 115C320 131 290 186 350 186H462', rust, 4) + label(332, 173, 'Power cable', 'start', rust) +
+      '<rect x="205" y="95" width="91" height="31" rx="14" fill="#faf8e9" stroke="#476961" stroke-width="2"/>' +
+      '<rect x="241" y="99" width="40" height="23" rx="4" fill="#daa055"/>' +
+      stroke('M261 97V70L284 56') + label(292, 60, 'Generator') +
+      label(22, 71, 'Tidal flow', 'start', blue);
+    for (const y of [86, 113, 140]) art += stroke('M24 ' + y + 'h116', blue, 3) + arrow(145, y, 0, blue);
+    art += '<g transform="translate(201 110) scale(.57 1)">';
+    for (const angle of [0, 120, 240]) art += '<path transform="rotate(' + angle + ')" d="M-8 -3Q-17 -34 3 -68Q12 -72 8 -58L9 -4Z" fill="#43796d" stroke="#254b45" stroke-width="2"/>';
+    art += '</g>' + dot(201, 110, 10, ink) + dot(199, 108, 5, '#c6e0d1') +
+      label(126, 180, 'Rotor', 'middle') + stroke('M157 175L174 143');
+  } else if (topic === 'isotope') {
+    title = 'Two nuclei of carbon';
+    caption = 'Both nuclei have six protons, so both are carbon. Carbon-14 has two more neutrons than carbon-12. The number after the name counts protons and neutrons together.';
+    const nucleon = (x, y, proton) => dot(x, y, 11, proton ? '#b96234' : '#50798b', 'class="' + (proton ? 'proton' : 'neutron') + '"') +
+      (proton ? stroke('M' + (x - 5) + ' ' + y + 'h10m-5 -5v10', '#fff', 2) : '');
+    art = stroke('M233 20V163', '#cedbd0', 2);
+    for (const [cx, mass] of [[116, 12], [351, 14]]) {
+      art += label(cx, 27, 'Carbon-' + mass, 'middle');
+      const rows = mass === 12 ? [2, 4, 4, 2] : [3, 4, 4, 3];
+      let i = 0;
+      rows.forEach((n, j) => {
+        for (let k = 0; k < n; k++) {
+          const plus = [0, 3, 5, 6, 8, 11].includes(i++);
+          art += nucleon(cx + 24 * (k - (n - 1) / 2), 51 + 23 * j, plus);
+        }
+      });
+      art += label(cx, 155, '6 protons · ' + (mass - 6) + ' neutrons', 'middle');
+    }
+    art += '<g class="figure-key">' + nucleon(127, 191, true) + label(146, 197, 'Proton') + nucleon(264, 191, false) + label(283, 197, 'Neutron') + '</g>';
+  } else return '';
+  return '<figure class="science-figure"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 220" role="img" aria-label="' + title +
+    '" font-family="Arial, sans-serif" font-size="17" font-weight="600" stroke-linecap="round" stroke-linejoin="round"><title>' +
+    title + '</title><rect width="480" height="220" rx="8" fill="#f1f5ee"/>' + art + '</svg><figcaption>' + caption + '</figcaption></figure>';
+}

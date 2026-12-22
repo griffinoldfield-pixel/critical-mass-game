@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/stages.js');
+window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/stages.js');
 /* Ready-made plants to look at: add #stage-start, #stage-mid or #stage-end
    to the address (the older ?stage=mid works too). Nothing in them is saved, and the player's own plant is
    left exactly as it was. */
@@ -159,4 +159,19 @@ function buildStage(stage) {
     if (isFusion(b) && tokamakLive(b)) { const f = tokamakForecast(floor, b); b.gross = f.gross; b.burn = f.burn; }
   }
   return game;
+}
+
+/* The Gobi shortcut uses the end plant only. These are repeatable examples
+   like the two fixed spells above. Let the simulation calculate the gap,
+   wind, temperature, duration and effects, including the next forecast. */
+const GOBI_SAMPLES = {dust: [4, 2, 6], heat: [10, 3, 9], cold: [7, 8, 1]};
+function stageWeather(floor, kind, severity) {
+  const seed = kind === 'clear' ? GOBI_SAMPLES.dust[1] : GOBI_SAMPLES[kind]?.[severity];
+  if (!Number.isInteger(seed) || floor.world !== 'corran') return;
+  const w = {seed, index: 1, from: floor.time};
+  const spell = weatherSpell(floor, w, w.index, {});
+  if (kind !== 'clear') w.from -= spell.gap + 150;
+  floor.weather = w;
+  floor.env = null;
+  weatherUpdate(floor);
 }

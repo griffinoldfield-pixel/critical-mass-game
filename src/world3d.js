@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('5f25d1be94', 'src/world3d.js');
+window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/world3d.js');
 /* Critical Mass 3D: the plant floor, drawn in 3D by Godot.
 
    This file takes the place of powerworks/src/world.js and nothing else.
@@ -226,7 +226,7 @@ function rayBox(r, x0, h0, y0, x1, h1, y1) {
   }
   return hi >= lo ? hi : -1;
 }
-/* How near the camera the ray meets a machine, or -1. */
+/* A hit on marine equipment can be below deck. Only -1 means a miss. */
 function machineDepth(r, b) {
   const spec = MACHINES[b.type], cx = b.x + spec.size / 2, cy = b.y + spec.size / 2;
   let best = -1;
@@ -255,14 +255,14 @@ function machineHit(px, py) {
       const n = MACHINES[b.type].size;
       return r.x >= b.x && r.x < b.x + n && r.y >= b.y && r.y < b.y + n;
     });
-    if (footprint && footprint !== best && machineDepth(r, footprint) >= 0) {
+    if (footprint && footprint !== best && machineDepth(r, footprint) > -1) {
       const n = MACHINES[best.type].size, cx = best.x + n / 2, cy = best.y + n / 2;
       // How far inside the front machine's boxes the ray passes: if only just, the footprint's machine wins.
       let inner = false;
       for (const box of boxesOf(best.type)) {
         if (!boxShown(box, best.level)) continue;
         const m = .12;
-        if (rayBox(r, cx + box[0] + m, box[1], cy + box[2] + m, cx + box[3] - m, box[4], cy + box[5] - m) >= 0) { inner = true; break; }
+        if (rayBox(r, cx + box[0] + m, box[1], cy + box[2] + m, cx + box[3] - m, box[4], cy + box[5] - m) > -1) { inner = true; break; }
       }
       if (!inner) { best = footprint; bestH = machineDepth(r, footprint); }
     }
@@ -290,6 +290,20 @@ function cancelRelocation() {
   document.querySelector('#move-note').hidden = true;
   canvas.classList.remove('moving');
 }
+// Clear only the rejection for the previous move. A separate grant or
+// research message on the same card must stay visible.
+let lastMoveIssue = '';
+function retryMove() {
+  if (!lastMoveIssue) return;
+  const index = toastLines.indexOf(lastMoveIssue);
+  lastMoveIssue = '';
+  if (index < 0) return;
+  const note = document.getElementById('toast');
+  toastLines.splice(index, 1);
+  note.children[index]?.remove();
+  note.hidden = !toastLines.length;
+  document.body.style.setProperty('--toast-height', note.offsetHeight + 'px');
+}
 function finishRelocation(x, y) {
   if (!onPlantFloor(x, y)) return;
   const building = relocation.building;
@@ -297,7 +311,8 @@ function finishRelocation(x, y) {
   if (target.x === building.x && target.y === building.y) return;
   const loss = isTower(building.type) ? coolingLossNote(building, target.x, target.y) : '';
   if (!relocateBuilding(building, target.x, target.y, occupancy)) {
-    toast(validRelocation(building, target.x, target.y, occupancy));
+    lastMoveIssue = validRelocation(building, target.x, target.y, occupancy);
+    toast(lastMoveIssue);
     return;
   }
   machineLanded(building.id, 12);
@@ -367,6 +382,7 @@ let turnFloor = null;
 function restoreFloorTurn() {
   if (turnFloor !== null) floorTurns[turnFloor] = turn.quarter;
   turnFloor = state.world;
+  document.body.classList.toggle('offshore', turnFloor === 'seren');
   turn.quarter = floorTurns[state.world] ?? 0;
   rotC = [1, 0, -1, 0][turn.quarter]; rotS = [0, 1, 0, -1][turn.quarter];
   turn.goal = turn.angle = turn.quarter * 90;
@@ -400,11 +416,15 @@ function machineLanded(id, amplitude = 8) {
 /* Ruben and Jimmy, moved by the original ruben.js and jimmy.js. They are
    picked by a small box round each, the same ray as the machines. */
 let ruben = null, jimmy = null, rubenHovered = false, jimmyHovered = false;
+// Only the new Mainland sends these offsets. The existing flat export
+// leaves both at zero. Never put them into the jump or save data.
+let rubenGround = 0, jimmyGround = 0;
+const figureHeight = figure => (figure.z || 0) + (figure === ruben ? rubenGround : jimmyGround);
 const rubenHand = {pointerId: null, offsetX: 0, offsetY: 0};
 const rubenOnScreen = {x: 0, y: 0, ruben: true}, jimmyOnScreen = {x: 0, y: 0, jimmy: true};
 function figureDepth(r, figure, tall) {
   if (!figure) return -1;
-  const z = (figure.z || 0) / HEIGHT_UNITS, w = .28;
+  const z = figureHeight(figure) / HEIGHT_UNITS, w = .28;
   return rayBox(r, figure.x - w, z, figure.y - w, figure.x + w, z + tall, figure.y + w);
 }
 const rubenTall = () => (RUBEN.height + 4) / HEIGHT_UNITS * 1.6, jimmyTall = () => (JIMMY.height + 4) / HEIGHT_UNITS * 1.4;
@@ -413,7 +433,7 @@ function rubenUnder(x, y) {
   const r = rayAt(x, y), h = figureDepth(r, ruben, rubenTall());
   if (h < 0) {
     // Never smaller than a fingertip, however far out the view is.
-    const [sx, sy] = screen(ruben.x, ruben.y, ruben.z || 0);
+    const [sx, sy] = screen(ruben.x, ruben.y, figureHeight(ruben));
     return Math.abs(x - sx) <= 9 && y >= sy - 16 && y <= sy + 5 && machineHit(x, y) === null;
   }
   machineHit(x, y);
@@ -427,7 +447,7 @@ function jimmyUnder(x, y) {
   return h >= pickedDepth;
 }
 function rubenTarget(x, y) {
-  const [tx, ty] = world(x, y + RUBEN_THROW.lift * scale());
+  const [tx, ty] = world(x, y + (RUBEN_THROW.lift + rubenGround * LIFT) * scale());
   return [tx + rubenHand.offsetX, ty + rubenHand.offsetY];
 }
 function letGoOfRuben(drop = false) {
@@ -616,8 +636,11 @@ function underHud(x, y, characters) {
 }
 function updateTags() {
   visibleTags.clear();
+  // At the finished plant overview, a starter tag would hide its neighbour.
+  // Keep hovered and selected tags and restore all three when zoomed in.
+  const overview = viewing === 'end' && (width <= 680 ? viewS < .6 : state.world === 'mainland' && camera.z < .65);
   if (!placement && !relocation && !turning()) for (const b of state.buildings) {
-    if (b.id > 3 && b.id !== selectedId && b.id !== hoverId) continue;
+    if ((overview || b.id > 3) && b.id !== selectedId && b.id !== hoverId) continue;
     const spec = MACHINES[b.type], cx = b.x + spec.size * .5, cy = b.y + spec.size * .5;
     const x = screenX(cx, cy), y = screenY(cx, cy, machineTop(b) + 12);
     if (x < 32 || x > width - 32 || y < (width <= 680 ? 124 : 96) || y > height - 65) continue;
@@ -665,10 +688,14 @@ function machineState(b, t, still, step, spinEase, active, fill) {
   const spec = MACHINES[b.type], reactor = isReactor(b.type), fusion = isFusion(b), transport = isTransport(b);
   const gone = b.leavingAt !== undefined;
   const env = state.env, wind = env ? env.wind : 12, windFactor = env ? env.windFactor : 1;
-  const pulse = b.type === 'manual' ? Math.max(0, 1 - (t - lastSplit) / .54) : 0;
+  const pulse = !still && b.type === 'manual' ? Math.max(0, 1 - (t - lastSplit) / .54) : 0;
   const working = gone ? false : isTower(b.type) ? (state.coolingSupply ?? 1) > 0 && reactorsInRange(state, b) > 0 :
     isLine(b) ? b.status === 'running' && !b.hold && (b.supply ?? 1) > 0 :
     transport ? transportOnline(b) && (b.type === 'teleporter' || siteConnected(game, state.world)) :
+    fusion ? tokamakLive(b) :
+    b.type === 'lab' ? state.projects.length > 0 :
+    b.type === 'exchange' || b.type === 'observatory' ? true :
+    b.type === 'solar' ? active && daylight(state, spec) > 0 :
     b.type === 'wind' ? active && windFactor > 0 : active && !(reactor && b.shutdown);
   const power = reactor ? (b.power ?? 1) : 1;
   const target = b.type === 'manual' ? .155 + .845 * pulse : b.type === 'exchange' ? 1 : !working ? 0 :
@@ -682,7 +709,7 @@ function machineState(b, t, still, step, spinEase, active, fill) {
     transport ? (transportOnline(b) ? 1 : (b.charge || 0) / spec.charge * .5) :
     b.status !== undefined ? (working ? 1 : 0) : b.type === 'manual' ? Math.max(.12, pulse) : working ? 1 : .15;
   const heat = !reactor ? 0 : b.shutdown ? 4 : ({Stable: 1, Hot: 2}[reactorStatus(b)] || 3);
-  const store = spec.capacity ? fill : b.type === 'isostore' ? isotopeStock(state.materials) / Math.max(1, isotopeCapacity(state)) :
+  const store = transport ? (b.charge || 0) / spec.charge : spec.capacity ? fill : b.type === 'isostore' ? isotopeStock(state.materials) / Math.max(1, isotopeCapacity(state)) :
     b.type === 'fuelproc' ? fuelStock(state.fuel) / Math.max(1, fuelCapacity(state)) : 0;
   const progress = b.status === undefined || b.status === 'idle' ? -1 : b.type === 'isotope' ? b.progress / isotopeBatchEnergy(b.recipe) :
     b.type === 'fuelproc' ? b.progress / fuelBatchEnergy(state, b.recipe) : b.type === 'fabricator' ? b.progress / componentBatchEnergy(b.recipe) : -1;
@@ -698,7 +725,8 @@ function machineState(b, t, still, step, spinEase, active, fill) {
   const alpha = gone ? 1 - away : 1 - .52 * (1 - age) * drop;
   const flags = (working ? 1 : 0) | (!gone && b.id === selectedId ? 2 : 0) | (!gone && b.id === hoverId ? 4 : 0) |
     (!gone && isLine(b) && b.status === 'running' && !working ? 8 : 0) | (reactor && b.shutdown ? 16 : 0) |
-    (fusion && (b.plasma || 0) > .02 ? 32 : 0) | (b.wear > .5 ? 64 : 0) | (fusion && !gone && tokamakState(b) === 'unstable' ? 128 : 0) | (b.type === 'solar' ? Math.round(clamp(daylight(state, spec), 0, 1) * 15) << 8 : 0);
+    (fusion && (b.plasma || 0) > .02 ? 32 : 0) | (b.wear > .5 ? 64 : 0) | (fusion && !gone && tokamakState(b) === 'unstable' ? 128 : 0) | (b.type === 'solar' ? Math.round(clamp(daylight(state, spec), 0, 1) * 15) << 8 : 0) |
+    (fusion && b.status === 'starting' ? 4096 : 0);
   return [gone ? -b.id : b.id, +(spin.phase.toFixed(3)), +glow.toFixed(3), heat, +clamp(store, 0, 1).toFixed(3),
     +clamp(progress, -1, 1).toFixed(3), +(rise / HEIGHT_UNITS).toFixed(3), +alpha.toFixed(3), flags, +(fusion ? b.stability ?? 1 : 0).toFixed(2)];
 }
@@ -746,7 +774,7 @@ function renderWorld(t, dt) {
     } else {
       const spec = MACHINES[placement], issue = validPlacement(state, placement, preview.x, preview.y, occupancy);
       look3d.previewIssue = issue;
-      setText('placement-text', issue || ((coarsePointer.matches ? 'Tap' : 'Click') + ' a free tile for the ' + spec.name.toLowerCase() + ' · ' + money(spec.cost, 0)));
+      setText('placement-text', issue || ((coarsePointer.matches ? 'Tap' : 'Click') + ' a free tile for the ' + spec.name.toLowerCase() + ' · ' + money(constructionPrice(state, placement), 0)));
     }
   }
   let reach = preview && isTower(preview.type) ? preview : null;
@@ -799,8 +827,8 @@ function renderWorld(t, dt) {
   if (key !== sceneKey || sceneFloor !== state) { sceneKey = key; sceneFloor = state; sceneVersion++; }
   drawEffects(t, dt);
   updateTags();
-  if (ruben) [rubenOnScreen.x, rubenOnScreen.y] = screen(ruben.x, ruben.y, ruben.z || 0);
-  if (jimmy) [jimmyOnScreen.x, jimmyOnScreen.y] = screen(jimmy.x, jimmy.y, jimmy.z || 0);
+  if (ruben) [rubenOnScreen.x, rubenOnScreen.y] = screen(ruben.x, ruben.y, figureHeight(ruben));
+  if (jimmy) [jimmyOnScreen.x, jimmyOnScreen.y] = screen(jimmy.x, jimmy.y, figureHeight(jimmy));
   updateCrewName(rubenHovered ? rubenOnScreen : jimmyHovered ? jimmyOnScreen : visibleTechnician);
   frames++;
 }
@@ -826,7 +854,7 @@ canvas.addEventListener('pointerdown', e => {
   if (!down.size) { gestureDragged = false; tappedTechnician = null; }
   const building = !down.size && !placement && e.button === 0 && !turning() ? machineHit(e.clientX, e.clientY) : null;
   if (!down.size && !placement && e.button === 0 && rubenUnder(e.clientX, e.clientY)) {
-    const [hx, hy] = world(e.clientX, e.clientY + RUBEN_THROW.lift * scale());
+    const [hx, hy] = world(e.clientX, e.clientY + (RUBEN_THROW.lift + rubenGround * LIFT) * scale());
     rubenHand.offsetX = ruben.x - hx; rubenHand.offsetY = ruben.y - hy;
     rubenHand.pointerId = e.pointerId;
     grabRuben(ruben, ruben.x, ruben.y);
@@ -891,6 +919,7 @@ canvas.addEventListener('pointermove', e => {
     gestureDragged = true;
     if (p.grab && !placement && (!p.touch || e.timeStamp - p.time >= TOUCH_HOLD)) {
       closeAll();
+      retryMove();
       relocation = p.grab;
       setText('move-note', 'Release to move ' + machineName(relocation.building));
       document.querySelector('#move-note').hidden = false;
@@ -965,7 +994,11 @@ document.addEventListener('keydown', e => {
 /* The plant, for Godot: the machines and the cables. Asked for only when
    sceneVersion has changed. */
 function sceneJson() {
-  const cables = cableNetwork(state.buildings);
+  // Feed the raised trays from dry machines only. The sea units have
+  // subsea cables, so a turbine cannot steal the only route to a deck.
+  const dry = state.world === 'seren' ? state.buildings.filter(b =>
+    !['tidal', 'intake', 'floating'].includes(b.type)) : state.buildings;
+  const cables = cableNetwork(dry);
   return JSON.stringify({
     version: sceneVersion, site: state.world, look: WORLDS[state.world].look,
     buildings: state.buildings.map(b => [b.id, b.type, b.x, b.y, MACHINES[b.type].size, b.level || 0]),
@@ -995,14 +1028,17 @@ function frameJson() {
     // Six numbers a technician: x, height and y in tiles, pose, facing, opacity.
     crew: crewRows,
     gfx: graphicsLevel(),
+    // Construction mode, for the Mainland's grid: the menu open, or a machine
+    // being placed or moved.
+    grid: placement || relocation || !buildMenu.hidden ? 1 : 0,
     // For tuning the light from the console: window.tune3d = [ambient, sun, exposure].
     tune: window.tune3d || null,
     still: reduceMotion.matches ? 1 : 0
   });
 }
-/* The construction menu's pictures: Godot renders each model once and
-   sends it here as PNG. Until a machine's picture arrives (or if it never
-   does), the original's drawing stands in. */
+/* The construction menu's pictures come from the same renderer as the
+   floor. On a new renderer build Godot produces a fresh set in batches.
+   Until a picture arrives, the original's drawing stands in. */
 const thumbs = {};
 const miniature2d = miniature;
 window.miniature = function (target, type) {
@@ -1014,8 +1050,77 @@ window.miniature = function (target, type) {
   g.drawImage(picture, 0, 0, 132, 118);
 };
 let thumbsWaiting = 0, thumbsSettled = 0;
+// This shortcut is only for the disposable finished plant. Changing a
+// sample restarts the weather, keeping any construction in this preview.
+function openGobiPreview() {
+  if (viewing !== 'end' || !keepsNoSave || !game.worlds.corran) return;
+  showWorld('corran');
+  if (width < 940 || height < 750) game.settings.tracker = false;
+  stageWeather(state, 'dust', 1);
+  const note = document.querySelector('#stage-note');
+  if (note.querySelector('#gobi-weather')) return;
+  const menu = document.createElement('select');
+  menu.id = 'gobi-weather';
+  menu.setAttribute('aria-label', 'Change weather on the Gobi Desert preview');
+  menu.add(new Option('Gobi weather', ''));
+  menu.options[0].disabled = true;
+  menu.add(new Option('Clear', 'clear'));
+  for (const kind of Object.keys(GOBI_SAMPLES)) {
+    const name = ENVIRONMENT.floors.corran.hazards[kind].name.toLowerCase();
+    ENVIRONMENT.severities.forEach((s, i) => menu.add(new Option(s.name + ' ' + name, kind + ':' + i)));
+  }
+  menu.selectedIndex = 0;
+  // Native menu navigation must not also turn the view or place a machine.
+  menu.addEventListener('keydown', event => event.stopPropagation());
+  menu.addEventListener('blur', () => { menu.selectedIndex = 0; });
+  menu.addEventListener('change', () => {
+    const [kind, severity] = menu.value.split(':');
+    if (state.world !== 'corran') switchWorld('corran');
+    stageWeather(state, kind, Number(severity));
+    renderSwitcher();
+    if (document.activeElement !== menu) menu.selectedIndex = 0;
+  });
+  note.querySelector('span').textContent = 'Nothing here is saved.';
+  note.prepend(menu);
+  renderSwitcher();
+  if (width > 680) {
+    zoomBy(Math.min(1, (width - 300) / (890 * baseScale())), ...center(), true);
+    moveCamera(-width * .165, -height * .025);
+  } else {
+    // A wrapped site list changes the free space. Fit the actual machine
+    // bounds once on entry and leave the player's subsequent zoom alone.
+    const top = document.querySelector('#world-switch').getBoundingClientRect().bottom;
+    const bottom = note.getBoundingClientRect().top - 38; // folded tracker and gap
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const b of state.buildings) {
+      const n = MACHINES[b.type].size;
+      x0 = Math.min(x0, viewPoint(b.x, b.y + n)[0]);
+      x1 = Math.max(x1, viewPoint(b.x + n, b.y)[0]);
+      y0 = Math.min(y0, viewPoint(b.x, b.y, machineTop(b))[1]);
+      y1 = Math.max(y1, viewPoint(b.x + n, b.y + n)[1]);
+    }
+    const fit = Math.min((width - 32) / (x1 - x0), (bottom - top - 8) / (y1 - y0));
+    zoomBy(fit / scale(), ...center(), true);
+    camera.targetX = (x0 + x1) / 2;
+    camera.targetY = (y0 + y1) / 2;
+    moveCamera(centreX() - width / 2, centreY() - (top + bottom) / 2);
+  }
+  camera.x = camera.targetX; camera.y = camera.targetY;
+}
+
 /* What Godot calls. */
 window.CM3D = {
+  usePictures() {
+    const source = document.getElementById('construction-pictures');
+    if (!source || (viewing && new URLSearchParams(location.search).has('renderIcons'))) return false;
+    try {
+      const pictures = JSON.parse(source.textContent);
+      const types = Object.keys(MACHINES);
+      if (!types.every(type => pictures[type]?.startsWith('iVBOR'))) return false;
+      for (const type of types) window.CM3D.thumb(type, pictures[type]);
+      return true;
+    } catch { return false; }
+  },
   thumb(type, base64) {
     const picture = new Image();
     thumbsWaiting++;
@@ -1034,6 +1139,10 @@ window.CM3D = {
     picture.src = 'data:image/png;base64,' + base64;
     thumbs[type] = picture;
   },
+  crewGround(r, j) {
+    rubenGround = r * HEIGHT_UNITS;
+    jimmyGround = j * HEIGHT_UNITS;
+  },
   frame: frameJson,
   scene: sceneJson,
   version: () => sceneVersion,
@@ -1043,6 +1152,24 @@ window.CM3D = {
       const boxes = JSON.parse(json);
       for (const [type, list] of Object.entries(boxes)) if (Array.isArray(list) && list.length) modelBoxes[type] = list;
     } catch (error) { console.error('CM3D.ready', error); }
+    const preview = window.location?.search && viewing === 'end' && keepsNoSave && new URLSearchParams(location.search).get('site');
+    if (preview === 'corran') openGobiPreview();
+    // The private offshore shortcut opens only the disposable end plant.
+    // Leave the left side clear for the site list and keep the whole row
+    // and the fusion platform in view. No camera changes on a real save.
+    if (preview === 'seren') {
+      showWorld('seren');
+      if (width < 940 || height < 750) game.settings.tracker = false;
+      if (width > 680) {
+        zoomBy(width < 950 ? .78 : .91, ...center(), true);
+        moveCamera(-width * (width < 1150 ? .23 : .199), height * .018);
+      } else {
+        zoomBy(Math.min(1.15, width / (1520 * baseScale() * camera.z)), ...center(), true);
+        [camera.targetX, camera.targetY] = viewPoint(2.5, -.4, 20);
+        moveCamera(-.06 * width, centreY() - (height + hudHeight) / 2);
+      }
+      camera.x = camera.targetX; camera.y = camera.targetY;
+    }
     viewReady = true;
     document.body.classList.add('world-ready');
     worldReady();
