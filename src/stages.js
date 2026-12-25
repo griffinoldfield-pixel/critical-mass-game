@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/stages.js');
+window.CM_RELEASE && window.CM_RELEASE.check('0c07f7c5e8', 'src/stages.js');
 /* Ready-made plants to look at: add #stage-start, #stage-mid or #stage-end
    to the address (the older ?stage=mid works too). Nothing in them is saved, and the player's own plant is
    left exactly as it was. */
@@ -174,4 +174,99 @@ function stageWeather(floor, kind, severity) {
   floor.weather = w;
   floor.env = null;
   weatherUpdate(floor);
+}
+
+/* The private workshop starts just before the Gobi terminal is ready.
+   Both module batches have already drawn their inputs. Normal stages and
+   saved plants never call this fixture. */
+function stageWorkshop(game) {
+  const lines = game.worlds.mainland.buildings.filter(b => b.type === 'fabricator');
+  const bill = constructionParts(game, 'terminal');
+  Object.assign(game.components, bill);
+  game.components.modules -= lines.length;
+  lines.forEach((b, index) => Object.assign(b, {recipe: 'modules', status: 'running', repeat: true,
+    next: null, progress: componentBatchEnergy('modules') * (index ? .8 : .85)}));
+}
+
+/* Disposable Flux plan example. No change to a real plant or a normal stage.
+   The advanced reactor can share two existing towers after a short move. */
+function stageFluxPlan(game) {
+  const {mainland,seren,corran} = game.worlds;
+  for (const floor of [mainland,seren]) floor.buildings = floor.buildings.filter(b => !isTransport(b));
+  Object.assign(game.network, freshNetwork());
+  const reactor = mainland.buildings.find(b => b.type === 'advanced');
+  reactor.y = 4;
+  stagePlant(mainland, [['tower',6,0,2],['tower',6,1,2]]);
+  game.bank.flux = 40000000;
+  seren.autoSell = false;
+  corran.buildings.find(b => b.type === 'exchange').level = 2;
+}
+
+/* Both lines are free. The hub has its full bill and the offshore
+   terminal still needs two batches of panels and one module. */
+function stageBuildAhead(game) {
+  const {mainland, seren} = game.worlds;
+  for (const f of [mainland, seren]) f.buildings = f.buildings.filter(b => !isTransport(b));
+  Object.assign(game.network, freshNetwork());
+  for (const b of mainland.buildings) {
+    if (b.type === 'fabricator') stopComponent(mainland, b);
+    if (b.type === 'isotope') stopIsotope(b);
+  }
+  Object.assign(game.components, {modules: 24, precision: 38, panels: 56});
+  game.bank.flux = 95000000;
+}
+
+/* Demonstrate the first reset that can earn a network reward. This uses
+   the standard late layout with a rounded sales ledger and the perks
+   bought across the first five typical runs. */
+function stageLegacy(game) {
+  Object.assign(game.legacy, {rank: 5, resets: 5, total: 248, points: 14, past: 12381420575,
+    perks: {notes: 3, contacts: 3, seed: 3, archive: 1, mTooling: 3, rGrants: 2,
+      lLeases: 2, lCharters: 1, mStandard: 1, rMethods: 1, lPermits: 1, mLine: 1, nLicences: 1, nDesign: 1}});
+  game.bank.earned = 4176457436;
+}
+
+/* The first processor has half the first batch of ten modules for the
+   central hub. The other has just become free. */
+function stageShare(game) {
+  stageBuildAhead(game);
+  const floor = game.worlds.mainland;
+  Object.assign(game.components, {modules: 10, precision: 46, panels: 40});
+  game.materials.mo99 = 40;
+  game.bank.flux = 78000000;
+  const b = floor.buildings.find(line => line.type === 'fabricator');
+  startComponent(b, 'modules');
+  b.repeat = false;
+  b.batchesLeft = 10;
+  componentStep(floor, productionTime(floor, COMPONENTS.modules) / 2);
+}
+
+/* One more point and the next rank open a choice of all four final perks. */
+function stageFinalPerks(game) {
+  const perks = Object.fromEntries(Object.entries(PERKS).filter(([, p]) => !p.capstone).map(([k, p]) => [k, p.costs.length]));
+  Object.assign(game.legacy, {rank: 7, resets: 7, total: 441, points: 39, past: 429 ** 2 * ECONOMY.legacyScale, perks});
+  game.bank.earned = (430 ** 2 - 429 ** 2) * ECONOMY.legacyScale;
+  game.bank.flux = 120000000;
+}
+
+// Both Mainland lines have orders. A third line on Dogger Park can
+// take four unopened batches while the first module stays in place.
+function stageExpansion(game) {
+  stageShare(game);
+  const b = game.worlds.mainland.buildings.find(b => b.type === 'fabricator' && b.status === 'idle');
+  game.materials.c14 = 50;
+  startComponent(b, 'panels');
+  b.repeat = false;
+  b.batchesLeft = 10;
+}
+
+// One near-complete field, two more points needed for a final perk.
+// Once the field fills, the next sales point earns a link point too.
+function stageLaunch(game) {
+  stageFinalPerks(game);
+  Object.assign(game.legacy, {points: 36, total: 438});
+  game.bank.earned = (431 ** 2 - 429 ** 2) * ECONOMY.legacyScale;
+  Object.assign(game.network, freshNetwork());
+  const ring = newTransportFields(terminalOf(game, 'seren'));
+  ring.charge = MACHINES.terminal.charge * .95;
 }

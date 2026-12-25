@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/sim.js');
+window.CM_RELEASE && window.CM_RELEASE.check('0c07f7c5e8', 'src/sim.js');
 /* Economy simulation and save migration. See balance.js for progression values. */
 const STARTERS = [
   {id: 1, type: 'manual', x: 0, y: 1, level: 0},
@@ -575,6 +575,42 @@ function advanceIdle(state, seconds, shares = {}) {
   }
   return ledger;
 }
+/* A fixed order can span several processors on a site. A different
+   recipe already paid for counts towards the machine's stopping point,
+   but finishing it makes none of the ordered part. */
+function offlineBatchOrders(lines) {
+  const orders = [];
+  for (const {floor, b, before} of lines) {
+    const site = floor.world, key = b.next || b.recipe;
+    let order = orders.find(o => o.site === site && o.key === key);
+    if (!order) {
+      order = {site, key, done: 0, left: 0, pending: []};
+      orders.push(order);
+    }
+    const left = b.batchesLeft - (b.next ? 1 : 0);
+    order.done += before - left;
+    order.left += left;
+    if (!left) continue;
+    // Stock may have changed on another floor since this line last ran.
+    const inputs = componentInputs(floor, b.recipe);
+    const missing = fabricatorHold(floor, b) ? Object.keys(inputs).filter(k => inputStock(floor, k)[k] < inputs[k]) : [];
+    const first = b.next ? b.recipe : null;
+    const add = (status, count) => {
+      const same = order.pending.find(p => p.status === status && p.first === first);
+      if (same) same.left += count;
+      else order.pending.push({status, first, missing, left: count});
+    };
+    if (b.status === 'paused') add('paused', left);
+    else if (missing.length) add('inputs', left);
+    else if (!b.hold && b.supply === 0) add('power', left);
+    else {
+      const running = !first && b.progress > 0 ? 1 : 0;
+      if (running) add('running', running);
+      if (left > running) add('queued', left - running);
+    }
+  }
+  return orders;
+}
 /* Time away for the whole plant, every floor, and what to tell the
    player about it. */
 function offlineProgress(game, seconds, shares = {}) {
@@ -587,6 +623,10 @@ function offlineProgress(game, seconds, shares = {}) {
   // the shared storage and the orders' sales all happen in the order they
   // would have with the game open.
   const floors = Object.values(game.worlds);
+  const lines = [];
+  for (const floor of floors) for (const b of floor.buildings) {
+    if (b.type === 'fabricator' && b.batchesLeft) lines.push({floor, b, before: b.batchesLeft - (b.next ? 1 : 0)});
+  }
   let remaining = clamp(seconds, 0, ECONOMY.idleLimitHours * 3600);
   summary.counted = remaining;
   // Anything dated while away (a fusion milestone) is dated when it
@@ -631,6 +671,7 @@ function offlineProgress(game, seconds, shares = {}) {
     for (const [key, n] of Object.entries(ledger.hazards || {})) summary.hazards[key] = (summary.hazards[key] || 0) + n;
     summary.maintenance += ledger.maintenance || 0; summary.transport += ledger.transport || 0;
   }
+  summary.batchOrders = offlineBatchOrders(lines);
   summary.netFlux = summary.flux + summary.orderFlux - summary.fuelFlux - summary.maintenance;
   for (const project of projects) {
     const still = game.projects.find(p => p.key === project.key);
@@ -677,11 +718,18 @@ function constructionParts(state, type) {
   const discount = pricePerk(type);
   return partsBills[type]?.[perkLevel(state, 'mStandard')][discount ? perkLevel(state, discount) : 0];
 }
+// Commercial production raises throughput and power together. Stored progress
+// remains the energy already paid, even if the research completes mid-batch.
+function productionSpeed(state) {
+  const scale = done(state, 'commercialFusion') ? TECH.commercialFusion.factorySpeed : 1;
+  const assembly = done(state, 'quantumTransport') ? TECH.quantumTransport.factorySpeed : 1;
+  return scale * assembly * PERKS.mTooling.factors[perkLevel(state, 'mTooling')];
+}
 function productionRate(state, recipe) {
-  return recipe.rate * PERKS.mTooling.factors[perkLevel(state, 'mTooling')];
+  return recipe.rate * productionSpeed(state);
 }
 function productionTime(state, recipe) {
-  return recipe.time / PERKS.mTooling.factors[perkLevel(state, 'mTooling')];
+  return recipe.time / productionSpeed(state);
 }
 function machineLimit(state, type) {
   const extra = (type === 'fabricator' || type === 'isotope') && perkLevel(state, 'mLine') ? PERKS.mLine.extra : 0;
@@ -1296,6 +1344,78 @@ function setFuelTarget(building, grams) {
   building.target = grams;
   return true;
 }
+/* How long the stock lasts, in seconds of burn, counting whole batches.
+   Lines are sorted by their next delivery. A final batch extends cover
+   only if it arrives in time, without resetting any line's clock. */
+function fuelBatchCover(lines, cover, batch, short) {
+  const period = lines[0].period;
+  if (lines.every(line => line.period === period)) {
+    // The order repeats each cycle. Just before delivery i, the margin
+    // shrinks by 'loss' every cycle. Jump straight to its first miss.
+    const loss = period - lines.length * batch;
+    let deliveries = Infinity;
+    for (let i = 0; i < lines.length; i++) {
+      const margin = cover + i * batch - lines[i].due + 1e-9;
+      if (margin < 0) return cover + i * batch;
+      if (short) deliveries = Math.min(deliveries, i + lines.length * (1 + Math.floor(margin / loss)));
+    }
+    return short ? cover + deliveries * batch : null;
+  }
+  // Unequal clocks can overtake one another. Count deliveries reachable
+  // with the stock so far. Each line's continuous output overstates its
+  // deliveries by at most due / period of a batch, even at a boundary.
+  let lag = 0, loss = 1;
+  for (const line of lines) {
+    lag += batch * line.due / line.period;
+    loss -= batch / line.period;
+  }
+  let until = short ? Math.max(cover, (cover - lag) / loss) : cover;
+  // Bound work per display update for almost balanced, drifting clocks.
+  for (let pass = 0; pass < 4096; pass++) {
+    if (!short && cover - lag >= loss * until) return null;
+    let delivered = 0;
+    for (const line of lines) if (line.due <= until + 1e-9)
+      delivered += 1 + Math.floor((until + 1e-9 - line.due) / line.period);
+    const next = cover + delivered * batch;
+    if (next <= until + 1e-9) return next;
+    until = next;
+  }
+  // Keep the sustained-rate estimate for an unresolved distant shortage.
+  return short ? Math.max(until, cover / loss) : null;
+}
+/* When burn exceeds repeat production, a stock target can still leave
+   processors idle for hours. Follow starts and deliveries in seconds of
+   burn. A delivery delays any start still waiting for the stock to fall,
+   but never stops work already paid for. */
+function fuelTargetCover(active, waiting, finals, f, units) {
+  const seconds = 3600 / f.burnt, batch = units * seconds;
+  let cover = f.stock * seconds;
+  const lines = active.concat(waiting);
+  for (const line of waiting) line.due = null;
+  let now = 0, i = 0, lowest = Infinity;
+  for (const line of lines) {
+    line.limit *= seconds;
+    lowest = Math.min(lowest, line.limit);
+  }
+  finals.sort((a, b) => a - b);
+  // Bound work on almost balanced plants, as in fuelBatchCover.
+  for (let pass = 0; pass < 4096; pass++) {
+    let next = finals[i] ?? Infinity;
+    for (const line of lines) next = Math.min(next, line.due ?? Math.max(now, cover - line.limit));
+    if (next > cover + 1e-9) return cover;
+    now = next;
+    while (finals[i] === now) { cover += batch; i++; }
+    for (const line of lines) if (line.due === now) { cover += batch; line.due = null; }
+    for (const line of lines) if (line.due == null && cover - line.limit <= now + 1e-9) line.due = now + line.period;
+    // Even one extra delivery per line cannot lift stock back to a target.
+    // Below that point the ordinary repeating clocks are exact.
+    if (i === finals.length && cover - now + lines.length * batch < lowest) {
+      for (const line of lines) line.due -= now;
+      return now + fuelBatchCover(lines.sort((a, b) => a.due - b.due), cover - now, batch, true);
+    }
+  }
+  return now + (cover - now) * f.burnt / (f.burnt - f.steady);
+}
 /* The plant's fuel figures for MATERIALS (2.8.2): every floor, grams and
    grams an hour. Per fuel:
    stock, reserved (grams kept for it now), targets (stock targets set by
@@ -1309,7 +1429,8 @@ function setFuelTarget(building, grams) {
    burnt: what live fusion reactors burn now; net: made - burnt;
    short: burnt is more than `steady`, so the stock falls for good;
    nextBatch: seconds to the first active delivery, or null if none is due.
-   gap: the stock runs out before that delivery, even with an hourly surplus.
+   gap: even the earliest delivery is too late, or a later gap interrupts an
+     otherwise sustainable supply.
    runsOut: seconds to that gap or estimated depletion at the sustained
      rate, or null when neither is expected. firstShortage names the fuel
      expected to run out first across all live reactors.
@@ -1328,9 +1449,13 @@ function fuelStats(game) {
   const floors = Object.values(game.worlds), main = game.worlds[game.current] || floors[0];
   const capacity = fuelCapacity(main), reserves = fuelReserves(main);
   const out = {capacity, used: 0, free: capacity, active: 0, auto: !!game.fuelStore?.auto, fuels: {}, firstShortage: null};
-  const lastBatches = {}, repeatDue = {}, repeatRate = {};
+  const lastBatches = {}, lines = {}, repeatRate = {}, restartAt = {}, held = {};
   for (const key of FUEL_KEYS) {
-    lastBatches[key] = [];
+    lastBatches[key] = []; lines[key] = []; repeatRate[key] = 0; held[key] = [];
+    // Even if all other stock burns away, a new batch must leave room
+    // for the other fuel's reservation. A target can mask this second hold.
+    restartAt[key] = capacity - FUELS[key].units;
+    for (const k of FUEL_KEYS) if (k !== key) restartAt[key] -= Math.max(reserves[k], FUELS[k].units);
     out.fuels[key] = {stock: game.fuel[key], reserved: reserves[key], targets: [], processors: 0, made: 0, most: 0, steady: 0,
       burnt: 0, net: 0, short: false, runsOut: null, nextBatch: null, gap: false, holds: {}, begun: 0, waiting: 0};
   }
@@ -1345,7 +1470,10 @@ function fuelStats(game) {
     if (b.progress > 0) f.begun += FUELS[b.recipe].units;
     if (b.status !== 'running') { f.holds.paused = (f.holds.paused || 0) + 1; continue; }
     f.processors++; f.most += full;
-    const hold = fuelHold(floor, b), repeating = b.repeat && !b.next;
+    const hold = fuelHold(floor, b), limit = Math.min(b.target ?? Infinity, restartAt[b.recipe]);
+    // If the next batch cannot start until the tank is empty, only an
+    // already paid batch can arrive in time to keep the plasma running.
+    const repeating = b.repeat && !b.next && limit > 1e-9;
     if (hold) f.holds[hold] = (f.holds[hold] || 0) + 1;
     if (!hold) {
       const supply = clamp(b.supply ?? 1, 0, 1);
@@ -1356,13 +1484,23 @@ function fuelStats(game) {
       const seconds = remaining / (fuelRate(floor, b.recipe, b) * floorShare(floor) * supply);
       if (f.nextBatch == null || seconds < f.nextBatch) f.nextBatch = seconds;
       if (repeating) {
-        repeatDue[b.recipe] = seconds;
-        repeatRate[b.recipe] = full * supply;
-        f.steady += repeatRate[b.recipe];
+        const rate = full * supply;
+        lines[b.recipe].push({due: seconds, period: FUELS[b.recipe].units * 3600 / rate, limit});
+        repeatRate[b.recipe] += rate;
+        f.steady += rate;
       }
       else lastBatches[b.recipe].push(seconds);
-    } else if (repeating && hold === 'target') f.steady += full;
-    else if (repeating && (hold === 'storage' || hold === 'reserved')) f.waiting += full;
+    } else if (repeating && (hold === 'target' || hold === 'storage' || hold === 'reserved')) {
+      if (hold === 'target') f.steady += full;
+      else f.waiting += full;
+      if (f.burnt) {
+        // At best the stock falls at today's burn until the line can
+        // start. Other deliveries can delay that start but never hasten it.
+        const wait = Math.max(0, f.stock - limit) * 3600 / f.burnt;
+        const period = FUELS[b.recipe].units * 3600 / full;
+        held[b.recipe].push({due: wait + period, period, limit});
+      }
+    }
   }
   for (const key of FUEL_KEYS) {
     const f = out.fuels[key];
@@ -1377,25 +1515,31 @@ function fuelStats(game) {
     if (!f.burnt) continue;
     const stockSeconds = f.stock * 3600 / f.burnt;
     f.gap = f.nextBatch != null && stockSeconds + 1e-9 < f.nextBatch;
+    // No batch in flight. Even a line that resumes automatically needs
+    // time to finish a whole batch before the tank runs dry.
+    const waiting = held[key];
+    if (!f.made && f.steady > 0 && waiting.every(line => line.due > stockSeconds + 1e-9)) f.gap = true;
     if (f.gap) f.runsOut = stockSeconds;
-    else if (f.short && f.steady > 0 && f.steady === repeatRate[key]) {
-      // A single powered line provides all sustained supply. A final batch
-      // can bridge a gap but cannot shift the repeating line's clock.
-      const batchSeconds = FUELS[key].units * 3600 / f.burnt;
-      const loss = FUELS[key].units * 3600 / f.steady - batchSeconds;
+    else if (f.short && f.steady > 0 && f.targets.length && !f.waiting) {
+      f.runsOut = fuelTargetCover(lines[key], waiting, lastBatches[key], f, FUELS[key].units);
+    } else if (!f.made && f.short && f.steady > 0 && waiting.length === 1) {
+      // Below a single line's target, burn outpaces every following
+      // delivery. The first wait counts once, then the batches repeat.
+      f.runsOut = fuelBatchCover(waiting, stockSeconds, FUELS[key].units * 3600 / f.burnt, true);
+    } else if (f.steady > 0 && f.steady === repeatRate[key]) {
+      const batch = FUELS[key].units * 3600 / f.burnt;
+      const repeats = lines[key].sort((a, b) => a.due - b.due);
       const finals = lastBatches[key].sort((a, b) => a - b);
       let cover = stockSeconds;
       for (let i = 0; ; i++) {
-        // Each repeat costs another 'loss' seconds of initial cover.
-        const margin = cover - repeatDue[key] + 1e-9;
-        const deliveries = margin < 0 ? 0 : 1 + Math.floor(margin / loss);
-        f.runsOut = cover + deliveries * batchSeconds;
-        if (i === finals.length || finals[i] > f.runsOut + 1e-9) break;
-        cover += batchSeconds;
+        f.runsOut = fuelBatchCover(repeats, cover, batch, f.short);
+        if (f.runsOut == null || i === finals.length || finals[i] > f.runsOut + 1e-9) break;
+        cover += batch;
       }
+      if (!f.short && f.runsOut != null) f.gap = true;
     } else if (f.short) {
-      // Mixed production lines use their combined rate after the first
-      // delivery. The forecast updates as jobs finish or change recipe.
+      // Multiple lines can delay one another. Keep the sustained estimate
+      // until all repeating lines have a delivery time.
       const secondsPerGram = 3600 / (f.burnt - f.steady);
       f.runsOut = f.stock * secondsPerGram;
       // Credit a single batch or a final batch before switching recipe
@@ -1499,7 +1643,7 @@ function freshComponents() {
 }
 function freshComponentUpgrades() { return {precision: 0}; }
 function newFabricatorFields(building) {
-  if (building.type === 'fabricator') Object.assign(building, {recipe: COMPONENT_KEYS[0], status: 'idle', progress: 0, repeat: true, next: null});
+  if (building.type === 'fabricator') Object.assign(building, {recipe: COMPONENT_KEYS[0], status: 'idle', progress: 0, repeat: true, next: null, batchesLeft: 0});
   return building;
 }
 const componentBatchEnergy = key => COMPONENTS[key].rate * COMPONENTS[key].time;
@@ -1540,6 +1684,11 @@ function fabricatorHold(state, building) {
 }
 function selectComponent(building, key) {
   if (building.type !== 'fabricator' || !Object.hasOwn(COMPONENTS, key)) return false;
+  // A manual recipe change ends a finite order after the paid batch.
+  if (building.batchesLeft) {
+    if (key === (building.next || building.recipe)) return false;
+    building.batchesLeft = 0;
+  }
   // Nothing taken yet: no batch in hand, so the choice applies at once.
   if (building.status === 'idle' || building.progress <= 0) { building.recipe = key; building.next = null; return true; }
   const next = key === building.recipe ? null : key;
@@ -1559,12 +1708,14 @@ function startComponent(building, key = building.recipe) {
 function stopComponent(state, building) {
   if (building.type !== 'fabricator' || building.status === 'idle') return false;
   if (building.progress > 0) moveInputs(state, building.recipe, 1);
+  building.batchesLeft = 0;
   building.status = 'idle'; building.progress = 0; building.supply = 1;
   if (building.next) { building.recipe = building.next; building.next = null; }
   return true;
 }
 function setComponentRepeat(building, on) {
   if (building.type !== 'fabricator') return false;
+  building.batchesLeft = 0;
   building.repeat = !!on;
   return true;
 }
@@ -1602,7 +1753,8 @@ function componentStep(state, dt, share = 1, ledger) {
       state.components[b.recipe] += units;
       if (ledger) { ledger.components = ledger.components || {}; ledger.components[b.recipe] = (ledger.components[b.recipe] || 0) + units; }
       if (b.next) { b.recipe = b.next; b.next = null; }
-      if (!b.repeat) { b.status = 'idle'; break; }
+      if (b.batchesLeft) b.batchesLeft--;
+      if (!b.repeat && !b.batchesLeft) { b.status = 'idle'; break; }
       if (b.recipe !== key) break;
     }
     b.supply = b.status !== 'running' || wanted <= 0 ? 1 : Math.min(1, got / wanted);
@@ -2447,33 +2599,68 @@ function ventureIncome(game) {
    batches pay. An estimate for waiting times; the market's waves move the
    real figure a few per cent either way. With `at`, a site's id, the same
    as if you were there in person, the share logic unchanged. */
-function fluxIncome(game, at) {
+function siteIncome(floor, share, details, events) {
+  let lines = 0, fuelFlux = 0;
+  for (const b of floor.buildings) {
+    if (b.status !== 'running' || b.hold) continue;
+    lines += linePower(floor, b);
+    if (b.type === 'fuelproc') fuelFlux += FUELS[b.recipe].flux / fuelTime(floor, b.recipe, b);
+  }
+  // Ring charging consumes spare production ahead of export. Standby
+  // is already in netOutput for a ring that has finished energising.
+  const ring = floor.buildings.find(isTransport);
+  const filling = ring && (!transportCharged(ring) || (ring.ready || 0) < TRANSPORT.jump);
+  const spare = netOutput(floor) - lines;
+  const charging = filling ? Math.min(transportCharged(ring) ? MACHINES[ring.type].chargeRate :
+    transportChargeRate(floor, ring), Math.max(0, spare)) : 0;
+  const output = (spare - charging) * share;
+  const limit = automaticSaleRate(floor);
+  const discount = done(floor, 'selling') ? 1 : ECONOMY.standingOrderPrice;
+  const price = ECONOMY.price.base * saleMultiplier(floor) * discount;
+  const sold = floor.autoSell ? clamp(output, 0, limit) : 0;
+  // A site can have one ring. After its initial charge it fills a small
+  // jump reserve. Apply both changes to the sales rate in time order.
+  if (events && charging && floor.autoSell) {
+    const spec = MACHINES[ring.type];
+    let time = 0, previous = sold;
+    const change = power => {
+      const next = clamp(power * share, 0, limit);
+      if (next !== previous) events.push({time, delta: (next - previous) * price * 3600});
+      previous = next;
+    };
+    let steady = spare;
+    if (!transportCharged(ring)) {
+      time = (spec.charge - ring.charge) / (charging * share);
+      steady -= spec.standby;
+    }
+    const rate = Math.min(spec.chargeRate, Math.max(0, steady));
+    change(steady - rate);
+    if (rate) {
+      time += (TRANSPORT.jump - (ring.ready || 0)) / (rate * share);
+      change(steady);
+    }
+  }
+  const fuel = fuelFlux * share, net = sold * price - fuel;
+  if (details) Object.assign(details, {share, output, limit, price, sold, fuel: fuel * 3600, income: net * 3600});
+  return net;
+}
+function fluxIncome(game, at, events) {
   let perSecond = 0;
   for (const id in game.worlds) {
     const floor = game.worlds[id];
-    let lines = 0, fuelFlux = 0;
-    for (const b of floor.buildings) {
-      if (b.status !== 'running' || b.hold) continue;
-      lines += linePower(floor, b);
-      if (b.type === 'fuelproc') fuelFlux += FUELS[b.recipe].flux / fuelTime(floor, b.recipe, b);
-    }
-    // At the floor's share with the game open (2.9.1): its output, its
-    // production lines and its fuel batches all run at that share.
-    // With `at`, as if you stood there in person (beta, for TRAVEL's estimates).
+    // Passing null means every site runs remotely during a journey.
     const share = at === undefined ? floorShare(floor) : !floor.network || id === at ? 1 : remoteEfficiency(floor.done, floor);
-    // Standing orders sell at a discount until Automated selling (2.9.2), as autoSale does.
-    const discount = done(floor, 'selling') ? 1 : ECONOMY.standingOrderPrice;
-    if (floor.autoSell) perSecond += Math.max(0, Math.min((netOutput(floor) - lines) * share, automaticSaleRate(floor))) * ECONOMY.price.base * saleMultiplier(floor) * discount;
-    perSecond -= fuelFlux * share;
+    perSecond += siteIncome(floor, share, null, events);
   }
   return perSecond * 3600;
 }
 /* "about 37 min at present sales" for a Flux shortfall, or '' when none or
    when sales would never cover it. */
 function fluxWaitText(game, need) {
-  const short = need - game.bank.flux, rate = fluxIncome(game);
-  if (!(short > 0) || !(rate > 0)) return '';
-  const exact = short / rate * 60, minutes = Math.ceil(exact);
+  const short = need - game.bank.flux;
+  if (!(short > 0)) return '';
+  const exact = fundingClock(game).wait(short) / 60, minutes = Math.ceil(exact);
+  if (!Number.isFinite(exact)) return '';
   if (exact < 1) return 'under a minute at present sales';
   return 'about ' + (minutes < 120 ? minutes + ' min' : (minutes / 60).toFixed(1) + ' h') + ' at present sales';
 }
@@ -2517,8 +2704,7 @@ function nextPartsStep(game) {
 }
 // Only include batches already drawing electricity. A processor has
 // already taken its inputs when progress is positive, even on another site.
-function partsPlan(game, step) {
-  const bill = constructionParts(game, step.key);
+function partsPlan(game, step, bill = constructionParts(game, step.key)) {
   const started = {}, batches = {}, inputs = {}, missing = {}, labBatches = {}, atRisk = [];
   for (const id in game.worlds) for (const b of game.worlds[id].buildings) {
     if (b.status !== 'running' || !(b.progress > 0)) continue;
@@ -2543,6 +2729,247 @@ function partsPlan(game, step) {
     if (order.on && order.reserve < required) atRisk.push(key);
   }
   return {bill, batches, missing, labBatches, atRisk, ready: hasParts(game.worlds.mainland, bill)};
+}
+/* Optional finite orders for the next build. An order is a fixed number
+   of batches, not a reservation. The counter includes the batch in hand,
+   even if a different recipe is scheduled after it. A paused machine,
+   a single batch and an existing queue belong to the player. */
+function partsOrders(game, step, plan, idleOnly = false) {
+  const lines = [], orders = [], booked = freshComponents(), pending = new Set();
+  for (const site in game.worlds) {
+    const floor = game.worlds[site];
+    for (const b of floor.buildings) {
+      if (b.type !== 'fabricator') continue;
+      if (b.status === 'paused') {
+        if (b.batchesLeft) pending.add(b.next || b.recipe);
+        continue;
+      }
+      if (b.status === 'running') {
+        if (b.batchesLeft || !b.repeat) {
+          // The bill already credits every started batch once.
+          booked[b.batchesLeft && b.next || b.recipe] += (b.batchesLeft || 1) - (b.progress > 0 ? 1 : 0);
+          continue;
+        }
+        if (b.next) { pending.add(b.next); continue; }
+      }
+      // Advance orders use idle processors only. Leave every repeating line alone.
+      if (idleOnly && b.status !== 'idle') { pending.add(b.recipe); continue; }
+      // A paid batch must finish before this line can start new work.
+      const delay = b.progress > 0 ? (componentBatchEnergy(b.recipe) - b.progress) / productionRate(game, COMPONENTS[b.recipe]) : 0;
+      lines.push({site, b, share: floorShare(floor), delay});
+    }
+  }
+  const work = {};
+  for (const key of COMPONENT_KEYS) work[key] = Math.max(0, plan.batches[key] - booked[key]);
+  for (const key of COMPONENT_KEYS) {
+    const count = work[key];
+    const matching = lines.filter(({b}) => b.status === 'running' && b.recipe === key);
+    // Unneeded modules can consume the precision required by the build.
+    // Offer to finish the last ones even if the parts are already ready.
+    if (!count && !(key === 'modules' && matching.length && plan.bill.precision)) continue;
+    if (pending.has(key)) continue;
+    // Never tie up the last available line waiting for precision that
+    // nobody is making. The player can place the precision order first.
+    if (count && key === 'modules' && work.precision) continue;
+    const spare = lines.filter(({b}) => b.status === 'idle' || b.recipe !== key && !work[b.recipe]);
+    // If every free line needs the very part it should be supplying,
+    // let the player redirect one repeater. Finish any paid module first.
+    if (key === 'precision' && !matching.length && !spare.length) {
+      const modules = lines.filter(({b}) => b.recipe === 'modules');
+      const source = modules.find(({b}) => !b.progress) || modules[0];
+      if (source) spare.push(source);
+    }
+    const duration = productionTime(game, COMPONENTS[key]);
+    const finish = (line, count) => (line.delay + count * duration) / line.share;
+    spare.sort((a, b) => Number(a.b.status !== 'idle') - Number(b.b.status !== 'idle') || finish(a, 1) - finish(b, 1));
+    // For an advance order, release the module slot while precision is
+    // missing. Both idle lines can finish its inputs before modules start.
+    const remaining = COMPONENT_KEYS.filter(k => work[k] && !(idleOnly && k === 'modules' && work.precision)).length;
+    // Leave a line for each other missing component where possible.
+    // Even one new batch can finish sooner on an idle line. Only redirect
+    // another recipe when the order outnumbers its matching processors.
+    const idle = matching.some(line => line.delay) ? spare.filter(({b}) => b.status === 'idle').length : 0;
+    const room = Math.max(count - matching.length, Math.min(count, idle));
+    const extras = room > 0 ? Math.min(room, Math.max(matching.length ? 0 : 1, spare.length - remaining + 1)) : 0;
+    const chosen = matching.concat(spare.slice(0, extras));
+    if (!chosen.length) continue;
+    // Compare completion times including the rest of each paid recipe.
+    const jobs = chosen.map(({site, b}) => ({site, id: b.id, recipe: b.recipe, active: b.status === 'running',
+      begun: b.progress > 0, count: 0}));
+    for (let n = 0; n < count; n++) {
+      let best = 0;
+      for (let i = 1; i < jobs.length; i++)
+        if (finish(chosen[i], jobs[i].count + 1) < finish(chosen[best], jobs[best].count + 1)) best = i;
+      jobs[best].count++;
+    }
+    const changes = jobs.filter(job => job.count || job.active && job.recipe === key);
+    const token = [step.key, step.at || '', key, ...changes.map(j =>
+      [j.site, j.id, j.recipe, +j.active, +j.begun, j.count].join('.'))].join('-');
+    orders.push({key, count, jobs: changes, token});
+  }
+  return {booked, pending, orders, work};
+}
+// Use spare production time while saving or researching. Count both bills
+// together so a component can never satisfy two buildings at once. No new
+// stock is reserved. The orders are ordinary finite batches in the save.
+function buildAhead(game, first = nextPartsStep(game)) {
+  if (!first) return null;
+  const current = constructionParts(game, first.key);
+  if (!hasParts(game.worlds.mainland, current)) return null;
+  const road = FUSION_ROAD.concat(TELEPORT_ROAD);
+  const second = road.slice(road.indexOf(first) + 1).find(s => s.kind === 'build' && !roadStepDone(game, s));
+  if (!second) return null;
+  const next = constructionParts(game, second.key), combined = {}, spare = {};
+  for (const key of COMPONENT_KEYS) {
+    const keep = current[key] || 0;
+    spare[key] = game.components[key] - keep;
+    if (keep || next[key]) combined[key] = keep + (next[key] || 0);
+  }
+  const plan = partsPlan(game, second, combined);
+  const schedule = partsOrders(game, second, plan, true);
+  // Queued precision is not on the shelf. Do not let an early module order
+  // start with the precision the player needs for the first construction.
+  const required = (next.precision || 0) + Math.max(plan.batches.modules, schedule.booked.modules) *
+    componentInputs(game, 'modules').precision;
+  const waiting = !!schedule.work.modules && spare.precision < required;
+  const prefix = 'ahead-' + first.key + '-' + (first.at || '') + '-';
+  schedule.orders = schedule.orders.filter(o => o.count && !(waiting && o.key === 'modules'));
+  for (const o of schedule.orders) {
+    o.token = prefix + o.token;
+    // These lines are idle, so only the longest parallel assignment counts.
+    const duration = productionTime(game, COMPONENTS[o.key]);
+    o.seconds = Math.ceil(Math.max(...o.jobs.map(j => j.count * duration / floorShare(game.worlds[j.site]))));
+  }
+  return {second, next, spare, plan, schedule, waiting};
+}
+function placePartsOrder(game, token) {
+  const step = nextPartsStep(game);
+  if (!step || typeof token !== 'string') return false;
+  const plan = token.startsWith('ahead-') ? buildAhead(game, step)?.schedule : partsOrders(game, step, partsPlan(game, step));
+  const order = plan?.orders.find(item => item.token === token);
+  if (!order || order.jobs.some(job => job.count + Number(job.begun) > COMPONENT_RUN_MAX)) return false;
+  for (const job of order.jobs) {
+    const floor = game.worlds[job.site], b = floor.buildings.find(item => item.id === job.id);
+    if (!job.count && !job.begun) { stopComponent(floor, b); continue; }
+    if (!job.active) startComponent(b, order.key);
+    else if (job.count && b.recipe !== order.key) selectComponent(b, order.key);
+    b.repeat = false;
+    b.batchesLeft = job.count + Number(job.begun);
+  }
+  return true;
+}
+// Fixed orders use the same energy and stock whichever processor runs
+// them. Only the batches after the one in hand can move to a free line.
+// A quote assumes the present site shares and sustained power output.
+function workshopPlan(game, trialSite = '') {
+  const demand = {}, idle = [], runs = [], power = {};
+  let labHold = null, lineHold = null;
+  for (const site in game.worlds) {
+    const floor = game.worlds[site], share = floorShare(floor);
+    power[site] = netOutput(floor);
+    // Quote a possible new, empty line without creating a machine or
+    // reserving an ID. Only shareWork can commit a real assignment.
+    if (site === trialSite) idle.push({site, id: floor.nextId, share});
+    for (const b of floor.buildings) {
+      if (b.type === 'fabricator' && b.status === 'idle') idle.push({site, id: b.id, share});
+      if (b.status !== 'running') continue;
+      let draw = linePower(floor, b);
+      if (b.type === 'isotope' && !labHold) {
+        const reason = isotopeHold(floor, b) || (b.supply === 0 && floor.energy <= 0 ? 'power' : '');
+        if (reason) labHold = {site, id: b.id, key: b.recipe, reason};
+      }
+      if (b.type === 'fabricator') {
+        const key = b.next || b.recipe, paid = b.progress > 0;
+        const count = (b.batchesLeft || 1) - Number(paid);
+        const recipe = COMPONENTS[key], inputs = componentInputs(game, key);
+        for (const k in inputs) demand[k] = b.repeat ? Infinity : (demand[k] || 0) + count * inputs[k];
+        if (b.next) draw = Math.max(draw, productionRate(floor, recipe));
+        if (b.batchesLeft) {
+          const first = (componentBatchEnergy(b.recipe) - b.progress) / productionRate(floor, COMPONENTS[b.recipe]);
+          const duration = productionTime(floor, recipe);
+          const seconds = (first + (b.batchesLeft - 1) * duration) / share;
+          runs.push({site, id: b.id, key, b, seconds, duration, share});
+        }
+        const issue = processorIssue(floor, b);
+        if (issue && !lineHold && (b.batchesLeft || paid)) lineHold = {site, id: b.id, key: b.recipe, reason: issue};
+      }
+      power[site] -= draw;
+    }
+  }
+  // A held lab can itself be the reason a processor is short of inputs.
+  // Do not promise a finish if the stock is still being made or sold.
+  let offer = null, seconds = 0;
+  for (const run of runs) {
+    const {site, id, key, b, duration, share} = run;
+    const inputs = componentInputs(game, key);
+    const supplied = Object.keys(inputs).every(k => inputStock(game, k)[k] >= demand[k] &&
+      (!game.isotopeOrders.items[k]?.on || game.isotopeOrders.items[k].reserve >= demand[k]));
+    if (!supplied || power[site] < 0) { seconds = Infinity; continue; }
+    seconds = Math.max(seconds, run.seconds);
+    if (b.next || b.repeat || b.batchesLeft < 2 || !idle.length) continue;
+    const free = {...power}, rate = productionRate(game, COMPONENTS[key]);
+    const jobs = [];
+    for (const line of idle) {
+      if (free[line.site] < rate) continue;
+      free[line.site] -= rate;
+      jobs.push({...line, count: 0, seconds: 0});
+    }
+    // Keep one batch even if the order was placed between ticks. Put
+    // each further batch on the line that could complete it soonest.
+    let own = run.seconds - (b.batchesLeft - 1) * duration / share;
+    for (let n = 1; n < b.batchesLeft; n++) {
+      let next = own + duration / share, best;
+      for (const job of jobs) {
+        const end = (job.count + 1) * duration / job.share;
+        if (end < next) { best = job; next = end; }
+      }
+      if (best) { best.count++; best.seconds = next; }
+      else own = next;
+    }
+    const moved = jobs.filter(j => j.count);
+    if (!moved.length) continue;
+    const before = Math.ceil(run.seconds), after = Math.ceil(Math.max(own, ...moved.map(j => j.seconds)));
+    if (before <= after || offer && before - after <= offer.before - offer.after) continue;
+    const token = [site, id, key, b.batchesLeft, ...moved.map(j => [j.site, j.id, j.count].join('.'))].join('-');
+    offer = {site, id, key, before, after, jobs: moved, token};
+  }
+  return {offer, hold: labHold || lineHold, seconds: Math.ceil(seconds)};
+}
+// A fully booked order can hide the comparison for new batches. Only
+// suggest expansion when a new line can actually take unopened batches and
+// the next purchase would still be funded before that order finishes.
+// Estimates assume steady production, exports and the current site shares.
+function workshopExpansion(game, plan = workshopPlan(game)) {
+  if (plan.offer || plan.hold || !plan.seconds || !Number.isFinite(plan.seconds) || game.network.journey) return null;
+  const target = fluxTarget(game);
+  if (!target) return null;
+  const clock = fundingClock(game);
+  let best = null;
+  for (const [site, floor] of Object.entries(game.worlds)) {
+    const price = constructionPrice(floor, 'fabricator');
+    if (price > game.bank.flux || constructionBlocker(floor, 'fabricator')) continue;
+    const {offer} = workshopPlan(game, site);
+    if (!offer || !offer.jobs.some(job => job.site === site && job.id === floor.nextId)) continue;
+    const funded = clock.wait(target.cost + price - game.bank.flux);
+    if (funded > offer.after || best && best.before - best.after >= offer.before - offer.after) continue;
+    best = {site, price, key: offer.key, before: offer.before, after: offer.after,
+      token: site + '-' + price + '-' + offer.token};
+  }
+  return best;
+}
+function shareWork(game, token) {
+  // Recheck stock, output and line identities together before any edits.
+  const offer = workshopPlan(game).offer;
+  if (!offer || offer.token !== token) return false;
+  const source = game.worlds[offer.site].buildings.find(b => b.id === offer.id);
+  for (const job of offer.jobs) {
+    const b = game.worlds[job.site].buildings.find(item => item.id === job.id);
+    startComponent(b, offer.key);
+    b.repeat = false;
+    b.batchesLeft = job.count;
+    source.batchesLeft -= job.count;
+  }
+  return true;
 }
 /* Compare the same new batches on the installed processors and with one
    more. Place longer jobs first on the line that would finish each soonest.
@@ -2609,6 +3036,195 @@ function processorIssue(floor, b) {
   if (fabricatorHold(floor, b)) return 'inputs';
   return b.supply === 0 && (b.progress > 0 || floor.energy <= 0) ? 'power' : '';
 }
+// Use the same route as NEXT. An experiment or a project already running
+// costs nothing more. Look ahead to the next unpaid step on that route.
+function goalRoad(game) {
+  const main = game.worlds.mainland;
+  return anyFloorHas(game, 'fusionplant') ? TELEPORT_ROAD :
+    TECH[FUSION_ROAD_START].pre.every(key => done(main, key)) ? FUSION_ROAD :
+    game.programme.stage >= PROGRAMME.length ? OPENING_ROAD : null;
+}
+function fluxTarget(game) {
+  const road = goalRoad(game);
+  if (!road) return null;
+  for (const step of road) {
+    if (step.kind === 'milestone' || roadStepDone(game, step)) continue;
+    const {key, kind, at} = step;
+    if (kind === 'research' && runningProject(game.worlds.mainland, key)) continue;
+    const cost = kind === 'research' ? researchPrice(game, key) : constructionPrice(game, key);
+    const name = kind === 'research' ? TECH[key].name : MACHINES[key].name + (at ? ' on ' + siteName(at) : '');
+    return {key, kind, at, name, cost};
+  }
+  return null;
+}
+// Time to cover just the bill, with a temporary rate for the journey.
+// Reaching the goal during a trip does not require waiting for arrival.
+function fundingSeconds(short, after, seconds = 0, during = 0) {
+  if (short <= 0) return 0;
+  if (during > 0 && short * 3600 <= seconds * during) return short * 3600 / during;
+  return after > 0 ? seconds + (short * 3600 - seconds * during) / after : Infinity;
+}
+// Forecast sales at the current operating settings. A journey still
+// uses its own rate, with any ring progress rechecked on arrival.
+function fundingClock(game, at) {
+  const events = [], rate = fluxIncome(game, at, events);
+  events.sort((a, b) => a.time - b.time);
+  function wait(short, extra = 0) {
+    let current = rate + extra, elapsed = 0;
+    for (const event of events) {
+      const span = event.time - elapsed;
+      const seconds = fundingSeconds(short, current);
+      if (seconds <= span) return elapsed + seconds;
+      short -= span * current / 3600;
+      elapsed = event.time;
+      current += event.delta;
+    }
+    return elapsed + fundingSeconds(short, current);
+  }
+  return {rate, wait};
+}
+function partsFunding(game) {
+  const target = fluxTarget(game);
+  if (!target) return null;
+  const short = target.cost - game.bank.flux, trip = game.network.journey;
+  const seconds = trip ? fundingSeconds(short, fluxIncome(game, trip.to), trip.left, fluxIncome(game, null)) :
+    fundingClock(game).wait(short);
+  return {target, seconds};
+}
+// A local search on the sheltered floor only. Outside, today's safe setting
+// can overheat when a heatwave arrives. Use the actual heat and tower rules.
+function coolingOpportunity(floor) {
+  const h = ECONOMY.reactorHeat;
+  if (floor.world !== 'mainland' || !floor.autoSell || !done(floor, 'selling') ||
+      (floor.coolingSupply ?? 1) < 1 || !floor.buildings.some(b => isTower(b.type))) return null;
+  const entry = {};
+  siteIncome(floor, floorShare(floor), entry);
+  if (entry.output <= 0 || entry.sold >= entry.limit) return null;
+  const map = occupied(floor.buildings);
+  const towers = floor.buildings.filter(b => isTower(b.type));
+  const demand = coolingDemand(floor);
+  let best = null;
+  for (const b of floor.buildings) {
+    if (!isReactor(b.type) || b.auto || b.shutdown || b.heat >= h.hot) continue;
+    const original = reactorCooling(floor, b), oldHeat = reactorTargetHeat(floor, b);
+    if (original >= h.maxCooling || oldHeat > h.hot) continue;
+    const trial = {...b}, before = machineOutput(floor, b), settings = new Map();
+    const layout = {...floor, buildings: floor.buildings.map(item => item === b ? trial : item)};
+    const radius = h.coolingRadius;
+    for (let dx = -radius; dx <= radius; dx++) for (let dy = -radius; dy <= radius; dy++) {
+      trial.x = b.x + dx; trial.y = b.y + dy;
+      if ((!dx && !dy) || validRelocation(b, trial.x, trial.y, map)) continue;
+      const cooling = reactorCooling(floor, trial);
+      if (cooling <= original) continue;
+      // Different footprints can share the same thermal limit.
+      if (!settings.has(cooling)) {
+        let pick = null;
+        for (const mode in ECONOMY.reactorModes) {
+          setReactorMode(trial, mode);
+          for (let p = h.maxPower; p >= h.minPower - 1e-9; p -= h.powerStep) {
+            setReactorPower(trial, p);
+            const heat = reactorTargetHeat(floor, trial);
+            if (heat > h.hot) continue;
+            const output = machineOutput(floor, trial);
+            if (!pick || output > pick.output) pick = {mode, power: trial.power, heat, output};
+            break;
+          }
+        }
+        settings.set(cooling, pick);
+      }
+      const pick = settings.get(cooling);
+      // If these settings already work, moving the reactor is unnecessary.
+      if (!pick || reactorTargetHeat(floor, {...b, mode: pick.mode, power: pick.power}) <= h.hot) continue;
+      const draw = coolingDemand(layout) - demand;
+      const added = (pick.output - before - draw) * entry.share;
+      const extra = Math.min(entry.limit - entry.sold, added) * entry.price * 3600;
+      const distance = dx * dx + dy * dy;
+      if (extra <= 0 || best && (extra < best.extra || extra === best.extra && distance >= best.distance)) continue;
+      best = {...pick, extra, distance, cooling, original, oldHeat, id: b.id, type: b.type,
+        x: trial.x, y: trial.y, fromX: b.x, fromY: b.y, oldMode: b.mode, oldPower: b.power,
+        towers: towers.filter(t => towerReaches(t, trial)).map(t => t.id)};
+    }
+  }
+  return best;
+}
+function sameCoolingPlan(a, b) {
+  return !!a && !!b && a.id === b.id && a.type === b.type && a.fromX === b.fromX && a.fromY === b.fromY &&
+    a.oldMode === b.oldMode && a.oldPower === b.oldPower && a.x === b.x && a.y === b.y &&
+    a.mode === b.mode && a.power === b.power && a.cooling === b.cooling && a.heat === b.heat &&
+    a.original === b.original && a.oldHeat === b.oldHeat && a.towers?.length === b.towers.length &&
+    b.towers.every(id => a.towers.includes(id));
+}
+function applyCoolingPlan(floor, offer) {
+  const plan = coolingOpportunity(floor);
+  if (!sameCoolingPlan(offer, plan)) return false;
+  const b = floor.buildings.find(item => item.id === plan.id);
+  if (!relocateBuilding(b, plan.x, plan.y, occupied(floor.buildings))) return false;
+  setReactorMode(b, plan.mode);
+  setReactorPower(b, plan.power);
+  return true;
+}
+// Isolate the effect of the grid contracts already included in each
+// site's price. Only quote a further contract that research can reach now.
+function gridContracts(state) {
+  let factor = 1, next = null;
+  for (const key of GRID_CONTRACTS) {
+    const tech = TECH[key], status = researchStatus(state, key);
+    if (status === 'done') factor *= tech.boost.sales;
+    else if (status !== 'locked' && (!next || (status === 'running' && !next.running)))
+      next = {key, running: status === 'running', cost: researchPrice(state, key), factor: tech.boost.sales};
+  }
+  return {factor, next};
+}
+// Estimate each choice independently at current output and average prices.
+// Comparing a machine never changes its level, spends stock or starts travel.
+function fluxPlan(game) {
+  const target = fluxTarget(game), bank = game.bank.flux, n = game.network;
+  const short = target ? Math.max(0, target.cost - bank) : 0;
+  const clock = fundingClock(game), now = clock.rate, transit = fluxIncome(game, null), trip = n.journey;
+  const eta = trip ? fundingSeconds(short, fluxIncome(game, trip.to), trip.left, transit) : clock.wait(short);
+  const sites = [];
+  for (const id in game.worlds) {
+    const floor = game.worlds[id], entry = {id, here: presentAt(n, id), selling: floor.autoSell};
+    siteIncome(floor, floorShare(floor), entry);
+    sites.push(entry);
+    if (!short || trip) continue;
+    // The game decides if a jump is possible, including the departure ring's store.
+    if (!entry.here) {
+      const instant = !travelBlocker(game, id);
+      const travelTime = instant ? 0 : journeySeconds(n.location, id);
+      const route = fundingClock(game, id), rate = route.rate;
+      const time = travelTime ? fundingSeconds(short, rate, travelTime, transit) : route.wait(short);
+      entry.route = {instant, travelTime, rate, time, gain: time < eta ? eta - time : 0};
+    }
+    const offer = (b, upgrade, extra) => {
+      const cost = upgrade?.cost || 0;
+      if (!(extra > 0) || cost > bank) return;
+      const time = clock.wait(short + cost, extra);
+      if (time >= (entry.offer?.time ?? eta)) return;
+      entry.offer = {id: b.id, type: b.type, level: b.level, name: upgrade?.name || 'Resume automatic sales',
+        cost, extra, time, gain: eta - time};
+    };
+    for (const b of floor.buildings) {
+      if (!floor.autoSell) {
+        if (b.type === 'exchange') offer(b, null, clamp(entry.output, 0, entry.limit) * entry.price * 3600);
+        continue;
+      }
+      const up = upgradeInfo(floor, b);
+      if (!up || up.cost > bank || (up.tech && !done(floor, up.tech))) continue;
+      if (up.sale) offer(b, up, entry.sold * entry.price * (up.sale - 1) * 3600);
+      if (!up.rate || entry.sold >= entry.limit) continue;
+      const gain = machineOutput(floor, {...b, level: b.level + 1}) - machineOutput(floor, b);
+      const sold = clamp(entry.output + gain * entry.share, 0, entry.limit);
+      offer(b, up, (sold - entry.sold) * entry.price * 3600);
+    }
+  }
+  const cooling = short && !trip ? coolingOpportunity(game.worlds.mainland) : null;
+  if (cooling) {
+    cooling.time = clock.wait(short, cooling.extra);
+    cooling.gain = cooling.time < eta ? eta - cooling.time : 0;
+  }
+  return {target, bank, short, now, eta, sites, cooling};
+}
 /* The next thing to work towards, as {name, need: [{text, ok}], meanwhile:
    [text]}: on the road to Plasma physics once the programme is complete,
    on the road to commercial fusion once Plasma physics can be researched,
@@ -2617,9 +3233,7 @@ function processorIssue(floor, b) {
    at most once a second by the interface. */
 function fusionGoal(game) {
   const main = game.worlds.mainland;
-  const road = anyFloorHas(game, 'fusionplant') ? TELEPORT_ROAD :
-    TECH[FUSION_ROAD_START].pre.every(key => done(main, key)) ? FUSION_ROAD :
-    game.programme.stage >= PROGRAMME.length ? OPENING_ROAD : null;
+  const road = goalRoad(game);
   if (!road) return null;
   for (let i = 0; i < road.length; i++) {
     const step = road[i];
@@ -3164,11 +3778,28 @@ function transportTopUp(state, dt, share, ledger) {
     if (top > 0) { state.energy -= top; b.ready = (b.ready || 0) + top; if (ledger) ledger.transport = (ledger.transport || 0) + top; }
   }
 }
+// The licence raises only the initial draw limit. Standby and the
+// small reserve for each jump keep their usual rates.
+function transportChargeRate(state, b) {
+  const base = MACHINES[b.type].chargeRate;
+  return perkLevel(state, 'lNetwork') ? base * PERKS.lNetwork.chargeFactor : base;
+}
+function transportFieldPower(floor, b) {
+  const rate = transportCharged(b) ? MACHINES[b.type].standby : transportChargeRate(floor, b);
+  return rate * floorShare(floor) * (b.supply ?? 1);
+}
+// Only the initial field. With a charged field the departure reserve
+// and destination readiness still have their own checks.
+function transportChargeSeconds(floor, b) {
+  if (transportCharged(b)) return 0;
+  const rate = transportFieldPower(floor, b);
+  return rate > 0 ? Math.ceil((MACHINES[b.type].charge - (b.charge || 0)) / rate) : Infinity;
+}
 /* Energising: last of all, from what every other machine has left. */
 function transportChargeStep(state, dt, share = 1, ledger) {
   for (const b of state.buildings) {
     if (!isTransport(b) || transportCharged(b)) continue;
-    const spec = MACHINES[b.type], wanted = spec.chargeRate * dt * share;
+    const spec = MACHINES[b.type], wanted = transportChargeRate(state, b) * dt * share;
     const take = Math.min(wanted, spec.charge - (b.charge || 0), Math.max(0, state.energy));
     state.energy -= take; b.charge = (b.charge || 0) + take;
     b.supply = wanted > 0 ? take / wanted : 1;
@@ -3308,16 +3939,45 @@ function parseNetwork(game, saved) {
   return n;
 }
 
-/* Legacy. Beginning again clears every floor and every technology, and pays
-   points for everything earned so far. Each point is worth a little of
-   everything, for good. */
-function legacyEntitlement(game) {
-  return Math.floor(Math.sqrt((game.legacy.past + game.bank.earned) / ECONOMY.legacyScale) + 1e-9);
+/* Sales points use the same threshold in every run. At each reset past
+   becomes all receipts to date and total becomes all points awarded, even
+   those already spent. Their difference in points is the reward carried
+   from previous networks. A historic save that earned points under a
+   more expensive scale still gets the same catch-up as before. */
+function salesPoints(receipts) {
+  // Compare the actual bill. Near a large boundary the root can round
+  // to the next integer before the last unit of Flux has been sold.
+  const scale = ECONOMY.legacyScale, estimate = Math.floor(Math.sqrt(receipts / scale));
+  if (estimate * estimate * scale > receipts) return estimate - 1;
+  return (estimate + 1) * (estimate + 1) * scale <= receipts ? estimate + 1 : estimate;
 }
-function legacyPending(game) { return Math.max(0, legacyEntitlement(game) - game.legacy.total); }
-/* Flux still to earn before the next point is owed. */
+// Older games allowed a small tolerance on the root. Honour a point
+// already paid under that rule, without paying it again a moment later.
+function oldSalesPoints(receipts) {
+  return Math.floor(Math.sqrt(receipts / ECONOMY.legacyScale) + 1e-9);
+}
+function paidSalesPoints(legacy) {
+  return Math.min(legacy.total, legacy.exactSales ? salesPoints(legacy.past) : oldSalesPoints(legacy.past));
+}
+function legacySalesPending(game) {
+  const sales = salesPoints(game.legacy.past + game.bank.earned);
+  return Math.max(0, sales - paidSalesPoints(game.legacy));
+}
+function networkRewardUnlocked(game) {
+  return game.legacy.rank >= ECONOMY.networkReward.rank;
+}
+function legacyLinkReward(sales) {
+  const rule = ECONOMY.networkReward;
+  return Math.min(rule.limit, Math.floor(sales / rule.perPoint));
+}
+function legacyEntitlement(game) {
+  const sales = legacySalesPending(game);
+  return game.legacy.total + sales + (sales && networkRewardUnlocked(game) && networkLinked(game) ? legacyLinkReward(sales) : 0);
+}
+function legacyPending(game) { return legacyEntitlement(game) - game.legacy.total; }
+/* Network rewards never increase the price of a sales point. */
 function legacyNextIn(game) {
-  const next = Math.max(legacyEntitlement(game), game.legacy.total) + 1;
+  const next = Math.max(paidSalesPoints(game.legacy), salesPoints(game.legacy.past + game.bank.earned)) + 1;
   return Math.max(0, next * next * ECONOMY.legacyScale - game.legacy.past - game.bank.earned);
 }
 function legacyBonus(game, extra = 0) { return ECONOMY.legacyPointBonus * (game.legacy.total + extra); }
@@ -3370,6 +4030,49 @@ function perkBlocker(game, key) {
   }
   return '';
 }
+// A final perk can be affordable long before the income hint turns gold.
+// Leave rank changes and unfinished module batches to the actual shop checks.
+const finalPerks = Object.keys(PERKS).filter(key => PERKS[key].capstone);
+function finalPerkChoices(game, preview, pending = legacyPending(game)) {
+  const affordable = (shop, key, extra = 0) => {
+    const cost = perkCost(shop, key);
+    return cost !== null && cost <= shop.legacy.points + extra;
+  };
+  const choices = shop => finalPerks.filter(key => affordable(shop, key) && !perkBlocker(shop, key));
+  if (preview) return {planned: choices(preview)};
+  if (!finalPerks.some(key => affordable(game, key, pending))) return {now: []};
+  const now = choices(game), next = pending ? legacyPreview(game) : null;
+  return {now, next, later: next ? choices(next).filter(key => !now.includes(key)) : []};
+}
+function rankAfterReset(game) {
+  return game.legacy.rank + Number(anyFloorHas(game, 'fusionplant'));
+}
+// After a jump the network can be ready well before a last perk. Show the
+// first useful sales threshold, including the bonus that sale would earn.
+// Only gross electricity receipts advance the counter. Buying fuel, spending
+// Flux and cash in the bank do not change it. Do not promise a future link.
+function finalPerkTarget(game) {
+  if (!networkLinked(game)) return null;
+  const shop = {legacy: {...game.legacy, rank: rankAfterReset(game)}};
+  const keys = finalPerks.filter(key => perkCost(shop, key) !== null && !perkBlocker(shop, key));
+  if (!keys.length) return null;
+  const cost = Math.min(...keys.map(key => perkCost(shop, key)));
+  const gap = cost - game.legacy.points - legacyPending(game);
+  if (gap <= 0) return null;
+  let sales = legacySalesPending(game);
+  const bonus = networkRewardUnlocked(game);
+  while (game.legacy.points + sales + (bonus ? legacyLinkReward(sales) : 0) < cost) sales++;
+  const target = (paidSalesPoints(game.legacy) + sales) ** 2 * ECONOMY.legacyScale;
+  const short = Math.max(0, target - (game.legacy.past + game.bank.earned));
+  let gross = 0;
+  const entry = {};
+  for (const floor of Object.values(game.worlds)) {
+    siteIncome(floor, floorShare(floor), entry);
+    gross += entry.sold * entry.price;
+  }
+  return {keys: keys.filter(key => perkCost(shop, key) === cost), gap, short,
+    seconds: gross > 0 ? short / gross : Infinity};
+}
 function buyPerk(game, key) {
   if (!Object.hasOwn(PERKS, key)) return false;
   const cost = perkCost(game, key);
@@ -3399,7 +4102,10 @@ function legacyPreview(game, order = []) {
   if (!gained || !Array.isArray(order)) return null;
   const legacy = {...game.legacy, perks: {...game.legacy.perks}};
   legacy.past += game.bank.earned; legacy.points += gained; legacy.total += gained; legacy.resets++;
-  if (anyFloorHas(game, 'fusionplant')) legacy.rank++;
+  // A new reset made inside the old rounding window can have network
+  // points on top. Remember that the next sales point is still unpaid.
+  if (oldSalesPoints(legacy.past) > salesPoints(legacy.past)) legacy.exactSales = true;
+  legacy.rank = rankAfterReset(game);
   const draft = {legacy};
   for (const key of order) if (typeof key !== 'string' || !buyPerk(draft, key)) return null;
   const kept = perkLevel(draft, 'archive') ? archivedTech().filter(key => game.done.includes(key)) : [];
@@ -3460,11 +4166,11 @@ function serializeGame(game, indent) {
    (the 2D and 3D pages are published apart, and a browser may keep a stale
    one) refuses a save with a higher number instead of loading it and
    autosaving it back without the newer parts. */
-const SAVE_FORMAT = 2;
+const SAVE_FORMAT = 3;
 /* The release, as Settings and the website show it. powerworks-3d/publish.py
    refuses to build the site unless the changelog and the What's new page
    carry the same number. */
-const GAME_VERSION = '3.0.0-beta.4';
+const GAME_VERSION = '3.0.0-beta.5';
 function saveObject(game) {
   const worlds = {};
   for (const [id, floor] of Object.entries(game.worlds)) {
@@ -3508,15 +4214,18 @@ function checkedSave(game) {
     return text;
   } catch { return null; }
 }
-/* Backups (beta). Three copies of the plant beside the save, in the same
-   browser storage: 'good', the save as it last loaded cleanly, and
-   'before', the plant as it was just before a reset, an import, a restore
-   or the 3D trial's plant replaced it, and the original bytes before
-   a format upgrade. They undo a mistake. They do not
+/* Backups in the same browser storage as the save. 'good' records a clean
+   load and 'before' keeps the plant before a reset, import or restore.
+   Original saves from before the Legacy tree and from before batch limits
+   have separate slots so a second upgrade cannot overwrite the first.
+   They undo a mistake. They do not
    survive the browser clearing the site's data, which takes the save too.
    Every function takes the storage as an argument, so the tests can hand
    them a pretend one and never touch a real save. */
-const BACKUP_KEYS = {good: SAVE_KEY + '.good', before: SAVE_KEY + '.before', upgrade: SAVE_KEY + '.preUpgrade'};
+const BACKUP_KEYS = {
+  good: SAVE_KEY + '.good', before: SAVE_KEY + '.before',
+  upgrade: SAVE_KEY + '.preUpgrade', upgrade2: SAVE_KEY + '.preUpgrade2'
+};
 function requiresUpgradeCopy(raw) {
   return (JSON.parse(raw).format ?? 0) < SAVE_FORMAT;
 }
@@ -3525,8 +4234,9 @@ function requiresUpgradeCopy(raw) {
 function keepUpgradeCopy(store, raw) {
   try {
     if (store.getItem(SAVE_KEY) !== raw) return false;
-    if (store.getItem(BACKUP_KEYS.upgrade) !== raw) store.setItem(BACKUP_KEYS.upgrade, raw);
-    return store.getItem(BACKUP_KEYS.upgrade) === raw && store.getItem(SAVE_KEY) === raw;
+    const key = JSON.parse(raw).format >= 2 ? BACKUP_KEYS.upgrade2 : BACKUP_KEYS.upgrade;
+    if (store.getItem(key) !== raw) store.setItem(key, raw);
+    return store.getItem(key) === raw && store.getItem(SAVE_KEY) === raw;
   } catch { return false; }
 }
 /* The last-good copy is replaced only by a save at least this much newer,
@@ -3572,7 +4282,7 @@ function keepBefore(store, game) {
     }
     if (!text) return false;
     store.setItem(BACKUP_KEYS.before, text);
-    return true;
+    return store.getItem(BACKUP_KEYS.before) === text;
   } catch { return false; }
 }
 /* A save that cannot be read is copied aside (2.8.2). The first copy is
@@ -3581,8 +4291,9 @@ function keepBefore(store, game) {
 function keepRejected(store, raw) {
   try {
     const first = store.getItem(SAVE_KEY + '.rejected');
-    store.setItem(first === null || first === raw ? SAVE_KEY + '.rejected' : SAVE_KEY + '.rejected.last', raw);
-    return true;
+    const key = first === null || first === raw ? SAVE_KEY + '.rejected' : SAVE_KEY + '.rejected.last';
+    store.setItem(key, raw);
+    return store.getItem(key) === raw;
   } catch { return false; }
 }
 const LEGACY_RESEARCH_TIME = {
@@ -3674,6 +4385,7 @@ function parseGame(raw) {
         game.legacy[key] = legacy[key];
       }
       if (game.legacy.points > game.legacy.total) badSave();
+      if (legacy.exactSales === true) game.legacy.exactSales = true;
       // Earlier formats never recorded which completed runs had fusion.
       const rank = saved.format >= 2 ? legacy.rank : legacy.resets;
       if (!Number.isSafeInteger(rank) || rank < 0 || rank > legacy.resets) badSave();
@@ -3935,6 +4647,12 @@ function parseWorld(saved, id, doneList, version) {
       if (b.next != null) {
         if (!Object.hasOwn(COMPONENTS, b.next)) bad();
         if (building.status !== 'idle' && b.next !== building.recipe) building.next = b.next;
+      }
+      if (b.batchesLeft != null) {
+        if (!Number.isSafeInteger(b.batchesLeft) || b.batchesLeft < 0 || b.batchesLeft > COMPONENT_RUN_MAX) bad();
+        if (b.batchesLeft && (building.repeat || building.status === 'idle' ||
+          building.next && (building.progress <= 0 || b.batchesLeft < 2))) bad();
+        building.batchesLeft = b.batchesLeft;
       }
     }
     if (isFusion(b)) {

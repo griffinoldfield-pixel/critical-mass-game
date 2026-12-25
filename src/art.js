@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/art.js');
+window.CM_RELEASE && window.CM_RELEASE.check('0c07f7c5e8', 'src/art.js');
 /* Original isometric geometry. Coordinates are floor tiles, with heights in world pixels. */
 const ISO_X = 77, ISO_Y = 37;
 const PALETTE = {

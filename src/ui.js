@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/ui.js');
+window.CM_RELEASE && window.CM_RELEASE.check('0c07f7c5e8', 'src/ui.js');
 /* DOM interface, synthesised sound and the main runtime. */
 const $ = id => document.getElementById(id);
 const ICONS = {
@@ -47,6 +47,9 @@ let saveBlocked = false;
 // If the browser refuses a read we do not know which plant is stored or
 // who owns it. Only a fresh load can establish that safely.
 let storageReadFailed = false;
+// Keep the exact last read or confirmed write. A page that does not use
+// the tab marker can still replace the plant between two autosaves.
+let storedPlant = null;
 const storageReadNote = 'Cannot read browser storage. Saving is off in this tab. Reload to try again.';
 /* Looking at a ready-made plant: nothing is loaded and nothing is saved. */
 /* Asked for as #stage-mid (works everywhere, the web version included) or
@@ -104,7 +107,7 @@ let unreadSave = null, unreadError = null, awayFailed = false, upgradeRaw = null
 if (viewing) game = buildStage(viewing);
 else if (!leavingForView) {
   let raw = null;
-  try { raw = localStorage.getItem(SAVE_KEY); }
+  try { raw = storedPlant = localStorage.getItem(SAVE_KEY); }
   catch { storageReadFailed = saveBlocked = true; }
   if (raw !== null) {
     try { game = parseGame(raw); }
@@ -137,6 +140,8 @@ let occupancy = occupied(state.buildings);
 let selectedId = null, placement = null, techSelected = 'atomic', techSignature = '', techDetailsKey = '';
 /* Which side of the laboratory is showing, and whether the last result card is up. */
 let labTab = 'tree', ventureSignature = '', ventureCardShown = false;
+const toastLines = [];
+let toastLast = -10;
 let toastTimer = 0, saveTimer = 0, audio = null, lastHum = 0;
 let splitResult = '', perfectStreak = 0;
 let pendingDismantle = null, dismantleAskedAt = -1e9;
@@ -174,11 +179,19 @@ const tabId = Math.random().toString(36).slice(2), OWNER_KEY = SAVE_KEY + '.tab'
 let savedElsewhere = false;
 const elsewhereNote = 'This plant is being played in another tab, so this one has stopped saving. Reload here to carry on in this tab.';
 // A ready-made plant never saves, so it never takes the save from a real tab.
-function claimSave() { if (keepsNoSave || storageReadFailed) return; try { localStorage.setItem(OWNER_KEY, tabId); } catch { /* no storage: nothing to share */ } }
+function claimSave() {
+  if (keepsNoSave || storageReadFailed) return;
+  try {
+    if (localStorage.getItem(SAVE_KEY) !== storedPlant) { noteElsewhere(); return; }
+    localStorage.setItem(OWNER_KEY, tabId);
+  } catch { /* Check both keys again before saving. */ }
+}
 function ownsSave() {
   if (storageReadFailed) return false;
-  try { const owner = localStorage.getItem(OWNER_KEY); return owner === null || owner === tabId; }
-  catch {
+  try {
+    const owner = localStorage.getItem(OWNER_KEY);
+    return (owner === null || owner === tabId) && localStorage.getItem(SAVE_KEY) === storedPlant;
+  } catch {
     storageReadFailed = saveBlocked = true;
     clearTimeout(saveTimer);
     noteUnread();
@@ -241,7 +254,10 @@ function restoreBackup(key) {
   sound('research'); toast('Backup restored' + (kept ? ' · the plant it replaced is the before copy in Settings' : ''));
 }
 claimSave();
-addEventListener('storage', e => { if (!keepsNoSave && e.key === OWNER_KEY && e.newValue !== tabId) noteElsewhere(); });
+addEventListener('storage', e => {
+  if (keepsNoSave || savedElsewhere || (e.key !== OWNER_KEY && e.key !== SAVE_KEY && e.key !== null)) return;
+  if (!ownsSave()) noteElsewhere();
+});
 // Coming back to a tab that has stopped saving says so again.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || keepsNoSave) return;
@@ -274,19 +290,38 @@ function askToKeepStorage() {
   persistAsked = true;
   try { navigator.storage?.persisted?.().then(kept => kept || navigator.storage.persist()).catch(() => {}); } catch { /* not offered here */ }
 }
+// Save status is hidden on smaller screens. Keep a retry and a way
+// out visible if the browser refuses an ordinary save.
+function noteWriteFailed() {
+  localReady = false;
+  lastSave = currentTime;
+  clearTimeout(saveTimer);
+  saveText(onWeb ? 'Not saving' : 'Export to save', true);
+  const note = $('stage-note');
+  if (!note.hidden && $('save-retry')) return;
+  note.innerHTML = '<span>Could not save. Keep this tab open and check your browser storage.</span>' +
+    (onWeb ? '' : '<button type="button" id="save-export">Export save</button>') +
+    '<button type="button" id="save-retry">Try saving</button>';
+  note.hidden = false; note.classList.add('elsewhere');
+  $('save-export')?.addEventListener('click', exportSave);
+  $('save-retry').addEventListener('click', () => saveGame(true));
+}
 function noteSaved(show) {
+  if (!localReady || savePaused) { savePaused = false; $('stage-note').hidden = true; }
   localReady = true;
   lastSave = currentTime;
   clearTimeout(saveTimer);
   saveText('Saved');
   saveTimer = setTimeout(() => saveText('Autosave on'), 2600);
   if (show) toast('Plant progress saved');
-  if (savePaused) { savePaused = false; $('stage-note').hidden = true; }
   if (!persistAsked && !untouchedPlant(game)) askToKeepStorage();
 }
-function exportUpgrade() {
-  const raw = upgradeRaw ?? backupText('upgrade');
-  if (raw && !onWeb) download(new Blob([raw], {type: 'application/json'}), 'critical-mass-before-upgrade.json');
+function exportUpgrade(key) {
+  // A pending save can differ from both copies already listed in Settings.
+  const raw = key ? backupText(key) : upgradeRaw;
+  if (!raw || onWeb) return;
+  const name = key === 'upgrade2' ? 'critical-mass-before-batch-limits.json' : 'critical-mass-before-upgrade.json';
+  download(new Blob([raw], {type: 'application/json'}), name);
 }
 function readyToUpgrade() {
   if (upgradeRaw === null || keepUpgradeCopy(localStorage, upgradeRaw)) return true;
@@ -298,10 +333,32 @@ function readyToUpgrade() {
     (onWeb ? '' : '<button type="button" id="upgrade-export">Export old save</button>') +
     '<button type="button" id="upgrade-retry">Try saving</button>';
   note.hidden = false; note.classList.add('elsewhere');
-  $('upgrade-export')?.addEventListener('click', exportUpgrade);
+  $('upgrade-export')?.addEventListener('click', () => exportUpgrade());
   $('upgrade-retry').addEventListener('click', () => saveGame(true));
   savePaused = true;
   return false;
+}
+// If the read after a write fails, we do not know which plant survived.
+// Keep the before copy available until the player can reload and check.
+function writePlant(text) {
+  if (!ownsSave()) { noteElsewhere(); return false; }
+  localStorage.setItem(SAVE_KEY, text);
+  let actual;
+  try { actual = localStorage.getItem(SAVE_KEY); }
+  catch {
+    storageReadFailed = saveBlocked = true;
+    clearTimeout(saveTimer);
+    noteUnread();
+    return false;
+  }
+  if (actual !== text) {
+    if (actual === storedPlant) throw new Error('Save write declined');
+    noteElsewhere();
+    return false;
+  }
+  storedPlant = text;
+  upgradeRaw = null;
+  return true;
 }
 function saveGame(show = false) {
   if (keepsNoSave) return true;
@@ -329,20 +386,18 @@ function saveGame(show = false) {
     return false;
   }
   if (!readyToUpgrade()) return false;
+  const upgrading = upgradeRaw !== null;
   try {
-    localStorage.setItem(SAVE_KEY, text);
-    upgradeRaw = null;
+    if (!writePlant(text)) return false;
     noteSaved(show);
-    return true;
   } catch {
-    localReady = false;
-    clearTimeout(saveTimer);
-    // The web version has no Export, so it does not offer one (beta).
-    saveText(onWeb ? 'Not saving' : 'Export to save', true);
-    lastSave = currentTime;
+    noteWriteFailed();
     if (show) toast(onWeb ? 'Browser storage unavailable, so this plant cannot be saved here.' : 'Browser storage unavailable. Use Export save.');
     return false;
   }
+  // The first save may happen while Settings is open. Leave its other controls in place.
+  if (upgrading && !settingsMenu.hidden) $('settings-backups').innerHTML = backupsSection();
+  return true;
 }
 /* Commit the replacement to storage before switching the visible plant.
    null means it was refused. false means no before copy was needed. */
@@ -369,8 +424,7 @@ function replacePlant(next) {
       kept = keepBefore(localStorage, game);
       if (!kept) { toast('Cannot save a backup. Your current plant is unchanged.'); return null; }
     }
-    localStorage.setItem(SAVE_KEY, text);
-    upgradeRaw = null;
+    if (!writePlant(text)) return null;
   } catch {
     // In particular, restoring the before copy must not consume it if the
     // larger plant does not fit. The original primary save is still intact.
@@ -486,6 +540,7 @@ function restore(next) {
   saveBlocked = false; unreadSave = null; unreadError = null;
   if (!viewing) $('stage-note').hidden = true;
   $('venture-result').hidden = true; ventureCardShown = false; ventureSignature = '';
+  clearDiscoveryNotices();
   freshTech.clear(); justResearched = null; readyAnnounced = -1;
   for (const id of Object.keys(cameras)) delete cameras[id];
   techSelected = 'atomic'; resetting = false; pendingImport = null; restoring = '';
@@ -564,8 +619,6 @@ function offerImport(text) {
 /* Messages that arrive together stack, up to three, instead of the last one
    hiding the others: two First step grants paid at once, or a hand sale and
    the grant it earned (2.9.2). A longer message stays up a little longer. */
-const toastLines = [];
-let toastLast = -10;
 function toast(message) {
   const node = $('toast'), now = performance.now() / 1000;
   if (node.hidden || now - toastLast > 1.2) toastLines.length = 0;
@@ -1114,7 +1167,9 @@ $('repeat-placement').addEventListener('click', () => {
   $('repeat-placement').setAttribute('aria-pressed', String(repeatPlacement));
   sound('ui');
 });
+let planningProcessor = false;
 function beginPlacement(type) {
+  planningProcessor = false;
   const spec = MACHINES[type];
   if (constructionBlocker(state, type) || state.bank.flux < constructionPrice(state, type)) return;
   repeatPlacement = false; $('repeat-placement').setAttribute('aria-pressed', 'false');
@@ -1126,6 +1181,7 @@ function beginPlacement(type) {
   sound('ui');
 }
 function cancelPlacement() {
+  planningProcessor = false;
   placement = null; placementTile = null;
   $('placement-note').hidden = true; canvas.classList.remove('placing');
 }
@@ -1145,10 +1201,12 @@ function finishPlacement() {
   toast(machineName(building) + ' online');
   // Another copy when asked for, if one is still allowed and affordable.
   const again = (shiftHeld || repeatPlacement) && !constructionBlocker(state, type) && state.bank.flux >= constructionPrice(state, type);
+  const showOrder = planningProcessor && type === 'fabricator' && !again;
   if (!again) cancelPlacement();
   saveGame();
   // The first laboratory opens its research window at once, since research
   // is what it is for and nothing else says where to start (2.9.2).
+  if (showOrder) openMaterials();
   if (!again && type === 'lab' && networkLabs(state) === 1) openMachine(building.id, false);
 }
 /* The remote efficiency now, under the branch that sets it (2.9.1). */
@@ -1391,7 +1449,7 @@ function showVentureResult() {
   const active = game.ventures.active;
   if (!active || ventureStatus(game) !== 'ready') return;
   const v = VENTURES.kinds[active.kind], result = VENTURES.results[active.outcome];
-  const net = active.payout - active.stake, found = ventureDiscovery(game, active);
+  const net = active.payout - active.stake;
   const node = $('venture-result');
   node.style.setProperty('--result', result.colour);
   node.className = 'venture-result ' + active.outcome;
@@ -1399,13 +1457,24 @@ function showVentureResult() {
   node.innerHTML = '<small>EXPERIMENTAL VENTURE</small><strong>' + v.name + '</strong><b>' + result.name.toUpperCase() + ' · ' + ventureMultiple(multiple) + '</b>' +
     '<dl><dt>Flux invested</dt><dd>' + money(active.stake, 0) + '</dd><dt>Flux returned</dt><dd>' + money(active.payout, 0) + '</dd>' +
     '<dt>Net</dt><dd class="' + (net >= 0 ? 'gain' : 'loss') + '">' + (net >= 0 ? '+' : '−') + money(Math.abs(net), 0) + '</dd>' +
-    (active.outcome === 'extraordinary' ? '<dt>Scientific Discovery</dt><dd>' + (found ? DISCOVERIES[found].name : 'None this time') + '</dd>' : '') + '</dl>' +
+    (active.outcome === 'extraordinary' ? '<dt>Scientific Discovery</dt><dd id="venture-discovery"></dd>' : '') + '</dl>' +
     action(active.payout > 0 ? 'Collect ' + money(active.payout, 0) : 'Dismiss', 'venture-collect', {full: true, type: active.payout > 0 ? '' : 'alt'});
   node.hidden = false;
   ventureCardShown = true;
-  // A discovery found while the card waits sits above it, not under it (2.9.2).
-  document.body.style.setProperty('--card-height', node.offsetHeight + 'px');
+  updateVentureReward();
   sound(active.outcome);
+}
+function updateVentureReward() {
+  // Another find can change which discovery these fixed draws will award.
+  // Keep the Collect button in place and play the result sound only once.
+  const active = game.ventures.active;
+  if (!ventureCardShown || !active) return;
+  if (active.outcome === 'extraordinary') {
+    const found = ventureDiscovery(game, active);
+    setText('venture-discovery', found ? DISCOVERIES[found].name : 'None this time');
+  }
+  // A discovery found while the card waits sits above it, not under it (2.9.2).
+  document.body.style.setProperty('--card-height', $('venture-result').offsetHeight + 'px');
 }
 function collectVenture() {
   const result = claimVenture(game);
@@ -1503,12 +1572,13 @@ function updateProgramme() {
   const progress = programmeProgress(game);
   const steps = firstStepsProgress(game);
   // The next fusion goal (2.8.1), worked out at most once a second.
-  if (currentTime - goalAt >= 1 || goalAt < 0) { goalAt = currentTime; goal = open ? fusionGoal(game) : null; goalParts = goal && nextPartsStep(game); }
+  if (currentTime - goalAt >= 1 || goalAt < 0) { goalAt = currentTime; goal = open ? fusionGoal(game) : null; goalParts = goal && nextPartsStep(game); goalFunding = goal && fluxTarget(game); }
   // Rebuilt only when what it lists changes. While an objective counts, the
   // figures are written in place, so its buttons are never replaced between
   // press and release, which used to swallow clicks ten times a second (2.9.2).
   const idle = researchIdle();
-  const signature = [p.stage, open, ready, idle, !!goalParts, ...progress.map(o => o.done), ...steps.slice(0, 3).map(s => s.key),
+  const showFunding = goalFunding && goalFunding.cost > game.bank.flux;
+  const signature = [p.stage, open, ready, idle, !!goalParts, !!showFunding, ...progress.map(o => o.done), ...steps.slice(0, 3).map(s => s.key),
     goal ? goal.name + ':' + goal.need.map(n => n.ok).join() + ':' + goal.meanwhile.length : ''].join('|');
   if (signature !== trackerSignature) {
     trackerSignature = signature;
@@ -1531,6 +1601,7 @@ function updateProgramme() {
       (open && goal ? '<div class="tracker-goal"><b>NEXT · ' + goal.name.toUpperCase() + '</b><ul>' + goal.need.map((n, i) => '<li class="' + (n.ok ? 'done' : '') + '"><i>' +
         (n.ok ? '✓' : '') + '</i><span id="tracker-need-' + i + '"></span></li>').join('') + '</ul>' +
         (goal.meanwhile.length ? '<p id="tracker-meanwhile"></p>' : '') +
+        (showFunding ? '<button class="tracker-open" data-action="fund-open">Compare ways to earn Flux</button>' : '') +
         (goalParts ? '<button class="tracker-open" data-action="parts-plan">View parts plan in Materials</button>' : '') + '</div>' : '');
   }
   if (!open) return;
@@ -1541,7 +1612,7 @@ function updateProgramme() {
     if (goal.meanwhile.length) setText('tracker-meanwhile', 'Meanwhile: ' + goal.meanwhile.join('; ') + '.');
   }
 }
-let goalAt = -1, goal = null, goalParts = null;
+let goalAt = -1, goal = null, goalParts = null, goalFunding = null;
 /* The next thing to do, in one line, for a phone's docked panel (2.9.2). */
 function nextGoalText(ready) {
   const p = game.programme, stage = PROGRAMME[p.stage];
@@ -1631,6 +1702,21 @@ function stillShutDown() {
   }
   return down;
 }
+function offlineOrderRows(orders) {
+  if (!orders?.length) return '';
+  const rows = orders.map(({site, key, done, left, pending}) => {
+    const progress = (left ? done + ' of ' : '') + batchCount(done + left) + ' finished';
+    const waiting = pending.map(({status, first, missing, left}) => {
+      const reason = status === 'paused' ? 'paused' : status === 'power' ? 'waiting for electricity' :
+        status === 'inputs' ? 'waiting for ' + missing.map(k => inputName(k).toLowerCase()).join(' and ') :
+        status === 'queued' ? 'queued' : 'in progress';
+      return '<br>' + batchCount(left) + ' ' + reason + (first ? ' · ' + COMPONENTS[first].name.toLowerCase() + ' first' : '');
+    }).join('');
+    return '<li><span><strong>' + COMPONENTS[key].name + ' · ' + WORLDS[site].name + '</strong><br>' +
+      progress + waiting + '</span><b>' + (left ? left + ' left' : 'Complete') + '</b></li>';
+  }).join('');
+  return '<p><small>FIXED ORDERS</small></p><ul>' + rows + '</ul>';
+}
 function showAway(summary) {
   if (!summary || summary.away < 60) return;
   const rows = summary.research.map(project => '<li><span>' + TECH[project.key].name + '</span><b>' +
@@ -1669,6 +1755,7 @@ function showAway(summary) {
     (stillShutDown().length ? '<dt>Shut down</dt><dd>' + stillShutDown().join(', ') + ' · restart from its panel</dd>' : '') +
     '<dt>Research progress</dt><dd>' + (rows ? Math.round(summary.researchEfficiency * 100) + '% speed' : 'Nothing running') + '</dd></dl>' +
     (rows ? '<ul>' + rows + '</ul>' : '') +
+    offlineOrderRows(summary.batchOrders) +
     '<p>Away, the plant runs at ' + Math.round(summary.efficiency * 100) + '% of its electricity and research at ' + Math.round(summary.researchEfficiency * 100) +
     '% of its speed, for up to ' + ECONOMY.idleLimitHours + ' hours. Flux comes only from sales already set to run on their own.</p>' +
     '<button class="hud-button" id="close-offline">CARRY ON</button>';
@@ -1696,7 +1783,18 @@ function researchCompleted(key) {
   techSignature = '';
   pop(state.buildings.find(b => b.id === selectedId && b.type === 'lab') || state.buildings.find(b => b.type === 'lab'), 'RESEARCH COMPLETE', '#795992', 16);
   sound('research'); saveGame();
-  if (!panel.hidden && state.buildings.find(b => b.id === selectedId)?.type === 'exchange') renderMachine(state.buildings.find(b => b.id === selectedId));
+  if (!panel.hidden) {
+    const b = state.buildings.find(item => item.id === selectedId);
+    if (b && (b.type === 'exchange' || TECH[key]?.factorySpeed && ['fabricator', 'isotope'].includes(b.type) ||
+        key === 'commercialFusion' && b.type === 'fuelproc')) {
+      const scroll = panel.scrollTop;
+      renderMachine(b);
+      panel.scrollTop = scroll;
+    }
+  }
+  if (TECH[key]?.boost?.sales || TECH[key]?.factorySpeed) {
+    fundingAt = -1; fundingSignature = ''; goalAt = -1; materialsSignature = '';
+  }
 }
 /* The Library: one page at a time, as deep as the reader asks for. It opens
    on a single line. Nothing deeper is shown without being asked for, and
@@ -1820,29 +1918,137 @@ function updateHoverCard() {
 }
 
 /* Scientific discoveries: the collection panel and the notice. */
-const DISCOVERY_ICONS = {
-  atom: '<ellipse cx="12" cy="12" rx="9" ry="3.6"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9" ry="3.6" transform="rotate(-60 12 12)"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',
-  wire: '<path d="M3 15c3 0 3-6 6-6s3 6 6 6 3-6 6-6"/><path d="M3 19h18" opacity=".45"/>',
-  cell: '<rect x="6" y="5" width="12" height="16" rx="1.5"/><path d="M10 3h4M9 10h6M9 14h6M9 18h6"/>',
-  neutron: '<circle cx="12" cy="12" r="3.2"/><circle cx="5" cy="6" r="1.6"/><circle cx="19" cy="18" r="1.6"/><path d="M6.4 7.2 9.6 10M14.4 14l3.2 2.8"/>',
-  thermo: '<path d="M10 4a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0z"/><path d="M12 9v8"/>',
-  dial: '<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-6"/><path d="M4 17h16" opacity=".45"/>',
-  isotope: '<circle cx="9" cy="12" r="5"/><circle cx="15" cy="12" r="5"/>',
-  flake: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M10 5l2 2 2-2M10 19l2-2 2 2"/>',
-  gear: '<circle cx="12" cy="12" r="3.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
-  pair: '<circle cx="5" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/><path d="M7.5 12c1.5-3 3-3 4.5 0s3 3 4.5 0"/>',
-  cycle: '<path d="M19 12a7 7 0 0 1-12 5"/><path d="M5 12a7 7 0 0 1 12-5"/><path d="M17 3v4h-4M7 21v-4h4"/>',
-  lattice: '<path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9" opacity=".5"/>',
-  track: '<path d="M3 20c6-1 9-5 10-10 .6-3 3-5 5-4 2 1 1 4-1 4.5"/><circle cx="3.5" cy="20" r="1" fill="currentColor"/>',
-  balance: '<path d="M12 4v16M6 20h12M5 8h14"/><path d="M5 8l-2.5 5h5zM19 8l-2.5 5h5z"/>',
-  star: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
-  surplus: '<path d="M4 12h16M12 4v16"/><circle cx="12" cy="12" r="8.5" opacity=".5"/>',
-  loop: '<path d="M8 8.5a4 4 0 1 0 0 7c2.5 0 5.5-7 8-7a4 4 0 1 1 0 7c-2.5 0-5.5-7-8-7z"/>',
-  unknown: '<circle cx="12" cy="12" r="8.5"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7v.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>'
-};
-function discoveryIcon(key) {
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    DISCOVERY_ICONS[key] + '</svg>';
+/* Small original instrument drawings, built once for both renderers. Everything
+   is local to the SVG so a notice and its card can be on screen together.
+   The two plain fusion marks are separate from the undiscovered pictures. */
+const DISCOVERY_PLATES = (() => {
+  const ink = '#273f50', steel = '#7191a1', pale = '#c5d9de', white = '#f9fffc';
+  const copper = '#d87237', gold = '#ffbd44', teal = '#159c9d', mint = '#75ead0';
+  const blue = '#246bc1', ice = '#74d6ff', purple = '#8357c6', pink = '#f979ae', red = '#dd4644';
+  const path = (d, fill = 'none', stroke = ink, width = 1.6) =>
+    '<path d="' + d + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + width + '"/>';
+  const line = (d, colour, width) => path(d, 'none', colour, width);
+  const oval = (x, y, rx, ry, fill, stroke = 'none', width = 1.6) =>
+    '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + width + '"/>';
+  const dot = (x, y, r, fill, stroke, w) => oval(x, y, r, r, fill, stroke, w);
+  const group = (transform, shapes) => '<g transform="' + transform + '">' + shapes + '</g>';
+  const around = (n, draw) => Array.from({length: n}, (_, i) => draw(i)).join('');
+  const ray = (n, shapes, x = 56, y = 42) => around(n, i => group('rotate(' + 360 * i / n + ' ' + x + ' ' + y + ')', shapes));
+  const ball = (x, y, r, shade, light) => dot(x, y, r, shade, ink, 1.4) +
+    dot(x - r * .14, y - r * .2, r * .73, light) + dot(x - r * .36, y - r * .45, r * .24, white);
+  const spark = (x, y, r, colour) => group('translate(' + x + ' ' + y + ') scale(' + r / 6 + ')',
+    path('M0 -7 Q1 -1 5 0 Q1 1 0 7 Q-1 1 -5 0 Q-1 -1 0 -7Z', colour, 'none'));
+  const shadow = oval(56, 76, 33, 5, '#193b4b19') + oval(56, 75, 24, 3, '#14394624');
+  const frame = (x, y, w, h, colour, side) => group('translate(' + x + ' ' + y + ')',
+    path('M0 0l6 -4h' + w + 'v' + h + 'l-6 4z', side) +
+    path('M0 0h' + w + 'l6 -4h-' + w + 'z', white) + path('M0 0h' + w + 'v' + h + 'H0z', colour));
+  const vessel = (x, y, r, h, colour, cap) => group('translate(' + x + ' ' + y + ')',
+    path('M-' + r + ' 0v' + h + 'a' + r + ' 5 0 0 0 ' + 2*r + ' 0V0Z', colour) +
+    line('M' + (4-r) + ' 2v' + (h-1), '#ffffff8c', 2.5) +
+    line('M' + (r-3) + ' 2v' + (h-1), '#132e4840', 3) + oval(0, 0, r, 5, cap, ink));
+  const dial = (x, y, face, turn) => group('translate(' + x + ' ' + y + ')',
+    dot(0, 0, 20, steel, ink) + dot(0, -1, 17.5, white, ink) +
+    line('M-13 2A13 13 0 0 1 13 2', face, 4) +
+    around(7, i => group('rotate(' + (i * 30 - 90) + ')', line('M0 -15v3', ink, 1.4))) +
+    group('rotate(' + turn + ')', path('M-2 3L0 -13 2 3Z', red, red, 1)) +
+    dot(0, 0, 3, ink) + line('M-6 9h12', steel, 2));
+  const gear = (x, y, scale, tint) => group('translate(' + x + ' ' + y + ') scale(' + scale + ')',
+    ray(10, path('M-4 -18L-3 -25H3L4 -18', tint), 0, 0) + dot(0, 0, 20, tint, ink) +
+    dot(0, 0, 14, pale, ink) + ray(5, dot(0, -10, 2.5, ink), 0, 0) + ball(0, 0, 6, steel, white));
+  const centre = ball(56, 42, 12, copper, gold);
+  const coil = (x, y, angle) => group('translate(' + x + ' ' + y + ') rotate(' + angle + ')',
+    vessel(0, -12, 12, 24, ink, pale) + around(4, i =>
+      line('M-13 ' + (i * 5-7) + 'q13 7 26 0', copper, 4) + line('M-11 ' + (i * 5-8) + 'q5 3 12 3', gold, 1.6)) +
+    oval(0, -12, 7, 2.6, ink) + oval(0, -12, 4, 1.5, ice));
+  return {
+    atom: shadow + around(3, i => group('rotate(' + (60*i+16) + ' 56 41)',
+      oval(56, 41, 37, 14, 'none', ink, 3.5) + oval(56, 41, 37, 14, 'none', mint, 1.45) +
+      ball(i === 1 ? 19 : 93, 41, 4.6, blue, ice))) + centre + spark(88, 14, 5, copper),
+    wire: shadow + line('M12 63C28 86 25 3 64 29S84 59 99 42', ink, 13) +
+      line('M12 63C28 86 25 3 64 29S84 59 99 42', teal, 9) +
+      line('M13 61C26 76 28 3 64 27S84 56 98 40', mint, 2) +
+      group('rotate(51 55 41)',coil(56, 42, 0)) +
+      line('M9 60l8 5M94 49l9 -9', ink, 10) + line('M9 60l8 5M94 49l9 -9', gold, 6) +
+      spark(83, 19, 8, blue) + spark(92, 25, 4, teal),
+    cell: shadow + frame(33, 18, 48, 50, pale, steel) + frame(39, 11, 9, 6, steel, ink) +
+      frame(62, 11, 9, 6, copper, ink) + frame(27, 26, 47, 47, white, steel) +
+      path('M33 32h35v35H33z', ink) + around(4, i => path('M37 ' + (36+7*i) + 'h27v5H37z', i ? '#b2dc59' : mint, 'none')) +
+      path('M61 28L47 50h8l-3 14 16 -23h-9z', gold),
+    neutron: shadow + line('M11 42H52M58 41L88 19M58 42L90 61M57 45L55 68', ink, 3) +
+      line('M12 37H29M12 47H22M72 44L91 54M71 25L82 17', teal, 2) +
+      ball(18, 42, 5, teal, mint) + ball(45, 34, 9, blue, ice) + ball(58, 31, 8, steel, pale) +
+      ball(47, 50, 9, teal, mint) + ball(63, 46, 10, blue, ice) + ball(53, 40, 8, copper, gold) +
+      ball(87, 19, 6, teal, mint) + ball(91, 61, 6, teal, mint) + ball(55, 68, 5, teal, mint) + spark(73, 34, 7, copper),
+    thermo: shadow + frame(36, 15, 37, 55, pale, steel) + path('M43 20H67V64H43z', ink) +
+      line('M50 44H61', mint, 4) + around(6, i => line('M58 ' + (25+i*6) + 'h' + (i%2 ? 4 : 7), white, 1.6)) +
+      path('M30 50V20a6 6 0 1 1 12 0v30a13 13 0 1 1 -12 0Z', white) +
+      line('M36 59V33', red, 5) + ball(36, 61, 8, red, '#ff9660') +
+      path('M78 25h11v29H78z', teal) + line('M80 33h7M80 40h7M80 47h7', white, 2),
+    dial: shadow + frame(24, 25, 57, 44, steel, ink) +
+      frame(30, 18, 10, 6, gold, copper) + frame(62, 18, 9, 6, pale, ink) +
+      dial(47, 45, '#8ad392', 31) + ball(74, 35, 4, teal, mint) +
+      line('M71 47h6M71 53h6M71 59h6', ink, 2) + spark(83, 14, 6, copper),
+    isotope: shadow + vessel(68, 26, 16, 37, blue, ice) + vessel(68, 18, 17, 9, steel, white) +
+      vessel(39, 34, 17, 34, teal, mint) + vessel(39, 24, 18, 10, steel, white) +
+      oval(39, 24, 10, 2.5, mint, teal) + oval(68, 18, 10, 2.5, ice, blue) +
+      line('M24 49q15 7 30 0M58 43q12 3 24 -3', white, 9) +
+      line('M30 51l2 1M37 53h2M45 52h2M61 44h7M75 43h2', ink, 3) + spark(90, 36, 6, blue),
+    flake: shadow + coil(55, 58, 0) + dot(55, 32, 22, '#d8f6ff', blue) +
+      ray(6, line('M55 31V6M47 12l8 8 8 -8', ink, 5) + line('M55 31V6M47 12l8 8 8 -8', ice, 2.5),55,32) +
+      ball(55, 32, 7, blue, ice) + spark(20, 42, 6, blue) + spark(87, 26, 8, teal),
+    gear: shadow + frame(23, 55, 65, 13, pale, steel) +
+      around(6, i => dot(30+i*10, 61, 3, steel, ink, 1)) +
+      gear(40, 37, 1.03, blue) + gear(77, 26, .63, gold) + gear(75, 51, .54, teal),
+    pair: shadow + frame(14, 23, 17, 42, pale, steel) + frame(77, 23, 17, 42, pale, steel) +
+      line('M20 32v24M89 32v24', ink, 7) + line('M20 33v22M89 33v22', mint, 3.3) +
+      line('M32 42C43 -10 66 94 79 42M32 42C43 94 66 -10 79 42', ink, 5) +
+      line('M32 42C43 -10 66 94 79 42', pink, 2.8) + line('M32 42C43 94 66 -10 79 42', ice, 2.8) +
+      ball(33, 42, 7, purple, pink) + ball(78, 42, 7, purple, pink) + spark(56, 42, 6, white),
+    cycle: shadow + ray(2, path('M24 48A33 33 0 0 1 82 21l5 -5 2 20 -20 -3 6 -6A23 23 0 0 0 34 48Z', teal)) +
+      path('M55 62C27 54 57 38 51 24C61 27 64 38 62 42L69 35Q82 56 55 62Z', copper) +
+      path('M55 60Q43 54 58 40Q58 47 63 50Q62 59 55 60Z', gold, 'none') + spark(91, 51, 6, purple),
+    lattice: shadow + line('M26 28L56 12 86 28V58L56 74 26 58ZM56 12V44M26 58L56 44 86 58', ink, 4) +
+      line('M26 28L56 44 86 28M56 44V74', purple, 5) +
+      [[56,12],[26,28],[86,28],[26,58],[86,58],[56,74],[56,44]].map(([x,y],i) =>
+        ball(x, y, i===6?10:7, i%2 ? teal : purple, i%2 ? mint : '#c8a1fc')).join('') + spark(71, 14, 5, copper),
+    track: shadow + frame(21, 16, 64, 55, ink, copper) + path('M26 21H80V65H26Z', '#163c54', gold) +
+      around(4, i => line('M27 '+(29+i*10)+'h52M'+(36+i*12)+' 22v41', '#386078', 1)) +
+      line('M29 61Q45 50 46 39C48 17 77 24 68 37S52 25 63 32M46 39Q76 37 74 60M46 39Q31 36 32 25', mint, 2.4) +
+      line('M30 61L76 25', pink, 1.5) + spark(46, 39, 9, gold) + spark(78, 21, 6, white) +
+      around(4, i=>dot(33+i*13,68,1.6,gold)),
+    balance: shadow + frame(19, 53, 66, 16, pale, steel) +
+      line('M29 47V21H75V47', ink, 8) + line('M29 47V21H53', ice, 4) + line('M53 21H75V47', '#ff8956', 4) +
+      dial(52, 37, gold, 0) + ball(28, 50, 7, blue, ice) + ball(77, 50, 7, copper, gold) +
+      line('M38 61H67', ink, 5) + line('M42 61H63', mint, 2) + spark(89, 27, 6, copper),
+    star: shadow + path('M18 54L54 43 92 54V69L55 77 18 69Z', steel) +
+      path('M18 54Q36 46 55 57Q69 47 92 54V65Q73 59 55 72Q39 61 18 65Z', white) +
+      line('M55 57v14M23 58q14 -4 25 2M84 58q-12 -2 -21 3', steel, 1.4) +
+      path('M55 6L62 25 82 27 67 39 70 56 55 47 40 56 43 39 28 27 48 25Z', gold) +
+      path('M55 6V34L28 27 48 25ZM55 34L70 56 67 39 82 27Z', '#ffedaa', 'none') +
+      ball(55, 34, 6, copper, white) + spark(26, 16, 6, teal) + spark(85, 40, 7, copper),
+    surplus: shadow + vessel(56, 64, 28, 7, steel, white) + oval(56, 64, 22, 4, ink) +
+      ray(10, line('M56 8v5', copper, 2.4),56,36) + dot(56, 37, 24, ink, ink) +
+      dot(56, 37, 21, '#593257', gold, 2) + dot(56, 37, 16, red) + dot(56, 37, 12, gold) +
+      path('M60 16L43 39H54L50 58 72 33H60Z', white, ink, 1.4) +
+      line('M27 42H19V56L30 63M85 42H93V56L82 63', ink, 4) + spark(87, 15, 8, red),
+    loop: shadow + frame(30, 57, 47, 14, steel, ink) + line('M41 63h24', mint, 3) +
+      line('M55 40C36 8 15 20 15 39S34 73 55 40 96 9 96 39 75 71 55 40', ink, 13) +
+      line('M55 40C36 8 15 20 15 39S34 73 55 40 96 9 96 39 75 71 55 40', red, 9) +
+      line('M55 40C36 8 15 20 15 39S34 73 55 40 96 9 96 39 75 71 55 40', gold, 3) +
+      line('M46 51L64 29', ink, 13) + line('M46 51L64 29', ice, 8) +
+      ball(29, 21, 6, teal, mint) + ball(82, 58, 6, purple, pink) + spark(57, 39, 7, white),
+    unknown: shadow + dot(56, 42, 32, '#293854', ink) + dot(56, 42, 27, '#352b50', pink) +
+      ray(8, path('M51 8l5 -5 5 5 -1 9 -4 4 -4 -4Z', gold) + line('M56 9v5', red, 2)) +
+      ray(3, oval(56,42,22,10,'none',mint,2)) + dot(56,42,12,purple,white) +
+      spark(56,42,10,white) + ball(39,31,4,red,gold) + ball(73,51,4,red,gold) + spark(96,19,6,red)
+  };
+})();
+function discoveryIcon(key, milestone = false) {
+  if (milestone) return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
+    (key === 'loop' ? '<path d="M8 8.5a4 4 0 1 0 0 7c2.5 0 5.5-7 8-7a4 4 0 1 1 0 7c-2.5 0-5.5-7-8-7z"/>' :
+      '<path d="M4 12h16M12 4v16"/><circle cx="12" cy="12" r="9"/>') + '</svg>';
+  return '<svg viewBox="0 0 112 88" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    DISCOVERY_PLATES[key] + '</svg>';
 }
 const discoveryDate = at => new Date(at).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric'});
 let discoveryFilter = 'all';
@@ -1850,16 +2056,30 @@ function updateDiscoveryButton() {
   const {found, total} = discoveryProgress(game.discoveries);
   setText('discovery-count', found + '/' + total);
 }
-function openDiscoveries() {
+function openDiscoveries(target = '') {
   cancelRelocation();
-  if (!discoveryMenu.hidden) { closeAll(); return; }
+  if (!target && !discoveryMenu.hidden) { closeAll(); return; }
+  if (target) discoveryFilter = DISCOVERIES[target]?.rarity || 'all';
   cancelPlacement(); closeAll(discoveryMenu); discoveryMenu.hidden = false;
   renderDiscoveries(); sound('ui');
+  if (target) {
+    const selector = target.startsWith('milestone:') ? '.milestone-heading' : '[data-discovery="' + target + '"]';
+    const card = discoveryMenu.querySelector(selector);
+    if (card) {
+      card.dataset.revealed = 'true';
+      card.scrollIntoView({block: 'center'});
+    }
+  }
 }
 function discoveryCard(id) {
   const item = DISCOVERIES[id], rarity = RARITIES[item.rarity], found = game.discoveries[id];
-  return '<div class="discovery-card' + (found ? ' found' : ' unknown') + '" style="--rarity:' + rarity.colour + '">' +
-    '<span class="discovery-icon">' + (found ? discoveryIcon(item.icon) : '?') + '</span>' +
+  const number = String(DISCOVERY_IDS.indexOf(id) + 1).padStart(2, '0');
+  const rank = RARITY_ORDER.indexOf(item.rarity) + 1;
+  const identity = found ? ' data-discovery="' + id + '"' : '';
+  return '<div class="discovery-card ' + (found ? 'found' : 'unknown') + '"' + identity + ' style="--rarity:' + rarity.colour + '">' +
+    '<div class="discovery-plate" aria-hidden="true"><span>' + number + '</span>' +
+    (found ? discoveryIcon(item.icon) : '<b class="discovery-lock"></b>') +
+    '<span class="discovery-rank">' + '<i></i>'.repeat(rank) + '</span></div>' +
     '<div class="discovery-title"><strong>' + (found ? item.name : '???') + '</strong><small>' + rarity.name.toUpperCase() + '</small></div>' +
     '<p>' + (found ? item.text : 'Not yet discovered.') + '</p>' +
     (found ? '<b class="discovery-bonus">' + discoveryBonusText(id) + '</b>' : '') +
@@ -1873,14 +2093,16 @@ function renderDiscoveries() {
   const filters = ['all', ...RARITY_ORDER].map(key => {
     const ids = DISCOVERY_IDS.filter(id => key === 'all' || DISCOVERIES[id].rarity === key);
     const have = ids.filter(id => game.discoveries[id]).length;
-    return '<button class="rarity-chip' + (discoveryFilter === key ? ' active' : '') + '" data-action="filter-' + key + '"' +
+    return '<button class="rarity-chip' + (discoveryFilter === key ? ' active' : '') + '" data-action="filter-' + key + '" aria-pressed="' + (discoveryFilter === key) + '"' +
       (key === 'all' ? '' : ' style="--rarity:' + RARITIES[key].colour + '"') + '>' +
       (key === 'all' ? 'ALL' : RARITIES[key].name.toUpperCase()) + ' ' + have + '/' + ids.length + '</button>';
   }).join('');
   const shown = DISCOVERY_IDS.filter(id => discoveryFilter === 'all' || DISCOVERIES[id].rarity === discoveryFilter);
   discoveryMenu.innerHTML = heading('Scientific discoveries', RARITIES.epic.colour) + '<div class="panel-body">' +
     '<div class="tech-header"><h2>Discoveries</h2><span>DISCOVERIES: ' + found + ' / ' + total + '</span></div>' +
-    '<p>Found at random while splitting atoms by hand, running reactors and finishing research. Each one\'s bonus works from the moment it is found.</p>' +
+    '<p>Split atoms by hand, run reactors or finish research for a chance to make a discovery. ' +
+    (Object.values(game.worlds).some(floor => labCount(floor)) ? 'Extraordinary experiments can also reveal one. ' : '') +
+    'Bonuses apply immediately.</p>' +
     '<p class="keep-legend"><span class="keep-tag">TEMPORARY</span> Resets with Scientific Legacy' + (legacyKnown() ? '' : ', a fresh start for a lasting bonus that opens later') +
     '. <span class="keep-tag permanent">PERMANENT</span> Survives Scientific Legacy.</p>' +
     '<div class="rarity-filter">' + filters + '</div><div class="discovery-grid">' + shown.map(discoveryCard).join('') + '</div>' + milestoneStrip() + '</div>';
@@ -1903,9 +2125,21 @@ function fusionStrip() {
 /* The notice: one at a time, small, at the bottom right, in the rarity's
    colour. Several found together wait their turn. */
 const discoveryQueue = [];
-let discoveryShowing = false;
+let discoveryShowing = null, discoveryTimer = null;
+// A different plant has a different collection. Changing floors keeps it.
+function clearDiscoveryNotices() {
+  clearTimeout(discoveryTimer);
+  discoveryTimer = discoveryShowing = null;
+  discoveryQueue.length = 0;
+  discoveryFilter = 'all';
+  discoveryMenu.replaceChildren();
+  const note = $('discovery-note');
+  note.hidden = true;
+  note.replaceChildren();
+}
 function discoveryFound(id, floor) {
   discoveryQueue.push(id);
+  updateVentureReward();
   updateDiscoveryButton();
   renderDiscoveries();
   saveGame();
@@ -1913,25 +2147,30 @@ function discoveryFound(id, floor) {
 }
 function showNextDiscovery() {
   const id = discoveryQueue.shift(), note = $('discovery-note');
-  if (!id) { discoveryShowing = false; note.hidden = true; return; }
-  discoveryShowing = true;
+  discoveryShowing = id || null;
+  if (!id) { discoveryTimer = null; note.hidden = true; return; }
   // A fusion milestone (2.7) uses the same notice, in the tokamak's violet.
   const milestone = id.startsWith('milestone:') ? id.slice(10) : '';
   const words = milestone ? {heading: 'FUSION MILESTONE', name: FUSION_MILESTONES[milestone].name, rarity: 'SCIENTIFIC FIRST', colour: MACHINES.tokamak.color,
     line: FUSION_MILESTONES[milestone].text + ' ' + FUSION_MILESTONES[milestone].reward, keep: 'Kept for good, through Scientific Legacy.'} : discoveryNotice(id);
   note.style.setProperty('--rarity', words.colour);
   note.classList.toggle('milestone', !!milestone);
-  note.innerHTML = '<span class="discovery-icon">' + discoveryIcon(milestone ? (milestone === 'sustained' ? 'loop' : 'surplus') : DISCOVERIES[id].icon) + '</span><div><small>' + words.heading +
+  note.innerHTML = '<span class="discovery-icon">' + discoveryIcon(milestone ? (milestone === 'sustained' ? 'loop' : 'surplus') : DISCOVERIES[id].icon, !!milestone) + '</span><div><small>' + words.heading +
     '</small><strong>' + words.name + '</strong><b>' + words.rarity + '</b><span>' + words.line + '</span>' +
     // Scientific Legacy goes unnamed until the player has met it (2.9.2).
     (milestone || legacyKnown() ? '<em>' + words.keep + '</em>' : '') + '</div>';
   note.hidden = false;
   note.classList.remove('arrive'); void note.offsetWidth; note.classList.add('arrive');
   sound(milestone ? 'research' : 'discover');
-  setTimeout(showNextDiscovery, milestone ? 8000 : 5600);
+  discoveryTimer = setTimeout(showNextDiscovery, milestone ? 8000 : 5600);
 }
-$('discovery-button').addEventListener('click', openDiscoveries);
-$('discovery-note').addEventListener('click', () => { openDiscoveries(); });
+$('discovery-button').addEventListener('click', () => openDiscoveries());
+$('discovery-note').addEventListener('click', () => {
+  // Clear the view of the new card. Keep the timer for any queued finds.
+  if (!discoveryShowing || $('discovery-note').hidden) return;
+  $('discovery-note').hidden = true;
+  openDiscoveries(discoveryShowing);
+});
 
 /* Fusion reactors (2.7, 2.8): one control panel for the experimental
    tokamak and the commercial fusion reactor. */
@@ -2278,6 +2517,7 @@ function fabricatorPanel(b) {
   return stats([['STATUS', 'fab-status', 'Idle'], ['DRAWING', 'fab-draw', '0 kW'], ['IN STOCK', 'fab-stock', '0']]) +
     '<span class="section-label">CURRENT BATCH · <b id="fab-current">None</b></span><div class="storage-meter"><i id="fab-progress"></i></div>' +
     '<div class="inline-status" id="fab-progress-text"></div><div class="inline-status iso-next" id="fab-next" hidden></div>' +
+    '<div id="fab-order" hidden></div>' +
     '<span class="section-label">PRODUCTION</span><div class="mode-switch two" role="group" aria-label="Production mode">' +
     '<button data-action="fab-mode-single" id="fab-mode-single">SINGLE BATCH</button><button data-action="fab-mode-continuous" id="fab-mode-continuous">CONTINUOUS</button></div>' +
     '<span class="section-label">COMPONENT</span><div class="recipe-list">' + recipes + '</div><p class="mode-text" id="fab-use"></p>' +
@@ -2298,9 +2538,12 @@ function updateFabricatorPanel(b) {
     (b.hold === 'inputs' ? 'waiting for its materials.' : b.status === 'paused' ? 'paused.' : supply <= .001 ? 'waiting for electricity.' : 'beginning.') :
     Math.floor(share * 100) + '% · ' + energyText(b.progress) + ' of ' + energyText(batch) + ' · ' +
     formatTime(Math.ceil(Math.max(0, batch - b.progress) / productionRate(state, r))) + ' left at full power');
-  $('fab-next').hidden = idle || (!b.next && !b.repeat);
+  $('fab-order').hidden = !b.batchesLeft;
+  if (b.batchesLeft) setText('fab-order', 'Fixed order · ' + batchCount(b.batchesLeft) + ' left including this one. ' +
+    'Changing mode or recipe cancels the remaining order.');
+  $('fab-next').hidden = idle || (!b.next && !b.repeat && b.batchesLeft <= 1);
   setText('fab-next', 'NEXT BATCH · ' + COMPONENTS[b.next || b.recipe].name + (b.next ? ' · chosen, after this batch' : ''));
-  for (const [key, on] of [['single', !b.repeat], ['continuous', b.repeat]]) {
+  for (const [key, on] of [['single', !b.repeat && !b.batchesLeft], ['continuous', b.repeat]]) {
     $('fab-mode-' + key).classList.toggle('active', on); $('fab-mode-' + key).setAttribute('aria-pressed', String(on));
   }
   for (const key of COMPONENT_KEYS) {
@@ -2332,7 +2575,7 @@ function fabricatorAction(what) {
     const begun = b.progress > 0;
     changed = stopComponent(state, b);
     if (changed && begun) toast('Batch stopped · its materials are back in stock, its electricity is not refunded');
-  } else if (what === 'mode-single' || what === 'mode-continuous') changed = b.repeat !== (what === 'mode-continuous') && setComponentRepeat(b, what === 'mode-continuous');
+  } else if (what === 'mode-single' || what === 'mode-continuous') changed = (b.batchesLeft || b.repeat !== (what === 'mode-continuous')) && setComponentRepeat(b, what === 'mode-continuous');
   if (!changed) return;
   sound('ui'); updateMachine(); saveGame();
 }
@@ -2782,7 +3025,7 @@ function processorMarkup(plan) {
 function openLineOption(key) {
   if (materialsMenu.hidden) return;
   const step = nextPartsStep(game);
-  const option = step && processorOptions(game, partsPlan(game, step));
+  const option = step && processorOptions(game, {batches: partsOrders(game, step, partsPlan(game, step)).work});
   if (!option?.kind || key !== lineOptionKey(option)) {
     materialsSignature = ''; renderMaterials(); toast('The parts plan has changed. Check the new figures.'); return;
   }
@@ -2790,40 +3033,296 @@ function openLineOption(key) {
   if (option.kind === 'preview') beginPlacement('fabricator');
   else openMachine(option.id);
 }
+// Three original cutaways for the parts list. Draw them only when it changes.
+const PART_SYMBOLS = {
+  panels: [19, 13, 7].map(y => '<g transform="translate(0 ' + y + ')"><path fill="#649c9b" d="M4 5l13 5 13-5v4l-13 5L4 9Z"/><path fill="#b5e7db" d="M4 5l13-5 13 5-13 5Z"/><path d="M17 10v4M11 3l12 4"/></g>').join(''),
+  precision: '<path stroke-width="3" d="M7 4v26M13 4v26M20 4v26M26 4v26M4 8h26M4 14h26M4 20h26M4 26h26"/><rect fill="#84b5d5" x="6" y="6" width="22" height="22" rx="4"/><rect fill="#f5fbff" x="10" y="10" width="14" height="14" rx="2"/><path fill="#ffc35b" d="m17 12 5 5-5 5-5-5Z"/>',
+  modules: '<path fill="#63849d" d="M5 9l12-5 12 5v17l-12 5-12-5Z"/><path fill="#a9cae0" d="M5 9l12 5v17L5 26Z"/><path fill="#f5fbff" d="M5 9l12 5 12-5-12-5Z"/><path stroke="#274356" stroke-width="5" d="M10 15v8M15 17v8M22 17v8M26 15v8"/><path stroke="#fa9845" stroke-width="2.4" d="M10 15v8M15 17v8M22 17v8M26 15v8"/><ellipse fill="#ffcd58" cx="17" cy="9" rx="5" ry="2.2"/>'
+};
+const batchCount = n => n + (n === 1 ? ' batch' : ' batches');
+// Refresh the meters in place. The order buttons must stay underneath
+// a pointer while the current batches draw electricity.
+const planMeters = [];
+let partWaitCost = 0, partWaitAt = -1;
+let workQuote = null, workAt = -1;
+function quoteForMaterials(step) {
+  const plan = partsPlan(game, step), schedule = partsOrders(game, step, plan);
+  const fixed = workshopPlan(game);
+  const {offer, hold, seconds} = fixed;
+  const expansion = !plan.ready && !Object.values(schedule.work).some(Boolean) && workshopExpansion(game, fixed);
+  const funding = !plan.ready ? partsFunding(game) : null;
+  // A paid batch can overtake a remote one between stock changes. Change
+  // the buttons only when the resulting assignment or warning changes.
+  const key = [schedule.orders.map(o => o.token).join('/'), offer?.token, expansion?.token, funding?.target.key,
+    hold?.site, hold?.id, hold?.key, hold?.reason, !!seconds, Number.isFinite(seconds)].join('|');
+  return {plan, schedule, offer, hold, seconds, funding, expansion, key};
+}
+function workMarkup({offer, hold, seconds, funding, expansion}) {
+  const rows = [];
+  if (funding) {
+    const {target} = funding;
+    const what = target.kind === 'research' ? 'Research' : 'Build';
+    rows.push('<button class="work-funds" data-action="fund-open"><span><b>' + what + ' · ' + target.name +
+      '</b><small>Flux at current sales</small></span><span><b id="work-funding"></b><small>Flux plan ›</small></span></button>');
+  }
+  if (hold) {
+    const name = (ISOTOPES[hold.key] || COMPONENTS[hold.key]).name;
+    const reason = {reactor: 'needs a running reactor', power: 'needs power', inputs: 'needs inputs', storage: 'needs storage'}[hold.reason];
+    rows.push('<button class="work-hold" data-action="work-hold-' + hold.site + '-' + hold.id + '">' +
+      name + ' on ' + siteName(hold.site) + ' ' + reason + '. <b>Inspect ›</b></button>');
+  }
+  if (expansion) {
+    rows.push('<section class="work-share work-expand" aria-label="Extra processor"><b>' +
+      COMPONENTS[expansion.key].name + ' · ' + siteName(expansion.site) + '</b>' +
+      '<small>Build here, then choose Share work. Times assume full power.</small>' +
+      '<div class="work-times"><span>Now</span><i><i></i></i><b id="work-current"></b>' +
+      '<span>With one more</span><i><i id="work-extra-bar"></i></i><b id="work-extra"></b></div>' +
+      action('Preview processor', 'work-expand-' + expansion.token, {right: money(expansion.price, 0), full: true}) +
+      '<small>Only placement costs Flux. Both lines draw power while running.</small></section>');
+  }
+  if (!offer && seconds) rows.push('<p class="work-total">Fixed orders · ' +
+    (Number.isFinite(seconds) ? '<b id="work-finish"></b> at full power' : 'Check inputs, auto sell and power for a finish time.') + '</p>');
+  if (offer) {
+    const {site, key, jobs, token} = offer;
+    const destinations = jobs.map(j => batchCount(j.count) + ' to ' + siteName(j.site));
+    const move = jobs.length === 1 && jobs[0].site === site ? batchCount(jobs[0].count) + ' to an idle processor on ' +
+      siteName(site) : listText(destinations);
+    rows.push('<section class="work-share" aria-label="Share order"><b>' + COMPONENTS[key].name +
+      '</b><small>Move ' + move + '. The current batch stays put.</small>' +
+      '<div class="work-times"><span>Current order</span><i><i></i></i><b id="work-before"></b>' +
+      '<span>Shared</span><i><i id="work-bar"></i></i><b id="work-after"></b></div>' +
+      action('Share work', 'share-work-' + token, {right: '<b id="work-saving"></b>', full: true}) +
+      '<small>At full power. Same inputs and energy, drawn sooner.</small></section>');
+  }
+  return rows.join('');
+}
+function updateWorkQuote() {
+  if (!workQuote) return;
+  const {offer, seconds, funding, expansion} = workQuote;
+  if (expansion) {
+    setText('work-current', formatTime(expansion.before));
+    setText('work-extra', formatTime(expansion.after));
+    setWidth('work-extra-bar', 100 * expansion.after / expansion.before);
+  }
+  if (funding) setText('work-funding', waitLabel(funding.seconds));
+  if (offer) {
+    setText('work-before', formatTime(offer.before));
+    setText('work-after', formatTime(offer.after));
+    setWidth('work-bar', 100 * offer.after / offer.before);
+    setText('work-saving', 'Save ' + formatTime(offer.before - offer.after));
+  } else if (seconds && Number.isFinite(seconds)) setText('work-finish', formatTime(seconds));
+}
+function previewWorkLine(key) {
+  if (materialsMenu.hidden) return;
+  const step = nextPartsStep(game);
+  const expansion = step && quoteForMaterials(step).expansion;
+  if (!expansion || key !== 'work-expand-' + expansion.token) {
+    materialsSignature = ''; renderMaterials(); toast('The order has changed. Check the figures.'); return;
+  }
+  switchWorld(expansion.site);
+  beginPlacement('fabricator');
+  if (placement === 'fabricator') { planningProcessor = true; suggestPlanTile(); }
+}
+function inspectWork(key) {
+  if (materialsMenu.hidden) return;
+  const {hold} = workshopPlan(game);
+  if (!hold || key !== 'work-hold-' + hold.site + '-' + hold.id) {
+    materialsSignature = ''; renderMaterials(); return;
+  }
+  switchWorld(hold.site); openMachine(hold.id);
+}
+function runLinesMarkup() {
+  const rows = [];
+  planMeters.length = 0;
+  for (const site in game.worlds) {
+    const floor = game.worlds[site];
+    for (const b of floor.buildings) {
+      if (b.type !== 'fabricator' || (!b.batchesLeft && !(b.status === 'running' && b.recipe === 'modules'))) continue;
+      const id = 'order-line-' + site + '-' + b.id;
+      const mode = b.batchesLeft ? batchCount(b.batchesLeft) + ' left' : b.repeat ? 'Continuous' : 'Single batch';
+      const next = b.next && (b.repeat || b.batchesLeft) ? ' · then ' + COMPONENTS[b.next].name.toLowerCase() : '';
+      rows.push('<button class="order-line" data-action="' + id + '"><span><b>' + COMPONENTS[b.recipe].name +
+        '</b> · ' + WORLDS[site].name + '<small>' + mode + next + '</small></span><span id="' + id +
+        '-state"></span><i aria-hidden="true"><i id="' + id + '-meter"></i></i></button>');
+      planMeters.push({floor, b, meter: id + '-meter', label: id + '-state'});
+    }
+  }
+  return rows.length ? '<div class="order-lines">' + rows.join('') + '</div>' : '';
+}
+function updatePlanMeters() {
+  if (partWaitCost && (partWaitAt < 0 || currentTime - partWaitAt >= 1)) {
+    const wait = fluxWaitText(game, partWaitCost);
+    setText('plan-wait', money(partWaitCost - game.bank.flux, 0) + ' to go · ' + (wait || 'No net income'));
+    partWaitAt = currentTime;
+  }
+  for (const {floor, b, meter, label} of planMeters) {
+    const full = componentBatchEnergy(b.recipe);
+    const draw = productionRate(floor, COMPONENTS[b.recipe]) * floorShare(floor) * (b.supply ?? 1);
+    const remaining = Math.ceil((full - b.progress) / draw);
+    setWidth(meter, 100 * b.progress / full);
+    setText(label, b.status === 'paused' ? 'Paused' : fabricatorHold(floor, b) ? 'Needs inputs' :
+      draw > 0 ? formatTime(remaining) + ' this batch' : 'Needs power');
+  }
+}
+function openOrderLine(key) {
+  if (materialsMenu.hidden) return;
+  for (const {floor, b} of planMeters) {
+    if (key !== 'order-line-' + floor.world + '-' + b.id || !floor.buildings.includes(b)) continue;
+    switchWorld(floor.world);
+    openMachine(b.id);
+    return;
+  }
+}
+function partStock(bill, stock) {
+  const marks = Object.keys(bill).map(key => {
+    const have = stock[key], want = bill[key], ready = have >= want;
+    return '<div class="part-tally' + (ready ? ' complete' : '') + '"><svg viewBox="0 0 34 34" stroke="#284559" stroke-width="1.35" stroke-linejoin="round" aria-hidden="true">' +
+      PART_SYMBOLS[key] + '</svg><span>' + COMPONENTS[key].name + '<b>' + have + ' / ' + want + (ready ? ' ✓' : '') +
+      '</b></span><i aria-hidden="true"><i style="width:' + Math.min(100, have * 100 / want) + '%"></i></i></div>';
+  }).join('');
+  return '<div class="part-stock">' + marks + '</div>';
+}
+function batchButtons(orders) {
+  const actions = orders.map(({key, count, jobs, token, seconds}) => {
+    const sites = [...new Set(jobs.map(j => WORLDS[j.site].name))];
+    const places = jobs.length + (jobs.length === 1 ? ' processor' : ' processors') + ' · ' + sites.join(', ');
+    const changing = [...new Set(jobs.filter(j => j.active && j.recipe !== key).map(j => COMPONENTS[j.recipe].name.toLowerCase()))];
+    const detail = seconds ? 'At full power with all inputs available.' : !count ? 'Keep precision components for construction. No further modules will start.' :
+      (changing.length ? 'Switch from ' + listText(changing) + ' after any current batch.' : 'Stops when the order is complete.');
+    const label = count ? 'Order ' + batchCount(count) : jobs.some(j => j.begun) ? 'Finish and stop' : 'Stop repeating';
+    return '<div class="batch-row"><div><b>' + COMPONENTS[key].name + '</b>' +
+      '<small>' + places + '</small><small>' + detail + '</small></div>' +
+      action(label, 'run-parts-' + token, seconds ? {right: formatTime(seconds)} : {}) + '</div>';
+  });
+  return actions.length ? '<div class="batch-orders">' + actions.join('') + '</div>' : '';
+}
+function aheadMarkup(first) {
+  const ahead = buildAhead(game, first);
+  if (!ahead) return '';
+  const {second, next, spare, plan, schedule, waiting} = ahead;
+  const name = MACHINES[second.key].name + (second.at ? ' on ' + siteName(second.at) : '');
+  const missing = ISOTOPE_KEYS.filter(key => plan.missing[key]).map(key => plan.missing[key] + ' ' + ISOTOPES[key].name);
+  const job = schedule.orders.length > 0;
+  const needsLine = !job && !waiting && COMPONENT_KEYS.some(key => schedule.work[key]);
+  const icon = done(state, MACHINES[second.key].tech) ? second.key : 'fabricator';
+  const note = plan.ready ? 'Both buildings have all their parts.' :
+    'Spare stock after the current build. Only idle processors take these orders.';
+  return '<section class="ahead-plan" aria-label="Build ahead"><div class="ahead-title"><canvas aria-hidden="true" data-machine="' +
+    icon + '"></canvas><div><span class="section-label">BUILD AHEAD</span><strong>' + name + '</strong><small>' + note +
+    '</small></div></div>' + (plan.ready ? '' : partStock(next, spare) +
+    (waiting ? '<p>Finish the extra precision components before ordering modules.</p>' : '') +
+    (missing.length ? '<p>Still needed from isotope labs · ' + missing.join(' · ') + '</p>' : '') +
+    (plan.atRisk.length ? '<p class="plan-warning">Check KEEP for ' + listText(plan.atRisk.map(key => ISOTOPES[key].name)) + ' before auto sell uses these inputs.</p>' : '') +
+    batchButtons(schedule.orders) +
+    (needsLine ? '<p>Free a processor or check the orders above.</p>' : '') +
+    (job ? '<small>Orders use shared stock as each batch starts. Parts are counted here but are not locked.</small>' : '')) + '</section>';
+}
+function partsOrderMarkup(plan, {orders, booked, pending}) {
+  const assigned = [];
+  for (const key of COMPONENT_KEYS) {
+    if (booked[key]) assigned.push(batchCount(booked[key]) + ' of ' + COMPONENTS[key].name.toLowerCase());
+    if (pending.has(key)) assigned.push(COMPONENTS[key].name + ' paused or queued');
+  }
+  return partStock(plan.bill, game.components) + workMarkup(workQuote) + batchButtons(orders) + runLinesMarkup() +
+    (assigned.length ? '<p><b>Queued after current batches</b> · ' + assigned.join(' · ') + '</p>' : '') +
+    (orders.length ? '<small>Orders finish any batch under way first. Each new batch waits for its inputs and electricity. Change the mode on a processor to end its order.</small>' : '');
+}
+function runPartsOrder(token, sharing = false) {
+  if (materialsMenu.hidden) return;
+  const accepted = sharing ? shareWork(game, token) : placePartsOrder(game, token);
+  materialsSignature = '';
+  renderMaterials();
+  if (!accepted) { toast('The parts plan changed. Check the updated order.'); return; }
+  sound('ui'); toast(sharing ? 'Order shared · processors stop when finished' : 'Order set · the selected processors will stop automatically');
+  saveGame();
+}
+function planBuildSite(step) {
+  // Leave the location of a fusion investment to the player.
+  return step.at || MACHINES[step.key].world || game.current;
+}
+function previewPlanBuild(key) {
+  if (materialsMenu.hidden) return;
+  const step = nextPartsStep(game), site = step && planBuildSite(step);
+  if (!step || key !== step.key + '-' + site || constructionBlocker(game.worlds[site], step.key) ||
+      game.bank.flux < constructionPrice(game, step.key)) {
+    materialsSignature = ''; renderMaterials(); toast('The parts plan changed. Check the current build.'); return;
+  }
+  switchWorld(site);
+  beginPlacement(step.key);
+  if (placement) suggestPlanTile();
+}
+// A site usually opens over the reactor in the middle of the plant.
+// Look around the visible centre for a free footprint, favouring a spot
+// in front of the machines. The normal pointer and arrow keys take over.
+function suggestPlanTile() {
+  const half = MACHINES[placement].size / 2;
+  const cx = width * .5, cy = hudHeight + (height - hudHeight) * .55;
+  const [wx, wy] = world(cx, cy).map(v => Math.round(v - half));
+  let distance = Infinity;
+  for (let x = wx - 10; x <= wx + 10; x++) for (let y = wy - 10; y <= wy + 10; y++) {
+    const [px, py] = screen(x + half, y + half);
+    const d = (px - cx) ** 2 + (py - cy) ** 2;
+    if (d >= distance || validPlacement(state, placement, x, y, occupancy)) continue;
+    distance = d;
+    placementTile = [x, y];
+  }
+}
 function partsPlanMarkup(step) {
   if (!step) return '';
-  const plan = partsPlan(game, step);
+  const {plan, schedule, hold} = workQuote;
   const title = MACHINES[step.key].name + (step.at ? ' on ' + siteName(step.at) : '');
-  const lines = [];
-  if (plan.ready) lines.push('<p>All parts are in stock.</p>');
-  else {
-    const jobs = COMPONENT_KEYS.filter(key => plan.batches[key]).map(key =>
-      plan.batches[key] + ' × ' + COMPONENTS[key].name.toLowerCase());
+  const lines = [partsOrderMarkup(plan, schedule)];
+  if (plan.ready) {
+    const site = planBuildSite(step), cost = constructionPrice(game, step.key);
+    const reason = constructionBlocker(game.worlds[site], step.key);
+    lines.push('<p>All parts are in stock.</p>');
+    if (reason) lines.push('<small>' + reason + '</small>');
+    else if (game.bank.flux >= cost) lines.push(action('Preview on ' + siteName(site), 'plan-build-' + step.key + '-' + site,
+      {right: money(cost, 0), type: 'alt', full: true}));
+    else {
+      partWaitCost = cost;
+      lines.push('<small id="plan-wait"></small>' +
+        action('View Flux plan', 'fund-open', {right: 'Build cost · ' + money(cost, 0), type: 'alt', full: true}));
+    }
+    lines.push(aheadMarkup(step));
+  } else {
+    const jobs = COMPONENT_KEYS.filter(key => schedule.work[key]).map(key =>
+      schedule.work[key] + ' × ' + COMPONENTS[key].name.toLowerCase());
     const feed = ISOTOPE_KEYS.filter(key => plan.missing[key]).map(key =>
       plan.missing[key] + ' ' + ISOTOPES[key].name + ' (' + plan.labBatches[key] + ' ' + (plan.labBatches[key] === 1 ? 'batch' : 'batches') + ')');
     if (jobs.length) lines.push('<p><b>New processor batches</b><br>' + jobs.join(' · ') + '</p>');
     if (feed.length) lines.push('<p><b>Extra isotopes</b><br>' + feed.join(' · ') + '</p>');
-    else lines.push('<p>' + (jobs.length ? 'Enough isotope supply for these batches.' : 'The batches under way cover the remaining parts.') + '</p>');
+    else if (!hold && jobs.length) lines.push('<p>Enough isotope supply for these batches.</p>');
+    else if (!hold && !workQuote.seconds) lines.push('<p>Remaining parts are in production.</p>');
     if (plan.atRisk.length) lines.push('<p class="plan-warning">Check KEEP for ' +
       listText(plan.atRisk.map(key => ISOTOPES[key].name)) + '. Auto sell could use these inputs.</p>');
     lines.push('<small>Includes inputs for modules. Counts stock and batches already running on all sites. Nothing is reserved.</small>');
-    lines.push(processorMarkup(plan));
+    if (jobs.length) lines.push(processorMarkup({batches: schedule.work}));
   }
   return '<section class="parts-plan" aria-label="Parts plan"><span class="section-label">NEXT BUILD · PARTS PLAN</span>' +
-    '<strong>' + title + '</strong><small>Build cost in parts · ' + partsText(plan.bill) + '</small>' + lines.join('') + '</section>';
+    '<strong>' + title + '</strong>' + lines.join('') + '</section>';
 }
 function planSignature(step) {
   if (!step) return '';
-  let key = step.key + '/' + (step.at || '') + '/' + (game.bank.flux >= constructionPrice(game, 'fabricator'));
+  const site = planBuildSite(step);
+  let key = step.key + '/' + site + '/' + (game.bank.flux >= constructionPrice(game, 'fabricator')) +
+    '/' + (game.bank.flux >= constructionPrice(game, step.key)) + '/' + game.done.length + '/' + !!game.milestones.positive;
   for (const id in game.worlds) {
     const floor = game.worlds[id];
     key += '/' + id + '/' + floorShare(floor) + '/' + processorSupply(floor);
     for (const b of floor.buildings) {
-      if (b.type === 'fabricator') key += '/' + b.id + ':' + processorIssue(floor, b);
+      if (b.type === 'fabricator') key += '/' + b.id + ':' + processorIssue(floor, b) +
+        ':' + b.recipe + ':' + b.next + ':' + b.repeat + ':' + b.batchesLeft;
       if ((b.type === 'fabricator' || b.type === 'isotope') && b.status === 'running' && b.progress > 0) key += '/' + b.recipe;
     }
   }
   return key;
+}
+function factoryNotice() {
+  const speed = productionSpeed(state);
+  if (speed === 1) return '';
+  return '<div class="factory-boost"><b>Production ×' + Number(speed.toFixed(4)) +
+    '</b><span>Isotope labs and materials processors run at this speed with enough power. Energy per batch stays the same.</span></div>';
 }
 function renderMaterials() {
   if (materialsMenu.hidden) return;
@@ -2832,8 +3331,19 @@ function renderMaterials() {
   const step = nextPartsStep(game);
   const signature = planSignature(step) + '|' + componentSignature() + '|' + fuelSignature() + '|' + marketMinute(time) + '|' + ISOTOPE_KEYS.map(key => game.materials[key] + ':' + orderSignature(key)).join('|') + '|' + isotopeCapacity(state) + '|' +
     stores.map(({b}) => b.level + ':' + (upgradeInfo(state, b)?.cost <= game.bank.flux)).join(',');
-  if (signature === materialsSignature) return;
+  const refresh = signature !== materialsSignature || workAt < 0 || currentTime - workAt >= 1;
+  const lastKey = workQuote?.key;
+  if (refresh) {
+    workQuote = step ? quoteForMaterials(step) : null;
+    workAt = currentTime;
+  }
+  if (signature === materialsSignature && lastKey === workQuote?.key) {
+    if (refresh) updateWorkQuote();
+    updatePlanMeters(); return;
+  }
+  planMeters.length = 0;
   materialsSignature = signature;
+  partWaitCost = 0; partWaitAt = -1;
   const rows = ISOTOPE_KEYS.map(key => {
     const item = ISOTOPES[key], owned = game.materials[key], price = isotopePrice(game, key, time);
     const sell = [[1, '1'], [10, '10'], [Infinity, 'all']].map(([count, label]) => {
@@ -2853,6 +3363,7 @@ function renderMaterials() {
   const isotopes = isotopesShown();
   materialsMenu.innerHTML = heading('Materials', MACHINES.isotope.color) + '<div class="panel-body">' +
     '<div class="tech-header"><h2>Materials</h2><span>' + (isotopes ? 'COLLECTION VALUE ' + money(materialsValue(game), 0) : fuelShown() ? 'FUSION FUEL' : 'COMPONENTS') + '</span></div>' +
+    factoryNotice() +
     partsPlanMarkup(step) +
     (isotopes ? '<p>Isotopes made by isotope laboratories on every floor, kept in one stock for the whole plant. Keep them, or sell them for Flux at the price shown on each button. Prices change once a minute, wandering up to a quarter either side of the base price and always drifting back towards it. The charts show the last hour. An automatic sell order sells everything above its reserve whenever the price is at or above its minimum, checked every ' + ISOTOPE_ORDERS.interval + ' seconds, on every floor and while the game is closed.</p>' +
     // Late on, an isotope laboratory's sales are a fraction of a per cent of
@@ -2860,6 +3371,9 @@ function renderMaterials() {
     (done(state, 'materialProcessing') ? '<p>Now that materials processors can be built, isotopes matter mainly as their inputs for components: a laboratory\'s sales are small beside a large plant\'s electricity.</p>' : '') +
     '<p class="keep-legend"><span class="keep-tag">TEMPORARY</span> Lost if you begin again with Scientific Legacy. Isotope sales are not electricity sales: they do not count towards Legacy or programme objectives.</p>' +
     storageMarkup(stores) + '<div class="material-list">' + rows + '</div>' : '') + componentMarkup() + fuelMarkup() + '</div>';
+  for (const canvas of materialsMenu.querySelectorAll('.ahead-title canvas')) drawPreview(canvas, canvas.dataset.machine);
+  updateWorkQuote();
+  updatePlanMeters();
   if (isotopes) for (const key of ISOTOPE_KEYS) drawMaterialChart(key, time);
 }
 /* An isotope's automatic sell order: on or off, the lowest price it takes,
@@ -2966,31 +3480,63 @@ function openLegacy() {
   legacyConfirming = false; legacySignature = ''; legacyOrder.length = 0; legacyBranch = 'core'; legacyMenu.scrollTop = 0;
   renderLegacy(); sound('ui');
 }
+// Keep the two sources separate. A disconnected network can show a
+// potential reward, but only a live link contributes to the reset offer.
+function legacyReceipt(sales, pending, linked) {
+  const rule = ECONOMY.networkReward, bonus = pending - sales, available = legacyLinkReward(sales);
+  if (!networkRewardUnlocked(game)) return '<div class="legacy-receipt"><div><span>Electricity sales</span><b>+' +
+    sales + ' PT</b></div><small>From rank ' + rule.rank + ', a linked teleport network adds up to ' + rule.limit +
+    ' points when you begin again.</small></div>';
+  const label = linked ? 'Network linked' : 'Network offline';
+  const hint = linked ? 'Keep the link until you begin again.' :
+    (available ? 'Charge the hub and a terminal to add ' + available + ' more.' : 'Charge the hub and a terminal to qualify.');
+  const markers = Array.from({length: rule.limit}, (_, i) =>
+    '<i class="' + (i < bonus ? 'paid' : i < available ? 'potential' : '') + '"></i>').join('');
+  return '<div class="legacy-receipt' + (linked ? ' linked' : '') + '">' +
+    '<div><span>Electricity sales</span><b>+' + sales + ' PT</b></div>' +
+    '<div><span>' + label + '</span><b>+' + bonus + ' PT</b></div>' +
+    '<div class="legacy-meter" aria-hidden="true">' + markers + '</div>' +
+    '<small>Earn 1 extra point for every ' + rule.perPoint + ' sales points this run, up to ' + rule.limit + '. ' + hint + '</small></div>';
+}
+function finalPerkHints(preview, pending) {
+  const line = (label, shop, keys) => {
+    if (!keys.length) return '';
+    const price = perkCost(shop, keys[0]);
+    const same = keys.every(key => perkCost(shop, key) === price);
+    const cost = same ? ' · ' + price + ' PT' + (keys.length > 1 ? ' each' : '') : '';
+    const names = keys.map(key => PERKS[key].name + (same ? '' : ' (' + perkCost(shop, key) + ' PT)'));
+    return '<div class="legacy-finals"><b>' + label + cost + '</b><br>' + names.join(' · ') + '</div>';
+  };
+  const {planned, now, next, later} = finalPerkChoices(game, preview, pending);
+  if (preview) return line('Add to this plan', preview, planned);
+  return line('Buy now', game, now) + (next ? line('Plan for next run', next, later) : '');
+}
 function renderLegacy() {
-  const legacy = game.legacy, pending = legacyPending(game);
+  const legacy = game.legacy, pending = legacyPending(game), sales = legacySalesPending(game), linked = networkLinked(game);
+  const target = !legacyConfirming && linked && finalPerkTarget(game);
   // The figures as the panel prints them (2.9.2), not to the unit.
-  const signature = [pending, legacyBranch === 'science' && !legacyConfirming && perkBlocker(game, 'rTheory'), legacyBranch, legacy.rank, legacy.points, legacy.total, legacyOrder.join(), legacyConfirming, game.done.length, JSON.stringify(legacy.perks), money(materialsValue(game), 0),
+  const signature = [pending, sales, linked, !legacyConfirming && perkBlocker(game, 'rTheory'), legacyBranch, legacy.rank, legacy.points, legacy.total, legacyOrder.join(), legacyConfirming, game.done.length, JSON.stringify(legacy.perks), money(materialsValue(game), 0),
     gramsText(game.fuel.deuterium), gramsText(game.fuel.tritium), amount(componentTotal()), Object.keys(game.worlds).length, anyFloorHas(game, 'fusionplant'), !!hubOf(game),
     !!game.milestones.sustained, !!game.milestones.positive, FUSION_EXPERIMENT_KEYS.some(key => game.fusionExperiments.levels[key]), legacyReady(game)].join('|');
   if (signature !== legacySignature) {
     legacySignature = signature;
-    // 'Nothing yet.' alone: the line below says how much more earns the next
-    // point, which is a few per cent of a long run, not a whole run (beta).
     const readyAt = legacyReadyAt(game), later = legacy.resets > 0;
-    const goldText = legacyReady(game) ? '' : '. The LEGACY button turns gold ' + (pending < readyAt ? 'from +' + readyAt + ', about a fifth more income' : '') +
-      (later && !networkLinked(game) ? (pending < readyAt ? ', and ' : '') + 'once your teleport network links a second site: a run earns its points fastest near the end' : '') + '.';
+    const goldText = legacyReady(game) ? '' : '. Gold at +' + readyAt + ' points' +
+      (later && !linked ? ' with two linked sites' : '') + '.';
     const offer = pending ?
       '<strong>+' + pending + ' point' + (pending === 1 ? '' : 's') + '</strong> · bonus rises from ' + percent(legacyBonus(game)) +
-        ' to ' + percent(legacyBonus(game, pending)) + goldText :
-      'Nothing yet.';
-    // Points come long before a run's content is used up (beta): say what is
-    // still ahead, and that waiting costs no points.
+        ' to ' + percent(legacyBonus(game, pending)) + goldText : 'Nothing yet.';
+    const receipt = linked || later || done(state, 'tokamakDesign') ? legacyReceipt(sales, pending, linked) : '';
     const ahead = [!game.worlds.seren && 'Dogger Park', !game.worlds.corran && 'the Gobi Desert', !anyFloorHas(game, 'fusionplant') && 'commercial fusion',
       !hubOf(game) && 'teleportation'].filter(Boolean);
-    const aheadText = ahead.length ? '<p class="legacy-worth">Much of this run may still be ahead: ' + listText(ahead) +
-      '. Points count everything ever earned, so waiting loses none; beginning again sooner costs the plant, not points.</p>' : '';
+    const aheadText = ahead.length ? '<p class="legacy-worth">Still ahead this run · ' + listText(ahead) +
+      '. Your sales count across all runs.</p>' : '';
     const kept = Object.keys(FUSION_MILESTONES).filter(key => game.milestones[key]);
     const preview = legacyConfirming ? legacyPreview(game, legacyOrder) : null;
+    const finals = finalPerkHints(preview, pending);
+    const forecast = target ? '<div class="legacy-target"><b>' + target.gap +
+      ' PT short of ' + (target.keys.length === 1 ? PERKS[target.keys[0]].name : 'a final perk') +
+      ' on reset</b><br><span id="legacy-target-time"></span></div>' : '';
     const shop = preview || game;
     const available = shop.legacy.points;
     const changes = legacyOrder.length && preview ? Object.entries(PERKS).filter(([id]) => legacyOrder.includes(id))
@@ -3007,16 +3553,21 @@ function renderLegacy() {
     const perks = Object.entries(PERKS).map(([key, perk]) => {
       if ((perk.branch || 'core') !== legacyBranch) return '';
       const level = perkLevel(shop, key), cost = perkCost(shop, key);
-      const planned = level > perkLevel(game, key);
+      // The preview has already applied the chosen levels. Show just the
+      // newly selected costs separately from the price of the next one.
+      const owned = perkLevel(game, key), planned = level > owned;
+      const selected = planned ? perk.costs.slice(owned, level).reduce((sum, price) => sum + price, 0) : 0;
       const blocker = cost === null ? '' : perkBlocker(shop, key);
-      const reason = blocker || (cost > available ? (cost - available) + ' more points needed' : '');
+      const missing = cost - available;
+      const reason = blocker || (missing > 0 ? missing + ' more point' + (missing === 1 ? '' : 's') + ' needed' : '');
+      const price = cost === null ? 'DONE' : (planned ? 'NEXT ' : '') + cost + ' PT';
       return '<button class="perk' + (planned ? ' planned' : '') + '" data-action="' + (preview ? 'plan-' : 'perk-') + key + '"' +
         (cost === null || reason ? ' disabled' : '') + '>' +
         '<span><strong>' + perk.name + '</strong><small>' + perk.text + '</small><small class="build-rule">LEVEL ' + level + ' OF ' +
-        perk.costs.length + (planned ? ' · PLANNED' : '') + (perk.capstone ? ' · FULL BRANCH' : '') +
-        (reason ? ' · ' + reason : '') +
-        (key === 'seed' ? ' · ' + (cost !== null ? 'NEXT ' + money(perk.flux[level + 1], 0) : money(perk.flux[level], 0)) : '') + '</small></span>' +
-        '<span class="build-price">' + (cost === null ? 'DONE' : cost + ' PT') + '</span></button>';
+        perk.costs.length + (planned ? ' · ' + selected + ' PT PLANNED' : '') + (perk.capstone ? ' · FULL BRANCH' : '') +
+        (key === 'seed' ? ' · ' + (cost !== null ? 'NEXT ' + money(perk.flux[level + 1], 0) : money(perk.flux[level], 0)) : '') + '</small>' +
+        (reason ? '<small class="perk-reason">' + (planned ? 'Next level · ' : '') + reason + '</small>' : '') + '</span>' +
+        '<span class="build-price">' + price + '</span></button>';
     }).join('');
     const focused = document.activeElement?.dataset?.action;
     const scroll = legacyMenu.scrollTop;
@@ -3025,26 +3576,30 @@ function renderLegacy() {
     const shopList = '<p class="legacy-rank"><b>RANK ' + shop.legacy.rank + '</b> · ' + rankNote + '</p>' +
       '<div class="legacy-branches" role="group" aria-label="Perk branches">' + branches + '</div>' +
       '<div class="build-list perk-list">' + perks + '</div>';
-    const title = heading('Legacy', '#b08a3c');
+    const balance = available + (preview ? ' PT LEFT' : ' PT SAVED');
+    const title = heading('Legacy <b class="legacy-balance" aria-live="polite">' + balance + '</b>', '#b08a3c');
     if (preview) {
       legacyMenu.innerHTML = title + '<div class="panel-body"><h2>Plan your next run</h2>' +
         '<p>Choose perks to start with. Nothing is spent until you confirm. Unspent points carry over.</p>' +
-        '<div class="legacy-plan" aria-live="polite"><strong>' + available + ' PT LEFT</strong><span>' +
-        legacy.points + ' saved + ' + pending + ' earned</span><p>' + money(preview.startFlux, 0) + ' starting Flux · ' +
+        '<div class="legacy-plan"><strong>' + (legacy.points + pending - available) + ' PT PLANNED</strong><span>' +
+        legacy.points + ' saved + ' + pending + ' earned</span>' +
+        (networkRewardUnlocked(game) ? '<small>' + sales + ' from sales · ' + (pending - sales) + ' from the network</small>' : '') + '<p>' + money(preview.startFlux, 0) + ' starting Flux · ' +
         preview.kept.length + ' technologies kept' + (perkLevel(shop, 'mWorks') ? ' · ' + partsText(preview.startParts) : '') + '</p>' + (changes ? '<small>' + changes + '</small>' : '') + '</div>' +
         '<div class="settings-row">' + action('Undo last', 'legacy-undo', {type: 'alt', disabled: !legacyOrder.length}) +
-        action('Clear plan', 'legacy-clear', {type: 'alt', disabled: !legacyOrder.length}) + '</div>' + shopList +
+        action('Clear plan', 'legacy-clear', {type: 'alt', disabled: !legacyOrder.length}) + '</div>' + finals + shopList +
         '<p class="legacy-worth">Beginning again clears all floors, stock, projects and Common and Uncommon discoveries. On a saved plant you can undo this in Backups.</p>' +
         '<div class="settings-row legacy-actions">' + action('Keep this plant', 'legacy-cancel', {type: 'alt'}) +
         action('Yes, begin again', 'legacy-confirm', {type: 'danger'}) + '</div></div>';
     } else legacyMenu.innerHTML = title + '<div class="panel-body"><h2>Begin again</h2>' +
-      '<p>Start a new plant with a lasting bonus. You can plan how to spend the points before you commit.</p>' +
+      '<p>Plan your perks before starting a new plant.</p>' +
       stats([['POINTS EARNED', 'legacy-total', legacy.total], ['BONUS NOW', 'legacy-bonus', percent(legacyBonus(game))], ['RUNS', 'legacy-runs', legacy.resets + 1]]) +
       '<p class="legacy-worth">Every point is worth +' + Math.round(ECONOMY.legacyPointBonus * 100) +
       '% electricity, +' + Math.round(ECONOMY.legacyPointBonus * 100) + '% sale value and +' + Math.round(ECONOMY.legacyPointBonus * 100) + '% research speed, on every floor, for good.</p>' +
-      '<span class="section-label">IF YOU BEGAN AGAIN NOW</span><p>' + offer + '</p><div class="inline-status" id="legacy-next"></div>' + aheadText +
+      '<span class="section-label">IF YOU BEGAN AGAIN NOW</span><p>' + offer + '</p>' + receipt +
+      '<div class="inline-status" id="legacy-next"></div>' + aheadText + finals + forecast +
+      '<div class="settings-row">' + action('Plan next run', 'legacy-begin', {full: true, disabled: !pending, right: pending ? '+' + pending + ' PT' : ''}) + '</div>' +
       '<div class="legacy-lists"><div><span class="section-label">YOU LOSE</span><ul><li>Every machine on every floor</li><li>Technologies outside your archive</li><li>Common and Uncommon discoveries</li><li>The other floors, until researched again</li><li>Flux in the bank</li><li>A running experiment or uncollected result, not refunded</li>' +
-      '<li>The programme\'s rewards; it starts again at Stage 1</li>' +
+      '<li>Programme rewards. You return to Stage 1</li>' +
       (FUSION_EXPERIMENT_KEYS.some(key => game.fusionExperiments.levels[key]) ? '<li>Fusion experiment results</li>' : '') +
       (done(state, 'isotopes') || materialsValue(game) > 0 ? '<li>Isotopes in stock, worth ' + money(materialsValue(game), 0) + ' now, and any batch being made</li>' : '') +
       (componentsShown() ? '<li>Manufactured components in stock (' + amount(componentTotal()) + '), research precision and every reactor fitting</li>' : '') +
@@ -3053,7 +3608,6 @@ function renderLegacy() {
       '<div><span class="section-label">YOU KEEP</span><ul><li>Legacy points and perks</li><li>Anything read in the Library</li><li>Rare and rarer discoveries</li>' +
       (kept.length ? '<li>' + (kept.length > 1 ? 'Both fusion milestones: the commercial reactor needs no tokamak next time' : FUSION_MILESTONES[kept[0]].name + ' milestone') + '</li>' : '') +
       (game.network.first ? '<li>The record of your first teleportation</li>' : '') + '<li>Settings</li></ul></div></div>' +
-      '<div class="settings-row">' + action('Plan next run', 'legacy-begin', {full: true, disabled: !pending, right: pending ? '+' + pending + ' PT' : ''}) + '</div>' +
       '<hr><span class="section-label">BUY NOW · ' + legacy.points + ' POINT' + (legacy.points === 1 ? '' : 'S') + ' TO SPEND</span>' +
       shopList + '</div>';
     legacyMenu.scrollTop = scroll;
@@ -3062,7 +3616,10 @@ function renderLegacy() {
       if (target && !target.disabled) target.focus({preventScroll: true});
     }
   }
-  if (!legacyConfirming) setText('legacy-next', 'Next point after ' + money(legacyNextIn(game), 0) + ' more in sales');
+  if (target) setText('legacy-target-time', 'Sell another ' + money(Math.ceil(target.short), 0) +
+    ' of electricity' + (Number.isFinite(target.seconds) ? ' · about ' + formatTime(Math.ceil(target.seconds)) +
+      ' at current sales.' : '. No automatic sales at the moment.'));
+  if (!legacyConfirming) setText('legacy-next', 'Next sales point in ' + money(legacyNextIn(game), 0));
 }
 $('legacy-button').addEventListener('click', openLegacy);
 function openSettings() {
@@ -3091,7 +3648,7 @@ function renderSettings() {
       action('Reset progress', 'reset', {type: 'danger'})) + '</div>' +
     // Scientific Legacy goes too, which the old wording never said (beta).
     (resetting ? '<p>Confirming starts again from nothing, Scientific Legacy included.' + (keepsNoSave ? '' : ' The plant you have now is kept under Backups, below.') + '</p>' : '') +
-    backupsSection() +
+    '<div id="settings-backups">' + backupsSection() + '</div>' +
     (otherViewLink() ? '<hr><span class="section-label">VIEW</span><p>' + (thisView === '3d' ?
       'Critical Mass is played in 3D. The classic 2D version draws the same plant flat and loads at once, for a computer that struggles with 3D: same plant, same save.' :
       'This is the classic 2D version: the same plant, drawn flat. The main game is in 3D, with the same save.') + '</p>' +
@@ -3118,9 +3675,14 @@ function renderSettings() {
     setSpriteTrial(e.target.checked, () => { previewCache.clear(); if (!settingsMenu.hidden) renderSettings(); });
     sound('ui'); saveGame();
   });
+  // Never leave an unsaved plant behind when opening another view,
+  // a stage example or the guide. The player can retry or export here.
+  for (const link of settingsMenu.querySelectorAll('a[href]')) link.addEventListener('click', e => {
+    if (!keepsNoSave && !saveGame()) e.preventDefault();
+  });
   for (const b of settingsMenu.querySelectorAll('[data-view]')) b.addEventListener('click', () => {
     sound('ui');
-    if (b.dataset.view !== thisView) saveGame();
+    if (b.dataset.view !== thisView && !saveGame()) return;
     chooseView(b.dataset.view);
   });
   if (typeof worldSettingsBound === 'function') worldSettingsBound();
@@ -3135,13 +3697,16 @@ function summaryText(summary) {
 }
 function backupsSection() {
   if (keepsNoSave) return '';
-  const rows = [['good', 'Last good load'], ['before', 'Before the last replacement'], ['upgrade', 'Before the save upgrade']].map(([key, name]) => {
+  const rows = [
+    ['good', 'Last good load'], ['before', 'Before the last replacement'],
+    ['upgrade2', 'Before batch limits (format 2)'], ['upgrade', 'Before the save upgrade (original format)']
+  ].map(([key, name]) => {
     const summary = saveSummary(backupText(key));
     if (!summary) return '';
     return '<p class="settings-note">' + name + ': ' + summaryText(summary) + '</p><div class="settings-row">' + (restoring === key ?
       action('Confirm restore', 'backup-confirm', {type: 'danger'}) + action('Keep this plant', 'backup-cancel', {type: 'alt'}) :
       action('Restore', 'backup-' + key, {type: 'alt'}) +
-      (key === 'upgrade' && !onWeb ? action('Export old save', 'export-upgrade', {type: 'alt'}) : '')) + '</div>' +
+      (key.startsWith('upgrade') && !onWeb ? action('Export old save', 'export-' + key, {type: 'alt'}) : '')) + '</div>' +
       (restoring === key ? '<p>Confirming replaces the plant you have now with this copy. The plant you have now becomes the before copy, so this can be undone.</p>' : '');
   }).join('');
   return '<hr><span class="section-label">BACKUPS</span><p>Copies of your plant kept beside the save, in the same browser storage. They undo a reset, an import or a bad save, ' +
@@ -3200,6 +3765,12 @@ function runButtonAction(e) {
   else if (key.startsWith('materials-upgrade-')) upgradeStore(key.slice(18));
   else if (key.startsWith('materials-order-')) changeOrder(key.slice(16));
   else if (key === 'programme-open') openProgramme();
+  else if (key.startsWith('order-line-')) openOrderLine(key);
+  else if (key.startsWith('share-work-')) runPartsOrder(key.slice(11), true);
+  else if (key.startsWith('work-expand-')) previewWorkLine(key);
+  else if (key.startsWith('work-hold-')) inspectWork(key);
+  else if (key.startsWith('run-parts-')) runPartsOrder(key.slice(10));
+  else if (key.startsWith('plan-build-')) previewPlanBuild(key.slice(11));
   else if (key.startsWith('line-option-')) openLineOption(key);
   else if (key === 'parts-plan') {
     if (materialsMenu.hidden) openMaterials();
@@ -3207,6 +3778,7 @@ function runButtonAction(e) {
     materialsMenu.scrollTop = 0;
   }
   else if (key.startsWith('env-')) environmentAction(key.slice(4));
+  else if (key.startsWith('fund-')) fundingAction(key);
   else if (key.startsWith('net-')) networkAction(key.slice(4));
   else if (key.startsWith('jump-')) jumpAction(key.slice(5));
   else if (key === 'service') {
@@ -3287,7 +3859,12 @@ function runButtonAction(e) {
   else if (key === 'import') $('save-input').click();
   else if (key === 'download-game') exportGame();
   else if (key.startsWith('read-')) openPage(key.slice(5));
-  else if (key.startsWith('filter-')) { discoveryFilter = key.slice(7); renderDiscoveries(); sound('ui'); }
+  else if (key.startsWith('filter-')) {
+    discoveryFilter = key.slice(7);
+    renderDiscoveries();
+    discoveryMenu.querySelector('[aria-pressed="true"]')?.focus({preventScroll: true});
+    sound('ui');
+  }
   else if (key === 'library') openLibrary();
   else if (key === 'reader-back') readerBack();
   else if (key === 'open-lab') openALab();
@@ -3347,8 +3924,10 @@ function runButtonAction(e) {
     sound('research'); toast('Saved plant restored' + (kept ? ' · the one it replaced is kept under Backups in Settings' : ''));
   }
   else if (key === 'import-cancel') { pendingImport = null; renderSettings(); }
-  else if (key === 'export-upgrade') exportUpgrade();
-  else if (key === 'backup-good' || key === 'backup-before' || key === 'backup-upgrade') { restoring = key.slice(7); resetting = false; pendingImport = null; renderSettings(); }
+  else if (key === 'export-upgrade' || key === 'export-upgrade2') exportUpgrade(key.slice(7));
+  else if (key.startsWith('backup-') && Object.hasOwn(BACKUP_KEYS, key.slice(7))) {
+    restoring = key.slice(7); resetting = false; pendingImport = null; renderSettings();
+  }
   else if (key === 'backup-cancel') { restoring = ''; renderSettings(); }
   else if (key === 'backup-confirm' && restoring) { const which = restoring; restoring = ''; restoreBackup(which); }
   else if (key === 'export-unread') exportUnread();
@@ -3623,26 +4202,33 @@ function updateWear(b) {
 /* The transport network (2.9). */
 function transportPanel(b) {
   const spec = MACHINES[b.type];
-  return stats([['STATUS', 'tp-status', 'Energising'], ['ENERGISED', 'tp-charge', '0%'], [transportCharged(b) ? 'STANDBY' : 'DRAWING', 'tp-draw', '0 W']]) +
+  return stats([['STATUS', 'tp-status', 'Energising'], ['ENERGISED', 'tp-charge', '0%'], ['<b id="tp-duty"></b>', 'tp-draw', '0 W']]) +
     '<div class="storage-meter"><i id="tp-meter"></i></div><p id="tp-note"></p>' +
-    (transportOnline(b) ? action('Teleport from here', 'jump-open-' + b.id, {full: true}) : '') +
+    action('Open jump controls', 'jump-open-' + b.id, {id: 'tp-jump', full: true}) +
     action('Open the transport network', 'net-open', {full: true, type: 'alt'}) + '<p class="keep-legend">Needs ' + energyText(spec.charge) +
-    ' to energise, at up to ' + powerText(spec.chargeRate) + ' from what this floor has left over, then ' + powerText(spec.standby) + ' to hold its field.</p>';
+    ' to energise. Maximum local draw ' + powerText(transportChargeRate(state, b)) +
+    (perkLevel(state, 'lNetwork') ? ' with Network licence' : '') + ', then ' + powerText(spec.standby) + ' on standby.</p>';
 }
 function transportStatus(b) {
   if (!transportCharged(b)) return 'Energising';
   if (!transportOnline(b)) return 'Low power';
-  if (b.type === 'terminal') return siteConnected(game, state.world) ? 'Connected' : 'Not connected';
+  // This terminal is online. The viewed floor may be a different site.
+  if (b.type === 'terminal') return siteConnected(game, TRANSPORT.home) ? 'Connected' : 'Not connected';
   return 'Online';
 }
 function updateTransportPanel(b) {
   const spec = MACHINES[b.type], charged = transportCharged(b), status = transportStatus(b);
   setText('tp-status', status);
   setText('tp-charge', Math.floor((b.charge || 0) / spec.charge * 100) + '%');
-  setText('tp-draw', charged ? powerText(spec.standby * (b.supply ?? 1)) : powerText(spec.chargeRate * (b.supply ?? 0)));
+  setText('tp-duty', charged ? 'STANDBY' : 'DRAWING');
+  setText('tp-draw', powerText(transportFieldPower(state, b)));
+  $('tp-jump').hidden = !transportOnline(b);
   setWidth('tp-meter', (b.charge || 0) / spec.charge * 100);
   const hub = hubOf(game);
-  setText('tp-note', (!charged ? energyText(spec.charge - (b.charge || 0)) + ' still to go in. It takes only what this floor\'s other machines leave, before any export.' :
+  const seconds = transportChargeSeconds(state, b);
+  setText('tp-note', (!charged ? energyText(spec.charge - (b.charge || 0)) + ' left to energise. ' +
+    (Number.isFinite(seconds) ? 'About ' + formatTime(seconds) + ' at this draw.' : 'Waiting for electricity.') +
+    ' Other machines take priority over charging. Charging comes before exports.' :
     status === 'Low power' ? 'This floor\'s storage cannot hold the field. It comes back by itself once there is electricity; nothing is lost.' :
     b.type === 'terminal' ? (status === 'Connected' ? cap(siteName(state.world)) + ' is on the network. Click the terminal to teleport.' :
       !hub ? 'Build the Central Teleporter on the Mainland to connect this site.' : 'Waiting for the Central Teleporter on the Mainland to come online.') :
@@ -3653,7 +4239,176 @@ let netSignature = '';
 /* A blocker without its moving percentage, so the panel is not rebuilt
    while a ring tops up for a few seconds after a jump. */
 const steadyBlocker = (game, id) => travelBlocker(game, id).replace(/: \d+% ready$/, '');
+// Three small landscapes drawn here for the site comparison.
+const FLUX_SITES = {
+  mainland: '<rect width="84" height="56" fill="#e0f0e7"/><path d="M0 36Q26 12 57 30T90 30v30H0Z" fill="#acc878"/><path d="M0 49Q25 38 84 40v16H0Z" fill="#699765"/><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M30 14q-1-8 14-9M54 22q-2-7 13-10"/></g><g fill="#fcfbef" stroke="#466575" stroke-width="1.2"><path d="M14 45Q24 28 19 15h22q-4 16 6 30Z"/><path d="M41 46q8-13 5-23h16q-2 10 6 23Z"/></g><path d="M36 16q-4 13 2 28h8q-9-17-6-28M57 24q-2 11 4 21h6q-7-12-6-21" fill="#9fb6bd"/><path stroke="#d37c40" stroke-width="4" d="M21 22h19m7 7h15"/><path d="M17 15h26m1 8h20M11 46h59" stroke="#365563" stroke-width="2"/>',
+  seren: '<path fill="#d8eef1" d="M0 0h84v56H0Z"/><path fill="#367b94" d="M0 35h84v21H0Z"/><path fill="#23979f" d="M0 43Q16 36 41 45t46-3v14H0Z"/><path stroke="#b9eef1" fill="none" d="M0 50l15-2 17 2m21 1h22M6 40h23m15 3h27"/><g fill="#fafbf6" stroke="#315d76" stroke-width="1.1"><path d="M18 44l2-21 2 21M46 41l2-27 2 27M67 39l1-16 2 16"/></g>' +
+    [[20,23,1],[48,14,.94],[68,23,.72]].map(([x,y,s])=>'<g transform="translate('+x+' '+y+') scale('+s+')"><path stroke="#32627b" stroke-width="2" d="M0 0l-2-13M0 0l13 5M0 0l-11 8"/><circle r="3" fill="#f9f9ef" stroke="#365464"/><rect x="-3" y="15" width="6" height="5" fill="#fbb44f"/></g>').join(''),
+  corran: '<rect width="84" height="56" fill="#faeacc"/><circle cx="60" cy="14" r="8" fill="#f0af43"/><path fill="#d79162" d="M0 31l19-14h11l5 7 6 1 12 9 23-13 8 1v33H0Z"/><path fill="#efbc7a" d="M0 29l84 5v22H0Z"/><path d="M16 49l50 1 10-5-54-4" fill="#b77e54"/><g transform="translate(20 31) skewX(-25)"><path fill="#345672" stroke="#284260" d="M0 0h51v14H0Z"/><path stroke="#94bed0" fill="none" d="M0 7h51M8 0v14m9 0V0m9 0v14m9 0V0m8 0v14"/></g>'
+};
+let fundingView = false, fundingAt = -1, fundingSignature = '', coolingReview = null;
+const waitLabel = seconds => !Number.isFinite(seconds) ? 'No net income' :
+  seconds <= 0 ? 'Funded' : seconds < 60 ? 'Under 1 min' : 'About ' + Math.ceil(seconds / 60) + ' min';
+const gainLabel = gain => !Number.isFinite(gain) ? 'Restores income' :
+  gain < 60 ? 'Under 1 min sooner' : Math.floor(gain/60) + ' min sooner';
+function openFluxPlan() {
+  cancelRelocation(); cancelPlacement(); closeAll(networkMenu); networkMenu.hidden = false;
+  fundingView = true; fundingAt = -1; fundingSignature = ''; coolingReview = null;
+  renderFluxPlan(); networkMenu.scrollTop = 0; sound('ui');
+}
+function fluxRow(site) {
+  const {id, offer, route} = site;
+  const link = route && route.gain > 0 ? action(route.instant ? 'Review jump' : 'View route', 'fund-route-' + id, {type:'alt'}) : '';
+  return '<div class="income-row"><div class="income-site"><svg aria-hidden="true" viewBox="0 0 84 56">' + FLUX_SITES[id] +
+    '</svg><div><b>' + WORLDS[id].name + '</b><small id="income-share-' + id + '"></small></div></div>' +
+    '<div class="income-meter"><b id="income-rate-' + id + '"></b><i><i id="income-bar-' + id + '"></i></i>' +
+    '<small id="income-cap-' + id + '"></small></div><div class="income-trip"><span id="income-route-' + id + '"></span>' + link + '</div>' +
+    (offer ? '<div class="income-upgrade"><span><b>' + offer.name + '</b><small id="income-offer-' + id + '"></small></span>' +
+      action('Open ' + MACHINES[offer.type].tag, 'fund-machine-' + id + '-' + offer.id + '-' + offer.level, {type:'alt'}) + '</div>' : '') + '</div>';
+}
+function gridNotice() {
+  const {factor, next} = gridContracts(state);
+  if (!next && factor === 1) return '';
+  const active = factor === 1 ? '' : ' · ' + percent(factor - 1) + ' on electricity sales, already included';
+  const detail = !next ? '' : '<br>' + TECH[next.key].name + ' · ' + percent(next.factor - 1) +
+    ' more · ' + (next.running ? 'In research' : money(next.cost, 0));
+  return '<p class="grid-contract"><b>Grid contracts</b>' + active + detail + '</p>';
+}
+function renderFluxPlan() {
+  if (coolingReview || fundingAt >= 0 && currentTime - fundingAt < 1) return;
+  fundingAt = currentTime;
+  const plan = fluxPlan(game), {target,short,sites,cooling} = plan;
+  const contracts = gridNotice();
+  const signature = [target?.name,!!short,!!cooling,game.network.journey?.to,contracts,...sites.map(s=>
+    [s.id,s.here,s.offer?.id,s.offer?.level,s.route?.instant,s.route?.gain>0].join('/'))].join('|');
+  if (signature !== fundingSignature) {
+    fundingSignature = signature;
+    const scroll = networkMenu.scrollTop;
+    networkMenu.innerHTML = heading('Flux plan', '#bd832d') + '<div class="panel-body cash-plan">' +
+      '<div class="cash-goal"><div><span class="section-label">' + (target ? 'NEXT PURCHASE' : 'ALL SITES') + '</span><h2>' +
+      (target?.name || 'Electricity income') + '</h2><div id="income-bank"></div></div><div class="cash-time"><b id="income-eta"></b><small id="income-net"></small></div>' +
+      (target ? '<i><i id="income-progress"></i></i>' : '') + '</div>' +
+      (cooling ? '<div class="cash-cooling"><div><b>Share nearby cooling towers</b><small id="income-cooling"></small></div>' +
+        action('Preview move', 'fund-cooling') + '</div>' : '') +
+      contracts +
+      '<div class="income-labels"><span>Site</span><span>Net Flux per hour</span><span>Working here</span></div>' +
+      sites.map(fluxRow).join('') +
+      '<p class="cash-note">Each option is compared separately. Estimates use current output and average prices, less fuel costs. The bars show how much of each export limit is in use. Travel time and upgrade costs count. Parts and research can still take longer.</p>' +
+      '<div class="settings-row">' + action('Travel and transport', 'fund-back', {type:'alt'}) +
+      (nextPartsStep(game) ? action('View parts plan', 'parts-plan', {type:'alt'}) : '') +
+      '</div></div>';
+    networkMenu.scrollTop = scroll;
+  }
+  setText('income-bank', target ? money(plan.bank,0) + ' saved of ' + money(target.cost,0) + (short ? ' · ' + money(short,0) + ' to go' : '') : money(plan.bank,0) + ' available');
+  if (target) setWidth('income-progress', plan.bank * 100 / target.cost);
+  setText('income-eta', target ? waitLabel(plan.eta) : 'Across all sites');
+  setText('income-net', signed(plan.now) + ' / hour');
+  if (cooling) setText('income-cooling', 'Mainland · ' + MACHINES[cooling.type].tag + ' · ' + signed(cooling.extra) + '/h · ' + gainLabel(cooling.gain));
+  for (const {id,here,share,limit,sold,income,selling,route,offer} of sites) {
+    setText('income-share-'+id, here ? 'You are here' : 'Remote · ' + Math.round(share*100) + '%');
+    setText('income-rate-'+id, signed(income) + '/h');
+    setWidth('income-bar-'+id, limit ? 100*sold/limit : 0);
+    setText('income-cap-'+id, !selling ? 'Sales paused' : !limit ? 'No export line' :
+      sold >= limit ? 'At export limit' : powerText(sold) + ' of ' + powerText(limit));
+    const trip = game.network.journey;
+    setText('income-route-'+id, here ? 'Current site' : trip ? (trip.to === id ? 'Arriving in ' + formatTime(Math.ceil(trip.left)) : 'In transit') :
+      !route ? 'Remote' : route.gain > 0 ? gainLabel(route.gain) :
+      !Number.isFinite(route.time) ? 'No net income' : 'No time saved');
+    if (offer) setText('income-offer-'+id, (offer.cost ? money(offer.cost,0) : 'Free') + ' · ' + signed(offer.extra) + '/h · ' + gainLabel(offer.gain));
+  }
+}
+function fundingAction(key) {
+  if (key === 'fund-open') { openFluxPlan(); return; }
+  if (networkMenu.hidden || !fundingView) return;
+  if (key === 'fund-back') { networkMenu.hidden = true; openNetwork(); return; }
+  if (key === 'fund-cancel') { openFluxPlan(); return; }
+  if (key === 'fund-apply') { confirmCoolingMove(); return; }
+  const plan = fluxPlan(game);
+  if (key === 'fund-cooling' && plan.cooling) { previewCoolingMove(plan); return; }
+  for (const site of plan.sites) {
+    const {id,offer,route} = site;
+    if (offer && key === 'fund-machine-' + id + '-' + offer.id + '-' + offer.level) {
+      switchWorld(id); openMachine(offer.id); return;
+    }
+    if (key === 'fund-route-' + id && route?.gain > 0) {
+      if (route.instant) {
+        const from = game.network.location;
+        switchWorld(from); openJump(ringAt(game, from)); jumpAction('pick-' + id);
+      } else {
+        networkMenu.hidden = true; openNetwork();
+        networkMenu.querySelector('[data-action="net-go-' + id + '"]')?.focus();
+      }
+      return;
+    }
+  }
+  openFluxPlan(); toast('The plant has changed. Check the updated estimates.');
+}
+// Plan view of the real floor. Both drawings use the same bounds.
+function coolingMap(floor, plan, after) {
+  const size = MACHINES[plan.type].size;
+  const current = floor.buildings.find(b => b.id === plan.id);
+  const x = after ? plan.x : current.x, y = after ? plan.y : current.y;
+  const towers = floor.buildings.filter(b => isTower(b.type) && (towerReaches(b,current) || plan.towers.includes(b.id)));
+  const x0 = Math.min(plan.x,current.x,...towers.map(b=>b.x)) - 1;
+  const y0 = Math.min(plan.y,current.y,...towers.map(b=>b.y)) - 1;
+  const w = Math.max(plan.x+size,current.x+size,...towers.map(b=>b.x+1)) + 1 - x0;
+  const h = Math.max(plan.y+size,current.y+size,...towers.map(b=>b.y+1)) + 1 - y0;
+  const path = [];
+  for (let i=0;i<=w;i++) path.push('M'+i+' 0v'+h);
+  for (let i=0;i<=h;i++) path.push('M0 '+i+'h'+w);
+  let map = '<svg viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><path d="'+path.join('')+'" stroke="#cfdbd7" stroke-width=".025"/><svg width="'+w+'" height="'+h+'" overflow="hidden"><g transform="translate('+(-x0)+' '+(-y0)+')">';
+  for (const b of floor.buildings) {
+    const n = MACHINES[b.type].size;
+    if (b.id===plan.id || b.x+n<=x0 || b.x>=x0+w || b.y+n<=y0 || b.y>=y0+h) continue;
+    map += '<g transform="translate('+b.x+' '+b.y+')">';
+    if (isTower(b.type)) {
+      const on = after ? plan.towers.includes(b.id) : towerReaches(b,current);
+      map += '<rect x=".04" y=".04" width=".92" height=".92" rx=".2" fill="'+(on?'#087f8a':'#7c8888')+'"/><circle cx=".5" cy=".5" r=".28" fill="none" stroke="white" stroke-width=".1"/>';
+    } else map += '<rect x=".04" y=".04" width="'+(n-.08)+'" height="'+(n-.08)+'" fill="#c4cec9" rx=".09"/>';
+    map += '</g>';
+  }
+  for (const tower of towers) if (after ? plan.towers.includes(tower.id) : towerReaches(tower,current)) {
+    map += '<path d="M'+(tower.x+.5)+' '+(tower.y+.5)+'L'+(x+size/2)+' '+(y+size/2)+'" stroke="#087f8a" stroke-width=".11" stroke-dasharray=".2 .08"/>';
+  }
+  if (after) map += '<rect x="'+current.x+'" y="'+current.y+'" width="'+size+'" height="'+size+'" fill="none" stroke="#9b611b" stroke-dasharray=".2 .12" stroke-width=".08"/>';
+  return map + '<g transform="translate('+x+' '+y+') scale('+ size +')"><rect x=".02" y=".02" width=".96" height=".96" rx=".12" fill="'+(after?'#197a7d':'#b66921')+
+    '"/><circle cx=".5" cy=".5" r=".31" fill="none" stroke="#fff" stroke-width=".045"/><circle cx=".5" cy=".5" r=".18" fill="#ffffe9"/></g></g></svg></svg>';
+}
+function previewCoolingMove(plan) {
+  const floor = game.worlds.mainland, move = plan.cooling;
+  coolingReview = move;
+  const diagram = after => {
+    const x = after ? move.x : move.fromX, y = after ? move.y : move.fromY;
+    const mode = after ? move.mode : move.oldMode, power = after ? move.power : move.oldPower;
+    return '<div><b>'+(after ? 'Proposed' : 'Current')+' · ('+x+', '+y+')</b>'+coolingMap(floor,move,after)+
+      '<strong>'+ECONOMY.reactorModes[mode].name+' · '+Math.round(power*100)+'%</strong><small>Cooling '+unitNumber(after ? move.cooling : move.original)+
+      ' · Heat '+unitNumber(after ? move.heat : move.oldHeat)+'</small></div>';
+  };
+  networkMenu.innerHTML = heading('Review cooling', '#1f808b') + '<div class="panel-body cash-plan">' +
+    '<h2>' + MACHINES[move.type].name + ' · Mainland</h2><p>Move this reactor into range of ' + move.towers.length +
+    (move.towers.length===1?' cooling tower.':' cooling towers.') + ' The other reactors keep their cooling.</p>' +
+    '<div class="cool-compare">' + diagram(false) + diagram(true) + '</div>' +
+    '<p class="cash-note">The large ring is the reactor. Small rings are towers. The dotted outline marks the old position. Heat is the expected settled value with full tower power.</p>' +
+    '<div class="cash-cooling"><b>Estimated net gain</b><b>' + signed(move.extra) + ' / hour</b></div>' +
+    '<div class="cool-actions">' + action('Back', 'fund-cancel',{type:'alt'}) +
+    action('Move and set ' + ECONOMY.reactorModes[move.mode].name + ' to ' + Math.round(move.power*100) + '%','fund-apply',{right:'Free'}) + '</div></div>';
+  networkMenu.scrollTop = 0;
+}
+function confirmCoolingMove() {
+  const floor = game.worlds.mainland, move = coolingReview;
+  if (!move || !sameCoolingPlan(move,fluxPlan(game).cooling) || !applyCoolingPlan(floor,move)) {
+    openFluxPlan(); toast('The plant has changed. Review the updated plan.'); return;
+  }
+  coolingReview = null; fundingView = false;
+  switchWorld(floor.world); occupancy = occupied(floor.buildings);
+  const half = MACHINES[move.type].size/2;
+  [camera.targetX,camera.targetY] = viewPoint(move.x+half,move.y+half,22);
+  machineLanded(move.id,12); openMachine(move.id); saveGame();
+  goalAt = -1;
+  toast('Reactor moved · ' + ECONOMY.reactorModes[move.mode].name + ' at ' + Math.round(move.power*100) + '%');
+}
 function openNetwork() {
+  fundingView = false; coolingReview = null;
   cancelRelocation();
   if (!networkMenu.hidden) { closeAll(); return; }
   cancelPlacement(); closeAll(networkMenu); networkMenu.hidden = false;
@@ -3683,6 +4438,7 @@ function updateNetGains() {
 }
 function renderNetwork() {
   if (networkMenu.hidden) return;
+  if (fundingView) { renderFluxPlan(); return; }
   drawNetwork();
   updateNetGains();
 }
@@ -3719,6 +4475,7 @@ function drawNetwork() {
     '<div><span>' + WORLDS[id].name + '</span><b>' + (game.worlds[id] ? machineLine(terminalOf(game, id), termSpec) : 'Site not open') + '</b></div>').join('');
   networkMenu.innerHTML = heading('Travel and transport', MACHINES.teleporter.color) + '<div class="panel-body">' +
     '<div class="tech-header"><h2>Where you are</h2><span>' + (hub && transportOnline(hub) ? 'HUB ONLINE' : 'HUB OFFLINE') + '</span></div>' +
+    action('Flux plan', 'fund-open', {right: 'Compare sites', full: true, type: 'alt'}) +
     '<div class="net-sites">' + sites + '</div>' +
     (canReturnHome(game) ? '<div class="settings-row">' + action('Emergency return to the Mainland', 'net-home', {full: true, type: 'alt', right: 'Instant, free'}) + '</div>' +
       '<div class="inline-status">The network cannot take you home just now: ' + travelBlocker(game, TRANSPORT.home) + '.</div>' : '') +
@@ -3990,14 +4747,14 @@ updateDiscoveryButton();
 if (viewing) {
   const note = $('stage-note');
   note.hidden = false;
-  note.innerHTML = '<span>Looking at ' + {start: 'a new plant', mid: 'a plant in mid-game', end: 'a finished plant'}[viewing] +
+  note.innerHTML = '<span>Looking at ' + {start: 'a new plant', mid: 'a plant in mid-game', end: 'a late-game plant'}[viewing] +
     '. Nothing here is saved.</span>' + STAGES.filter(stage => stage !== viewing).map(stage =>
       '<a href="' + stageLink(stage) + '">' + stage[0].toUpperCase() + stage.slice(1) + '</a>').join('') +
     '<a href="' + myPlantLink() + '">Back to my plant</a>';
   saveText('Not saving');
   openingCamera();
 }
-if (!localReady) saveText(onWeb ? 'Not saving' : 'Export to save', true);
+if (!localReady && !savedElsewhere && !saveBlocked) noteWriteFailed();
 if (saveBlocked) noteUnread();
 if (awayFailed) toast('Your time away could not be worked out, so the plant is loaded as it was saved.');
 showAway(awaySummary);

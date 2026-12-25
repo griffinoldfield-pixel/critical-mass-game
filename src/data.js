@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/data.js');
+window.CM_RELEASE && window.CM_RELEASE.check('0c07f7c5e8', 'src/data.js');
 /* Fixed prices in Flux, power in E/s, and research durations in seconds. */
 
 /* Units on screen (2.4). Inside, the game counts energy in E and power in
@@ -232,8 +232,8 @@ const MACHINES = {
      Teleporter is the hub, on the Mainland only; a Teleportation Terminal
      connects Dogger Park or the Gobi Desert to it. Each is paid for in Flux
      and components, taken once, and then has to be energised: it draws up
-     to `chargeRate` E/s from its floor's storage, from what is left after
-     every other machine, until `charge` E have gone in. After that it
+     to `chargeRate` E/s (twice that with Network licence) from what every
+     other machine leaves in storage, until `charge` E have gone in. After that it
      holds its field with a steady `standby` draw. See TRANSPORT below. */
   teleporter: {
     name: 'Central Teleporter', tag: 'Teleporter', category: 'Transport hub', world: 'mainland', color: '#4f86c6', transport: 'hub',
@@ -280,6 +280,7 @@ const ECONOMY = {
   worldLinkBonus: .10,
   /* Legacy points owed are the square root of everything ever earned over this. */
   legacyScale: 200000, legacyPointBonus: .02,
+  networkReward: {rank: 5, perPoint: 3, limit: 6},
   /* Reactor heat. Fictional and deliberately simple: a reactor drifts towards
      a resting temperature set by its power level, rest + rise × power²,
      over about warmSeconds. At 100% that is 60, safely Stable. At 150% it
@@ -325,6 +326,8 @@ const REMOTE_COST = [500000, 1200000, 3000000], REMOTE_TIME = [4200, 6000, 7800]
 const BRANCHES = ['Atomic physics', 'Nuclear physics', 'Electrical engineering', 'Energy storage',
   'Thermal management', 'Industrial infrastructure', 'Commercial operations', 'Automation', 'Expansion',
   'Fusion physics', 'Fusion fuel', 'Teleportation', 'Exploration & remote operations'];
+// Late grid contracts form a subset of the electricity price bonuses.
+const GRID_CONTRACTS = ['superconductors', 'tokamakDesign', 'commercialFusion', 'teleportField'];
 const TECH = {
   atomic: {branch: 0, col: 0, name: 'Improved atomic experimentation', flux: 320, time: 75, pre: [], boost: {manual: 1.20}, effect: '+20% electricity from timed experiments.'},
   fieldTuning: {branch: 0, col: 1, name: 'Field tuning', flux: 1820, time: 210, pre: ['atomic'], boost: {manual: 1.14}, effect: '+14% manual output. Unlocks the tuned chamber for the manual splitter.'},
@@ -381,18 +384,20 @@ const TECH = {
      needed by anything outside fusion, and none is kept by the Archive perk. */
   plasma: {branch: 9, col: 0, name: 'Plasma physics', flux: 2500000, time: 5400, pre: ['advancedReactors'], effect: 'The physics of gas so hot its atoms lose their electrons. Opens fusion research.'},
   magneticConfinement: {branch: 9, col: 1, name: 'Magnetic confinement', flux: 6000000, time: 7200, pre: ['plasma'], effect: 'Holds plasma away from every wall with magnetic fields. Needed for the tokamak.'},
-  superconductors: {branch: 9, col: 2, name: 'Superconducting magnets', flux: 12000000, time: 9000, pre: ['magneticConfinement'], boost: {fuelDraw: .85}, effect: 'Magnet coils with no electrical resistance. Fusion fuel processors draw 15% less electricity for the same fuel.'},
-  tokamakDesign: {branch: 9, col: 3, name: 'Experimental tokamak design', flux: 25000000, time: 10800, pre: ['magneticConfinement', 'superconductors', 'fusionFuel'], parts: {modules: 20}, effect: 'Unlocks the experimental tokamak, the first fusion reactor, built with 20 advanced reactor modules.'},
-  commercialFusion: {branch: 9, col: 4, name: 'Commercial fusion systems', flux: 60000000, time: 14400, pre: ['tokamakDesign'], boost: {fuelSpeed: 1.25}, exportRate: 10000, effect: 'Industrial practice for fusion at scale. Unlocks the commercial fusion reactor, once both fusion milestones are reached. Fusion fuel processors work 25% faster, and automatic exports rise to 36 GW a floor.'},
+  superconductors: {branch: 9, col: 2, name: 'Superconducting magnets', flux: 12000000, time: 9000, pre: ['magneticConfinement'], boost: {fuelDraw: .85, sales: 1.2}, effect: 'Superconducting coils cut fuel processor draw by 15%. A grid upgrade pays 20% more for electricity sold at every site.'},
+  tokamakDesign: {branch: 9, col: 3, name: 'Experimental tokamak design', flux: 25000000, time: 10800, pre: ['magneticConfinement', 'superconductors', 'fusionFuel'], parts: {modules: 20},
+    boost: {sales: 1.25}, effect: 'Unlocks the experimental tokamak, built with 20 advanced reactor modules. A new grid contract pays 25% more for electricity sold at every site.'},
+  commercialFusion: {branch: 9, col: 4, name: 'Commercial fusion systems', flux: 60000000, time: 14400, pre: ['tokamakDesign'], boost: {fuelSpeed: 1.25, sales: 1.25}, exportRate: 10000,
+    factorySpeed: 2, effect: 'Unlocks the commercial fusion reactor after both fusion milestones. Isotope labs and materials processors work twice as fast at twice the power. Fuel processors work 25% faster. Exports rise to 36 GW a floor. Electricity sells for 25% more.'},
   fusionFuel: {branch: 10, col: 1, name: 'Fusion fuel engineering', flux: 8000000, time: 7200, pre: ['plasma'], effect: 'Unlocks the fusion fuel processor, which makes and stores deuterium and tritium for the coming tokamak.'},
   /* Teleportation (2.9). Deliberately fictional science. After fusion and
      manufacturing; priced after Commercial fusion systems, 160M in all,
      about an hour and three quarters of a finished plant's income, and
      timed at about 9 to 13 minutes each on a finished plant's network. */
   quantumTransport: {branch: 11, col: 0, name: 'Quantum transport theory', flux: 30000000, time: 7200, pre: ['tokamakDesign', 'materialProcessing'],
-    effect: 'Fictional physics: how the pattern of an object could be read in one place and written in another. Opens teleportation research.'},
+    factorySpeed: 1.25, effect: 'Opens teleportation research. Prototype assembly lines speed up isotope labs and materials processors by a further 25%. Each batch uses the same energy.'},
   teleportField: {branch: 11, col: 1, name: 'Teleportation field engineering', flux: 50000000, time: 9000, pre: ['quantumTransport', 'superconductors'],
-    effect: 'Superconducting field coils large enough to hold a person, powered from the plant\'s own storage.'},
+    boost: {sales: 1.2}, effect: 'Develops the coils for the teleporter. A new distribution contract pays a further 20% for electricity at all sites.'},
   transportNetwork: {branch: 11, col: 2, name: 'Terrestrial transport network', flux: 80000000, time: 10800, pre: ['teleportField', 'commercialFusion'],
     effect: 'Unlocks the Central Teleporter on the Mainland and a Teleportation Terminal on Dogger Park and the Gobi Desert. Linked, they let you travel between the sites in an instant. They save travel time; they do not raise output.'},
   /* Exploration and remote operations (2.9.1). The two technologies that
@@ -802,6 +807,9 @@ const FUEL_RESERVE = {auto: .5, step: .05};
    Sized so a reactor's shielding takes about five minutes of one laboratory
    and one processor, and an enhancement about half an hour. Kept in one
    stock for the whole plant, with no limit. */
+// Upper bound for one processor order including its current batch.
+// The largest unmodified build needs 40 precision batches.
+const COMPONENT_RUN_MAX = 100;
 const COMPONENTS = {
   panels: {name: 'Shielding panels', one: 'shielding panel', symbol: 'SP', inputs: {c14: 5}, rate: 8, time: 60, units: 2,
     use: 'Fitted to a fission reactor as Reactor shielding: the reactor makes 10% less heat.'},
@@ -915,8 +923,8 @@ const PERKS = {
     text: 'Add 4 or 8 percentage points to remote production, including research upgrades, up to 96%.'},
   lPermits: {branch: 'sites', name: 'Export permits', costs: [12, 18], ranks: [2, 6], factors: [1, 1.2, 1.4],
     text: 'Increase researched electricity export limits by 20% or 40%.'},
-  lNetwork: {branch: 'sites', name: 'Network licence', costs: [35], ranks: [6], price: [1, .7], parts: [4, 3],
-    text: 'Save 30% of Flux and a quarter of parts on teleporters and terminals after Standard parts, rounding bills up.'},
+  lNetwork: {branch: 'sites', name: 'Network licence', costs: [35], ranks: [6], price: [1, .7], parts: [4, 3], chargeFactor: 2,
+    text: 'Save 30% of Flux and a quarter of parts on teleporters and terminals after Standard parts, rounding bills up. Double their initial charging rate with enough power. Total energy stays the same.'},
   lHarbour: {branch: 'sites', name: 'Harbour master', costs: [40], ranks: [8], capstone: true, factor: 1.2,
     text: 'Tidal turbines, floating reactors, wind turbines and solar fields generate 20% more electricity.'}
 };

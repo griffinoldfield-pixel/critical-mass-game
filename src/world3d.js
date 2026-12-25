@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/world3d.js');
+window.CM_RELEASE && window.CM_RELEASE.check('0c07f7c5e8', 'src/world3d.js');
 /* Critical Mass 3D: the plant floor, drawn in 3D by Godot.
 
    This file takes the place of powerworks/src/world.js and nothing else.
@@ -83,11 +83,12 @@ function screen(x, y, z = 0) {
   return [(px - camera.x) * s + cx, (py - camera.y) * s + cy];
 }
 /* The floor tile under a point on the screen, as in world.js, turned back. */
-function world(x, y) {
-  const [cx, cy] = center(), s = scale();
+function world(x, y, out = []) {
+  const cx = centreX(), cy = centreY(), s = scale();
   const a = ((x - cx) / s + camera.x) / ISO_X, b = ((y - cy) / s + camera.y) / ISO_Y;
   const rx = (b + a) / 2, ry = (b - a) / 2;
-  return [rx * rotC + ry * rotS, -rx * rotS + ry * rotC];
+  out[0] = rx * rotC + ry * rotS; out[1] = -rx * rotS + ry * rotC;
+  return out;
 }
 function moveCamera(dx, dy) {
   camera.targetX = clamp(camera.targetX + dx / scale(), -1.4e9, 1.4e9);
@@ -392,8 +393,19 @@ function restoreFloorTurn() {
 function turnedStep([dx, dy]) {
   return [Math.round(dx * rotC + dy * rotS), Math.round(-dx * rotS + dy * rotC)];
 }
+// The menus change immediately. Until Godot draws the destination, cover
+// the previous site with the new floor's grid and ignore blind presses.
+// A later switch, even back to this same site, cancels the old reveal.
+let floorChange = 0;
 function resetWorldMotion() {
-  if (state.world !== turnFloor) restoreFloorTurn();
+  if (state.world !== turnFloor) {
+    if (viewReady && turnFloor !== null && typeof requestAnimationFrame === 'function') {
+      canvas.dataset.nextFloor = state.world;
+      floorChange++;
+      if (overlayDirty) ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    restoreFloorTurn();
+  }
   touchHold = null;
   for (const p of down.values()) p.grab = null;
   spins.clear(); landFrom.clear();
@@ -684,7 +696,17 @@ function plantKey(buildings) {
   return h;
 }
 const look3d = {preview: null, previewIssue: '', reach: null, hoverTile: null, ring: null, hold: null, flowing: false, fill: 0};
-function machineState(b, t, still, step, spinEase, active, fill) {
+// Retain the renderer's exact rounding at halfway values. Ordinary
+// animation samples need no conversion to decimal text and back.
+function draw3(value) {
+  const scaled = value * 1000;
+  return scaled - Math.floor(scaled) === .5 ? +value.toFixed(3) : Math.round(scaled) / 1000;
+}
+function draw2(value) {
+  const scaled = value * 100;
+  return scaled - Math.floor(scaled) === .5 ? +value.toFixed(2) : Math.round(scaled) / 100;
+}
+function machineState(b, t, still, step, spinEase, active, fill, reuse = false) {
   const spec = MACHINES[b.type], reactor = isReactor(b.type), fusion = isFusion(b), transport = isTransport(b);
   const gone = b.leavingAt !== undefined;
   const env = state.env, wind = env ? env.wind : 12, windFactor = env ? env.windFactor : 1;
@@ -701,14 +723,18 @@ function machineState(b, t, still, step, spinEase, active, fill) {
   const target = b.type === 'manual' ? .155 + .845 * pulse : b.type === 'exchange' ? 1 : !working ? 0 :
     reactor ? power * reactorMode(b).output : b.type === 'wind' ? clamp(wind / 12, .5, 1.5) : 1;
   let spin = spins.get(b.id);
-  if (spin === undefined) { spin = {rate: target, phase: b.id * .27}; if (!gone) spins.set(b.id, spin); }
+  if (spin === undefined) {
+    spin = {rate: target, phase: b.id * .27, row: []};
+    spins.set(b.id, spin);
+  }
   else if (!gone) { spin.rate += (target - spin.rate) * spinEase; spin.phase += step * spin.rate; }
   // How brightly its lights burn, 0 to 1, as the 2D art lights them.
   const glow = gone ? 0 : reactor ? (b.shutdown ? 0 : clamp((b.heat ?? 20) / 100, .15, 1)) :
     fusion ? clamp((b.plasma || 0) * 1.2, 0, 1) :
     transport ? (transportOnline(b) ? 1 : (b.charge || 0) / spec.charge * .5) :
     b.status !== undefined ? (working ? 1 : 0) : b.type === 'manual' ? Math.max(.12, pulse) : working ? 1 : .15;
-  const heat = !reactor ? 0 : b.shutdown ? 4 : ({Stable: 1, Hot: 2}[reactorStatus(b)] || 3);
+  const status = reactor && !b.shutdown ? reactorStatus(b) : '';
+  const heat = !reactor ? 0 : b.shutdown ? 4 : status === 'Stable' ? 1 : status === 'Hot' ? 2 : 3;
   const store = transport ? (b.charge || 0) / spec.charge : spec.capacity ? fill : b.type === 'isostore' ? isotopeStock(state.materials) / Math.max(1, isotopeCapacity(state)) :
     b.type === 'fuelproc' ? fuelStock(state.fuel) / Math.max(1, fuelCapacity(state)) : 0;
   const progress = b.status === undefined || b.status === 'idle' ? -1 : b.type === 'isotope' ? b.progress / isotopeBatchEnergy(b.recipe) :
@@ -727,11 +753,17 @@ function machineState(b, t, still, step, spinEase, active, fill) {
     (!gone && isLine(b) && b.status === 'running' && !working ? 8 : 0) | (reactor && b.shutdown ? 16 : 0) |
     (fusion && (b.plasma || 0) > .02 ? 32 : 0) | (b.wear > .5 ? 64 : 0) | (fusion && !gone && tokamakState(b) === 'unstable' ? 128 : 0) | (b.type === 'solar' ? Math.round(clamp(daylight(state, spec), 0, 1) * 15) << 8 : 0) |
     (fusion && b.status === 'starting' ? 4096 : 0);
-  return [gone ? -b.id : b.id, +(spin.phase.toFixed(3)), +glow.toFixed(3), heat, +clamp(store, 0, 1).toFixed(3),
-    +clamp(progress, -1, 1).toFixed(3), +(rise / HEIGHT_UNITS).toFixed(3), +alpha.toFixed(3), flags, +(fusion ? b.stability ?? 1 : 0).toFixed(2)];
+  // Only the frame writer consumes the row immediately. A caller taking
+  // two snapshots of one machine must be able to compare them afterwards.
+  const row = reuse ? spin.row : [];
+  row[0] = gone ? -b.id : b.id;
+  row[1] = draw3(spin.phase); row[2] = draw3(glow); row[3] = heat;
+  row[4] = draw3(clamp(store, 0, 1)); row[5] = draw3(clamp(progress, -1, 1));
+  row[6] = draw3(rise / HEIGHT_UNITS); row[7] = draw3(alpha);
+  row[8] = flags; row[9] = draw2(fusion ? b.stability ?? 1 : 0);
+  return row;
 }
-const NONE = null;
-let frameRows = [];
+const frameRows = [], tileBuffer = [];
 function renderWorld(t, dt) {
   if (turnFloor === null) turnFloor = state.world;
   const still = reduceMotion.matches, step = still ? 0 : dt;
@@ -757,7 +789,8 @@ function renderWorld(t, dt) {
   hoverId = hoveredMachine?.id ?? null;
   canvas.classList.toggle('machine-hover', hoverId !== null);
   if (pointer.inside) {
-    hoveredTile = world(pointer.x, pointer.y).map(Math.floor);
+    hoveredTile = world(pointer.x, pointer.y, tileBuffer);
+    hoveredTile[0] = Math.floor(hoveredTile[0]); hoveredTile[1] = Math.floor(hoveredTile[1]);
     if (placement && !down.size) placementTile = placementAt(pointer.x, pointer.y);
   }
   const flowing = currentTime - lastEnergyActivity < 1.1 || (active && totalOutput(state) > 0);
@@ -820,15 +853,22 @@ function renderWorld(t, dt) {
   if (rubenHovered || jimmyHovered) { hoverId = null; canvas.classList.remove('machine-hover'); }
   canvas.classList.toggle('ruben-hover', rubenHovered);
   // The machines, as Godot is to show them.
-  frameRows.length = 0;
-  for (const b of state.buildings) frameRows.push(machineState(b, t, still, step, spinEase, active, fill));
-  for (const b of leaving) frameRows.push(machineState(b, t, still, step, spinEase, active, fill));
+  let count = 0;
+  for (const b of state.buildings) frameRows[count++] = machineState(b, t, still, step, spinEase, active, fill, true);
+  for (const b of leaving) frameRows[count++] = machineState(b, t, still, step, spinEase, active, fill, true);
+  frameRows.length = count;
   const key = plantKey(state.buildings) ^ (leaving.length * 7919);
   if (key !== sceneKey || sceneFloor !== state) { sceneKey = key; sceneFloor = state; sceneVersion++; }
   drawEffects(t, dt);
   updateTags();
-  if (ruben) [rubenOnScreen.x, rubenOnScreen.y] = screen(ruben.x, ruben.y, figureHeight(ruben));
-  if (jimmy) [jimmyOnScreen.x, jimmyOnScreen.y] = screen(jimmy.x, jimmy.y, figureHeight(jimmy));
+  if (ruben) {
+    rubenOnScreen.x = screenX(ruben.x, ruben.y);
+    rubenOnScreen.y = screenY(ruben.x, ruben.y, figureHeight(ruben));
+  }
+  if (jimmy) {
+    jimmyOnScreen.x = screenX(jimmy.x, jimmy.y);
+    jimmyOnScreen.y = screenY(jimmy.x, jimmy.y, figureHeight(jimmy));
+  }
   updateCrewName(rubenHovered ? rubenOnScreen : jimmyHovered ? jimmyOnScreen : visibleTechnician);
   frames++;
 }
@@ -840,7 +880,7 @@ canvas.addEventListener('pointerdown', e => {
   if (e.button !== 0 && e.button !== 1) return;
   e.preventDefault(); updatePointer(e);
   // Before Godot has drawn the plant there is nothing to see to press on.
-  if (!viewReady) return;
+  if (!viewReady || canvas.dataset.nextFloor) return;
   // While the view is still swinging round, what is under the pointer on
   // screen is not yet where the rules have it. Nearly round (within 12
   // degrees), the turn is finished at once and the press goes ahead, so a
@@ -994,6 +1034,14 @@ document.addEventListener('keydown', e => {
 /* The plant, for Godot: the machines and the cables. Asked for only when
    sceneVersion has changed. */
 function sceneJson() {
+  // A scene may be requested between showWorld and the next renderWorld.
+  // Wait for the packet whose machine rows also belong to the new site.
+  if (canvas.dataset.nextFloor && sceneFloor === state) {
+    const change = floorChange;
+    requestAnimationFrame(() => {
+      if (change === floorChange) delete canvas.dataset.nextFloor;
+    });
+  }
   // Feed the raised trays from dry machines only. The sea units have
   // subsea cables, so a turbine cannot steal the only route to a deck.
   const dry = state.world === 'seren' ? state.buildings.filter(b =>
@@ -1006,35 +1054,48 @@ function sceneJson() {
     cables
   });
 }
-const crewRow = r => r ? [+r.x.toFixed(3), +r.y.toFixed(3), +((r.z || 0) / HEIGHT_UNITS).toFixed(3), +(r.heading || 0).toFixed(3), r.mode || '',
-  +(r.phase || 0).toFixed(3), +(r.gallop || 0).toFixed(2), +(r.step || 0).toFixed(3), +(r.fade ?? 1).toFixed(2), +(r.rope || 0).toFixed(3)] : null;
+// Godot requests a string. Reuse the working rows up to that boundary.
+// Never attach these render buffers to a building or a saved plant.
+const frameFocus = [], frameGhost = [], frameReach = [], frameRuben = [], frameJimmy = [];
+const framePacket = {v: 0, cam: [], b: frameRows, ghost: null, reach: null, tile: null, ring: null, hold: null,
+  flow: [], weather: [], ruben: null, jimmy: null, held: 0, crew: crewRows, gfx: '', grid: 0, tune: null, still: 0};
+function crewRow(r, row) {
+  if (!r) return null;
+  row[0] = draw3(r.x); row[1] = draw3(r.y); row[2] = draw3((r.z || 0) / HEIGHT_UNITS);
+  row[3] = draw3(r.heading || 0); row[4] = r.mode || ''; row[5] = draw3(r.phase || 0);
+  row[6] = draw2(r.gallop || 0); row[7] = draw3(r.step || 0); row[8] = draw2(r.fade ?? 1);
+  row[9] = draw3(r.rope || 0);
+  return row;
+}
 function frameJson() {
-  const env = state.env || {};
-  const [fx, fy] = world(viewCx, viewCy);
-  const p = look3d.preview;
-  return JSON.stringify({
-    v: sceneVersion,
-    cam: [+fx.toFixed(4), +fy.toFixed(4), +(viewS * UNIT).toFixed(4), +(45 + turn.angle).toFixed(3), Math.round(viewCx), Math.round(viewCy), width, height],
-    b: frameRows,
-    ghost: p ? [p.type, p.x, p.y, look3d.previewIssue ? 0 : 1, relocation ? relocation.building.id : 0, relocation ? relocation.building.level || 0 : 0] : NONE,
-    reach: look3d.reach ? [look3d.reach.x, look3d.reach.y, ECONOMY.reactorHeat.coolingRadius] : NONE,
-    tile: look3d.hoverTile, ring: look3d.ring, hold: look3d.hold,
-    flow: [look3d.flowing ? 1 : 0, +(dashPhase / 31).toFixed(3), +clamp(look3d.fill, 0, 1).toFixed(3)],
-    weather: [env.phase || 'calm', env.kind || '', +(env.intensity || 0).toFixed(3), +(env.wind ?? 12).toFixed(1), +(env.waves || 0).toFixed(2),
-      +(env.temp ?? 15).toFixed(1), +(state.dust || 0).toFixed(3), +(state.env ? daylight(state, MACHINES.solar) : 1).toFixed(3), env.severity || 0],
-    ruben: state.world === 'mainland' ? crewRow(ruben) : NONE,
-    jimmy: state.world === 'mainland' && jimmy && jimmy.mode !== 'away' ? crewRow(jimmy) : NONE,
-    held: rubenHand.pointerId !== null ? 1 : 0,
-    // Six numbers a technician: x, height and y in tiles, pose, facing, opacity.
-    crew: crewRows,
-    gfx: graphicsLevel(),
-    // Construction mode, for the Mainland's grid: the menu open, or a machine
-    // being placed or moved.
-    grid: placement || relocation || !buildMenu.hidden ? 1 : 0,
-    // For tuning the light from the console: window.tune3d = [ambient, sun, exposure].
-    tune: window.tune3d || null,
-    still: reduceMotion.matches ? 1 : 0
-  });
+  const env = state.env, p = look3d.preview, reach = look3d.reach, out = framePacket;
+  const {cam, weather, flow} = out;
+  world(viewCx, viewCy, frameFocus);
+  out.v = sceneVersion;
+  cam[0] = +frameFocus[0].toFixed(4); cam[1] = +frameFocus[1].toFixed(4);
+  cam[2] = +(viewS * UNIT).toFixed(4); cam[3] = draw3(45 + turn.angle);
+  cam[4] = Math.round(viewCx); cam[5] = Math.round(viewCy); cam[6] = width; cam[7] = height;
+  if (p) {
+    frameGhost[0] = p.type; frameGhost[1] = p.x; frameGhost[2] = p.y; frameGhost[3] = look3d.previewIssue ? 0 : 1;
+    frameGhost[4] = relocation ? relocation.building.id : 0;
+    frameGhost[5] = relocation ? relocation.building.level || 0 : 0;
+  }
+  if (reach) {
+    frameReach[0] = reach.x; frameReach[1] = reach.y; frameReach[2] = ECONOMY.reactorHeat.coolingRadius;
+  }
+  out.ghost = p ? frameGhost : null; out.reach = reach ? frameReach : null;
+  out.tile = look3d.hoverTile; out.ring = look3d.ring; out.hold = look3d.hold;
+  flow[0] = look3d.flowing ? 1 : 0; flow[1] = draw3(dashPhase / 31); flow[2] = draw3(clamp(look3d.fill, 0, 1));
+  weather[0] = env?.phase || 'calm'; weather[1] = env?.kind || ''; weather[2] = draw3(env?.intensity || 0);
+  weather[3] = +(env?.wind ?? 12).toFixed(1); weather[4] = draw2(env?.waves || 0);
+  weather[5] = +(env?.temp ?? 15).toFixed(1); weather[6] = draw3(state.dust || 0);
+  weather[7] = draw3(env ? daylight(state, MACHINES.solar) : 1); weather[8] = env?.severity || 0;
+  out.ruben = state.world === 'mainland' ? crewRow(ruben, frameRuben) : null;
+  out.jimmy = state.world === 'mainland' && jimmy && jimmy.mode !== 'away' ? crewRow(jimmy, frameJimmy) : null;
+  out.held = rubenHand.pointerId !== null ? 1 : 0;
+  out.gfx = graphicsLevel(); out.grid = placement || relocation || !buildMenu.hidden ? 1 : 0;
+  out.tune = window.tune3d || null; out.still = reduceMotion.matches ? 1 : 0;
+  return JSON.stringify(out);
 }
 /* The construction menu's pictures come from the same renderer as the
    floor. On a new renderer build Godot produces a fresh set in batches.

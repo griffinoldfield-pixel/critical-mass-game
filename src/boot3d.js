@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/boot3d.js');
+window.CM_RELEASE && window.CM_RELEASE.check('0c07f7c5e8', 'src/boot3d.js');
 /* Critical Mass 3D: starting Godot under the original interface.
 
    The game itself is running before this file is read: ui.js has loaded the
@@ -243,6 +243,12 @@ window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/boot3d.js');
       }, error => failed(reason(error)));
     } catch (error) { failed(reason(error)); }
   };
+  // The controls already work while the engine downloads. Keep changes
+  // here if saving fails. An unread plant still needs its recovery links.
+  function canLeave() {
+    if (viewing || saveBlocked || savedElsewhere) return true;
+    return saveGame() || (!document.body.classList.contains('world-ready') && untouchedPlant(game));
+  }
   // On the website the classic 2D page is in classic/ (3.0.0-beta.2); served
   // from this project, it is /powerworks/. The query string keeps ui.js from
   // sending a player who chose 3D straight back here; a ready-made plant
@@ -264,12 +270,17 @@ window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/boot3d.js');
       again.href = location.href;
       again.textContent = 'reload';
       // A link to the page itself does not reload it when the address has a #.
-      again.addEventListener('click', e => { e.preventDefault(); location.reload(); });
+      again.addEventListener('click', e => { e.preventDefault(); if (canLeave()) location.reload(); });
       line.append(again, ' or ');
     }
     const a = document.createElement('a');
     a.href = originalLink();
     a.textContent = 'play the original';
+    a.addEventListener('click', e => {
+      if (canLeave()) return;
+      e.preventDefault();
+      e.stopImmediatePropagation(); // Keep the 3D preference on a refused switch.
+    });
     // Following it is choosing the original, as the choice in Settings is: the
     // next plain visit then opens the original, not this page again.
     a.addEventListener('click', () => { try { localStorage.setItem(VIEW_KEY, '2d'); } catch { /* this visit only */ } });
