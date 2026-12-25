@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('51afc49fc0', 'src/ruben.js');
+window.CM_RELEASE && window.CM_RELEASE.check('0c07f7c5e8', 'src/ruben.js');
 /* Ruben. One person on the mainland floor who crawls about on his hands and
    knees, bumps into the machinery, sometimes falls over, gets up and tries
    again, occasionally into the same thing. He does nothing for the plant,

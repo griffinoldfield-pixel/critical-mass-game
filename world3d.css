@@ -7,6 +7,22 @@
 @font-face { font-family: 'Inter'; font-weight: 100 900; font-display: swap; src: url(fonts/inter.woff) format('woff'); }
 #canvas.engine { position: absolute; inset: 0; z-index: 0; display: block; pointer-events: none; outline: none; background: #e6ebe3; }
 #world { position: relative; z-index: 1; background: transparent; }
+/* A slow first draw can leave the last site's terrain under the new HUD.
+   Match the destination under the existing transparent effects canvas. */
+#world[data-next-floor] {
+  background-color: #91a867;
+  background-image: linear-gradient(26deg, transparent 49%, #fcffef26 50%, transparent 51%),
+                    linear-gradient(-26deg, transparent 49%, #fcffef26 50%, transparent 51%);
+  background-size: 96px 47px;
+  cursor: progress;
+}
+#world[data-next-floor="seren"] { background-color: #386677; }
+#world[data-next-floor="corran"] { background-color: #c7ae8e; }
+#world[data-next-floor] ~ .site-label { z-index: 1; }
+#world[data-next-floor] ~ .site-label strong::after { content: " · LOADING"; }
+#world[data-next-floor] ~ .site-label div > span { display: none; }
+#world[data-next-floor] ~ :is(#machine-labels, #crew-name) { visibility: hidden; }
+
 /* The loading card: the plant drawn in ink as the engine arrives (3.0.0-beta.3+).
    boot3d.js inks each line from the engine's byte count, in order, and moves
    the pointer on the dimension line; nothing here moves on its own except the
@@ -34,7 +50,7 @@
 .world-loading .plant-ink ~ span { display: none; }
 .world-loading span i { display: block; height: 100%; width: 0; background: #b9d875; transition: width .2s linear; }
 .world-loading small { display: block; margin-top: 5px; font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; }
-.world-loading.failed { pointer-events: auto; }
+.world-loading.failed { z-index: 7; pointer-events: auto; }
 .world-loading.failed span { display: none; }
 .world-loading.failed .ink { stroke: #c34e2d; }
 .world-loading.failed strong { color: #a8401f; }

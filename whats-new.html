@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>What's new in Powerworks</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: a control-room manual. One reading column, numbered panels for the four systems
    (built in that order), data set in mono like plant readouts, heat in amber, cooling in teal. */
@@ -14,8 +12,8 @@
   --bg: #f2f4ee; --panel: #fbfcf8; --fg: #1a231f; --muted: #5a6760; --line: #d3dacf;
   --heat: #b8621a; --cool: #23707e; --good: #3b7f4a; --warn: #b08a14; --bad: #b23b2e;
   --chip: #e6ebe1;
-  --display: "Archivo", "Helvetica Neue", Arial, sans-serif;
-  --body: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --display: "Archivo", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --body: "IBM Plex Sans", system-ui, "Helvetica Neue", Arial, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
@@ -101,7 +99,7 @@ body{margin:0}
 <body>
 <div class="wrap">
 <header>
-  <span class="label">Critical Mass: Powerworks · version 3.0.0-beta.4 · 23 December 2026</span>
+  <span class="label">Critical Mass: Powerworks · version 3.0.0-beta.5 · 25 December 2026</span>
   <h1>What's new in Critical Mass</h1>
   <p class="lede">From 3.0 Critical Mass is played in 3D: the same plant, rules and save as before, drawn by a 3D engine you can turn and zoom. The classic 2D version is still there for a computer that struggles with 3D, under Settings. The notes below run from the newest version back to 1.9; the sections after them explain the larger systems added in 1.9 and 2.0.</p>
   <div class="facts">
@@ -110,8 +108,9 @@ body{margin:0}
     <span class="fact">Save backups in Settings</span>
   </div>
   <a class="play" href="./">Play in the browser <span>opens the game</span></a>
+  <div class="note"><b>3.0 beta 5 shortens the wait for a jump.</b> The Network licence lets teleporters charge up to twice as fast when spare power is available. In Materials, compare an extra processor or choose <b>Share work</b> to split an order. Before resetting, open Legacy to see how close you are to a final perk. At Dogger Park, select a tidal turbine from behind to see its moving blades through the deck.</div>
+  <div class="note"><b>Continuing an older plant?</b> This version supports Scientific Legacy branches and upgrades older saves. Keep the previous copy under Settings, Backups. Export your plant before moving to another browser or device. Older versions may be unable to open a newer save.</div>
   <div class="note"><b>3.0 beta 4 gives the plant a new look.</b> Try the blue central gate and its green remote terminal in Classic. Watch the fusion ring change as the plasma settles. In 3D, turn the solar field or visit the offshore turbines in a storm. Materials now counts powered processors and accounts for one last fuel batch before a recipe change.</div>
-  <div class="note"><b>Continuing an older plant?</b> This beta adds Scientific Legacy branches and upgrades the save format. The game keeps a separate copy before upgrading. Find it in Settings under Backups. Keep that copy if you plan to return to an older build.</div>
   <div class="note"><b>3.0 beta 3: a more patient LEGACY button.</b> On your first run it turns gold as before. On later runs it now waits until your teleport network links a second site, because a run earns its points fastest near the end. You can still begin again whenever you like, and the Legacy panel says what the button is waiting for.</div>
   <div class="note"><b>3.0 beta 2: 3D on the front page, and shorter waits.</b> The website now opens Critical Mass in <b>3D</b>, with the plant you already had; the classic 2D version is in Settings. After an update the page fetches the new version by itself, and Settings shows which one you are playing. Late in the game there is more worth buying: <b>Remote operations</b> cost ϟ500K, ϟ1.2M and ϟ3M (from ϟ2.5M, ϟ6M and ϟ15M), and the upgrades for <b>tidal, wind, solar and gas-cooled</b> plants are about half to a fifth of their old price. The <b>Central Teleporter</b> and its terminals need about a third fewer components, and <b>NEXT</b> tells you to start making them sooner. Reactors, fusion and the teleporter itself cost what they did. Fix: in a Gobi <b>cold snap</b> a well cooled reactor no longer loses output; only one still warming up does.</div>
   <div class="note"><b>3.0 beta 1: ready for testers.</b> No price, rate or rule changed, apart from two fixes. Your plant now keeps <b>backups</b> beside the save (Settings, Backups): the last plant that loaded cleanly and the plant before any reset, import or restore, each restored with a button that asks twice. A save is checked before it is written, a save from a newer version is refused instead of cut down, and <b>Import</b> asks before it replaces anything. The tracker shows one <b>hint</b> for the next objective; a <b>NEXT</b> card always names a goal after the programme, up to the teleporter; <b>TRAVEL</b> estimates what each site earns an hour with you there; the <b>LEGACY</b> button turns gold only when beginning again would lift income by about a fifth. The research panel says how many laboratories open another project slot. Fixes: an isotope laboratory no longer stalls the components chain when another isotope fills the store, and the fuel forecast counts the share of sites you are not at. In <b>3D</b>, the lab technicians are back; a failed start always ends on a card with a link to this version; the download is smaller; and unstable plasma and Gobi snow are drawn.</div>
