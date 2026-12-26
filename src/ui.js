@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('0c07f7c5e8', 'src/ui.js');
+window.CM_RELEASE && window.CM_RELEASE.check('6ddb6a5da4', 'src/ui.js');
 /* DOM interface, synthesised sound and the main runtime. */
 const $ = id => document.getElementById(id);
 const ICONS = {
@@ -142,7 +142,7 @@ let selectedId = null, placement = null, techSelected = 'atomic', techSignature 
 let labTab = 'tree', ventureSignature = '', ventureCardShown = false;
 const toastLines = [];
 let toastLast = -10;
-let toastTimer = 0, saveTimer = 0, audio = null, lastHum = 0;
+let toastTimer = 0, saveTimer = 0, audio = null, masterGain = null, lastHum = 0;
 let splitResult = '', perfectStreak = 0;
 let pendingDismantle = null, dismantleAskedAt = -1e9;
 const panel = $('panel'), buildMenu = $('build-menu'), techMenu = $('tech-menu'), settingsMenu = $('settings-menu');
@@ -467,22 +467,30 @@ function exportGame() {
 function openingCamera() {
   resetCamera(true);
   if (!viewing || viewing === 'start') return;
-  // The Mainland examples have an open floor, with objectives and sites
-  // at the left. Fit the projected silhouettes once, before the first pan.
-  if (state.world === 'mainland' && width > 680 && state.buildings.length) {
+  // Reserve the site list and objectives on the first visit to each floor.
+  // The 3D offshore shortcut composes its own shot while Godot is loading.
+  const sea = state.world === 'seren';
+  const offshoreShortcut = sea && typeof viewReady !== 'undefined' && !viewReady;
+  if (width > 680 && state.buildings.length && !offshoreShortcut) {
+    // A border around all four sides projects to twice its width on each
+    // diagonal. Include the piles below the sea decks in the lower bound.
+    const border = 2 * (sea ? .23 : .55);
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const b of state.buildings) {
       const {size, height} = MACHINES[b.type];
       const [x, y] = viewPoint(b.x + size / 2, b.y + size / 2);
-      x0 = Math.min(x0, x - size * ISO_X); x1 = Math.max(x1, x + size * ISO_X);
-      y0 = Math.min(y0, y - size * ISO_Y - height); y1 = Math.max(y1, y + size * ISO_Y);
+      const edge = (size + border) * ISO_X;
+      x0 = Math.min(x0, x - edge); x1 = Math.max(x1, x + edge);
+      y0 = Math.min(y0, y - size * ISO_Y - height);
+      y1 = Math.max(y1, y + (size + border) * ISO_Y + (sea ? 50 : 0));
     }
     // The tracker (23px inset, 250px wide) has yet to appear at launch.
-    const left = 273 + 16, right = width - 16;
-    const top = viewing === 'end' ? document.querySelector('.site-label').getBoundingClientRect().bottom + 4 : hudHeight + 12;
-    const bottom = $('stage-note').getBoundingClientRect().top - 12;
+    const left = 273 + 10, right = width - 10;
+    // During a 3D site change the second line of the label briefly hides.
+    const top = viewing === 'end' ? Math.max(142, document.querySelector('.site-label').getBoundingClientRect().bottom) + 4 : hudHeight + 12;
+    const bottom = $('stage-note').getBoundingClientRect().top - 9;
     const fit = Math.min((right - left) / (x1 - x0), (bottom - top) / (y1 - y0));
-    zoomBy(Math.min(viewing === 'end' ? .56 : .8, fit / scale()), ...center(), true);
+    zoomBy(Math.min(.8, fit / scale()), ...center(), true);
     camera.targetX = (x0 + x1) / 2;
     camera.targetY = (y0 + y1) / 2;
     moveCamera(centreX() - (left + right) / 2, centreY() - (top + bottom) / 2);
@@ -508,6 +516,7 @@ function showWorld(id) {
   game.current = id;
   state = game.worlds[id]; occupancy = occupied(state.buildings);
   constructionCatalog = catalogFor(id);
+  updateVolume();
   Object.assign(uiNumbers, {flux: state.bank.flux, energy: state.energy, rate: effectiveOutput(state)});
   effects.length = 0; builtAt.clear(); resetWorldMotion(); lastSplit = -10; lastEnergyActivity = -10; splitResult = ''; tappedTechnician = null;
   for (const tag of tagButtons.values()) tag.remove();
@@ -637,15 +646,28 @@ function toast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { node.hidden = true; toastLines.length = 0; }, 2950 + Math.min(3200, Math.max(0, letters - 70) * 28));
 }
+function updateVolume() {
+  if (!masterGain) return;
+  const gain = masterGain.gain, now = audio.currentTime;
+  gain.cancelScheduledValues(now);
+  gain.setValueAtTime(gain.value, now);
+  gain.linearRampToValueAtTime(state.settings.mute ? 0 : state.settings.volume, now + .02);
+}
 function sound(key) {
   if (state.settings.mute || state.settings.volume <= 0) return;
   try {
-    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audio.createGain();
+      masterGain.gain.value = state.settings.volume;
+      masterGain.connect(audio.destination);
+    }
     if (audio.state === 'suspended') {
-      if (!navigator.userActivation?.hasBeenActive) return;
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
       audio.resume().catch(() => {});
     }
     const tones = {
+      tick: [[880, .052, .19, 'triangle']],
       ui: [[374, .046, .12]], split: [[114, .085, .44, 'triangle'], [490, .075, .18]], good: [[282, .12, .25, 'triangle'], [465, .12, .24]],
       perfect: [[392, .14, .32], [586, .19, .27], [784, .21, .25]],
       sell: [[440, .09, .22], [638, .13, .24]],
@@ -663,9 +685,9 @@ function sound(key) {
       const osc = audio.createOscillator(), level = audio.createGain(), t = audio.currentTime + i * .040;
       osc.type = shape || 'sine'; osc.frequency.setValueAtTime(frequency, t);
       level.gain.setValueAtTime(.0001, t);
-      level.gain.exponentialRampToValueAtTime(Math.max(.0002, state.settings.volume * loudness * .31), t + .012);
+      level.gain.exponentialRampToValueAtTime(Math.max(.0002, loudness * .31), t + .012);
       level.gain.exponentialRampToValueAtTime(.0001, t + duration);
-      osc.connect(level); level.connect(audio.destination);
+      osc.connect(level); level.connect(masterGain);
       osc.start(t); osc.stop(t + duration + .01);
     });
   } catch { /* Sound remains optional on unsupported browsers. */ }
@@ -684,6 +706,7 @@ function action(label, key, opts = {}) {
     (right ? '<span class="action-cost">' + right + '</span>' : '') + '</button>';
 }
 function closeAll(keep = null) {
+  if (!$('grid-key').hidden) hideGrid();
   for (const surface of surfaces) if (surface !== keep) surface.hidden = true;
   if (keep !== panel && keep !== techMenu) selectedId = null;
   $('build-button').setAttribute('aria-expanded', String(keep === buildMenu));
@@ -746,7 +769,9 @@ function renderMachine(b) {
       // centre outwards with a swatch of each zone's colour (2.9.2).
       '<div class="timing-scale"><span><i class="swatch perfect"></i>PERFECT +<b id="manual-perfect">8 kWh</b></span>' +
       '<span><i class="swatch good"></i>GOOD +<b id="manual-good">4 kWh</b></span><span><i class="swatch normal"></i>NORMAL +<b id="manual-normal">1 kWh</b></span></div>' +
-      action('Split atom', 'split', {full: true, leading: icon('energy'), right: '<kbd>SPACE</kbd>', id: 'split-button'}) +
+      '<label class="tick-option"><input type="checkbox" id="timing-tick"' + (timingTick ? ' checked' : '') +
+      '> Tick when the marker crosses the centre' + (state.settings.mute || !state.settings.volume ? ' (muted)' : '') + '</label>' +
+      action('Split atom', 'split', {full: true, leading: icon('energy'), right: '<kbd class="hint-fine">SPACE</kbd>', id: 'split-button'}) +
       // A nearly full store can be sold from here, without the trip to the exchange (2.9.2).
       action('Sell stored electricity', 'sell-1', {full: true, type: 'alt', id: 'split-sell', right: '<span id="split-sell-value"></span>'}) +
       '<div class="inline-status" id="split-result" aria-live="polite"></div>' + upgradeMarkup(b);
@@ -799,7 +824,8 @@ function renderMachine(b) {
       '<span class="section-label">REACTORS IN RANGE</span><div class="tower-reactors" id="tower-reactors"></div>' +
       '<div class="inline-status" id="tower-note"></div>' + upgradeMarkup(b);
   } else {
-    inner = stats([['OUTPUT', 'machine-output', '0 kW'], ['STATUS', 'machine-status', 'Operating'], ['STAGE', 'machine-level', machineStage(b)]]) +
+    inner = stats([[spec.aura ? (spec.aura.research ? 'RESEARCH' : 'SITE OUTPUT') : 'OUTPUT', 'machine-output', ''],
+      ['STATUS', 'machine-status', 'Operating'], ['STAGE', 'machine-level', machineStage(b)]]) +
       upgradeMarkup(b);
   }
   // On a phone the docked panel hides the tracker, so it carries the next goal itself (2.9.2).
@@ -825,7 +851,10 @@ function updateUpgrade(b, prefix = '') {
   button.disabled = locked || upgrade.cost > state.bank.flux;
   const missing = upgrade.cost - state.bank.flux;
   let effect = '';
-  if (upgrade.manual) effect = '+' + Math.round((upgrade.manual - 1) * 100) + '% electricity per split';
+  if (upgrade.manual) {
+    const perfect = splitYield(state, ECONOMY.manualYields.length - 1);
+    effect = 'After upgrade · Perfect ' + energyText(perfect) + ' → ' + energyText(perfect * upgrade.manual);
+  }
   else if (upgrade.period) effect = 'Faster cycle · Wider timing targets';
   else if (upgrade.capacity) effect = '+' + energyText(upgrade.capacity) + ' base storage';
   else if (upgrade.sale) effect = '+' + Math.round((upgrade.sale - 1) * 100) + '% sale value';
@@ -892,6 +921,25 @@ function coolingLossNote(tower, x = null, y = null) {
   }
   return hurt.join('; ');
 }
+// Optional centre tick. Follow the visual marker in both directions,
+// and forget its last side whenever the panel is closed or storage fills.
+let timingTick = false, tickSide = null;
+function updateTiming() {
+  const cursor = $('timing-cursor');
+  if (!cursor || panel.hidden) { tickSide = null; return; }
+  const position = timingPosition(currentTime);
+  cursor.style.left = position * 100 + '%';
+  if (!timingTick || document.hidden || $('split-button').disabled) { tickSide = null; return; }
+  const right = position >= .5;
+  if (tickSide !== null && right !== tickSide) sound('tick');
+  tickSide = right;
+}
+panel.addEventListener('change', e => {
+  if (e.target.id !== 'timing-tick') return;
+  timingTick = e.target.checked;
+  tickSide = null;
+  if (timingTick) { sound('ui'); $('split-button').focus({preventScroll: true}); }
+});
 function timingPosition(time, period = manualProfile(state).period) {
   const cycle = (time / period + .12) % 1;
   return 1 - Math.abs(cycle * 2 - 1);
@@ -904,7 +952,7 @@ function splitAtom() {
   const offset = Math.abs(timingPosition(currentTime, profile.period) - .5);
   const tier = offset <= profile.perfect / 2 ? 2 : offset <= profile.good / 2 ? 1 : 0;
   // A split on a site you are not at counts at its remote share, like everything else it makes (2.9.1).
-  const produced = gainEnergy(state, ECONOMY.manualYields[tier] * profile.output * floorShare(state));
+  const produced = gainEnergy(state, splitYield(state, tier, profile));
   if (tier === 2) { perfectStreak++; game.programme.perfect = (game.programme.perfect || 0) + 1; } else perfectStreak = 0;
   const result = ['Normal', 'Good', 'Perfect'][tier] + (tier === 2 && perfectStreak > 1 ? ' ×' + perfectStreak + ' in a row' : '');
   lastSplit = lastEnergyActivity = currentTime; state.splitCount++;
@@ -933,7 +981,7 @@ function updateMachine() {
     for (const key of ['good', 'perfect']) $(key + '-zone').style.cssText =
       'left:' + (50 - profile[key] * 50) + '%;width:' + profile[key] * 100 + '%';
     // At a site you are not at, a split delivers its remote share; the key says so too (2.9.2).
-    ['normal', 'good', 'perfect'].forEach((k, i) => setText('manual-' + k, energyText(ECONOMY.manualYields[i] * profile.output * floorShare(state))));
+    ['normal', 'good', 'perfect'].forEach((k, i) => setText('manual-' + k, energyText(splitYield(state, i, profile))));
     const full = state.energy >= capacity - .0001;
     $('split-button').disabled = full;
     // Sell from here once the store is nine tenths full (2.9.2).
@@ -950,7 +998,7 @@ function updateMachine() {
       ordersOnlyKeepUp() ? 'Storage full · Standing orders only keep up with the machines: sell above or at the Flux Exchange' :
       'Storage full · Sell above or at the Flux Exchange') :
       splitResult ? splitResult + (splitterReady ? ' · Splitter affordable in Construct' : first ? ' · Aim for the dark centre band' : '') :
-      first ? 'Press as the marker crosses the dark centre band for a Perfect split.' : 'Activate as the marker crosses the target.');
+      first ? 'Tap Split atom as the marker crosses the dark centre band for a Perfect split.' : 'Activate as the marker crosses the target.');
   } else if (spec.capacity) {
     setText('panel-stored', stored);
     setText('panel-capacity', energyText(capacity));
@@ -1041,6 +1089,9 @@ function updateMachine() {
     setText('tower-note', !reactors ? 'Idle: draws nothing until a reactor is within ' + ECONOMY.reactorHeat.coolingRadius + ' tiles.' :
       supply < .999 ? 'Short of electricity: cooling at ' + Math.round(supply * 100) + '%.' :
       'Lowers where each reactor in range settles. More towers help, each a little less.');
+  } else if (spec.aura) {
+    setText('machine-output', siteBonus(b));
+    setText('machine-status', spec.aura.research && !state.buildings.some(item => item.type === 'lab') ? 'No local lab' : 'Operating');
   } else {
     setText('machine-output', powerText(machineOutput(state, b) * floorShare(state)));
     setText('machine-status', fill >= .9999 ? 'Storage full' : b.type === 'wind' && envOf(state).windFactor === 0 ? 'Stopped: storm' : 'Operating');
@@ -1151,6 +1202,12 @@ function updateBuild() {
     // Any shortfall also says how long present sales take to cover it (2.8.1;
     // for every price since 2.9.2, not only the big ones).
     const wait = !blocker && !affordable ? fluxWaitText(game, constructionPrice(state, type)) : '';
+    if (type === 'lab') {
+      const count = labCount(state), limit = unlockedSlots(state, type);
+      const gain = researchSpeed(state, 1) - researchSpeed(state);
+      const bonus = count < limit ? ' · Research ×' + networkSpeed(state).toFixed(2) + ' → ×' + (networkSpeed(state) + gain).toFixed(2) : '';
+      btn.querySelector('strong + small').textContent = count + '/' + limit + ' on this site' + bonus;
+    }
     setText('rule-' + type, blocker || (!affordable ? 'Need ' + money(constructionPrice(state, type) - state.bank.flux) + ' more' + (wait ? ', ' + wait : '') :
       spec.size > 1 ? spec.size + ' × ' + spec.size + ' tiles' : '1 tile'));
   }
@@ -1320,7 +1377,7 @@ function renderTech() {
       const mid = x1 === x2 ? x1 + 10 : (x1 + x2) / 2;
       return '<path d="M' + x1 + ',' + s.y + ' H' + mid + ' V' + e.y + ' H' + x2 + '" fill="none" stroke="' + (done(state, p) ? '#88a168' : '#aebaae') + '" stroke-width="1.4" vector-effect="non-scaling-stroke"/>';
     })).join('');
-    techMenu.innerHTML = heading('Research laboratory', '#a886bb') + '<div class="panel-body"><div class="tech-header">' + labTabs() + '<span id="lab-stats"></span></div><p style="margin:3px 0 6px">Spend Flux to start a project; it runs while you play. Each technology opens the ones joined to its right. Scroll the tree to explore each branch.</p><div class="tech-scroll" tabindex="0" aria-label="Technology branches"><div class="tech-board" style="height:' + techBoardHeight + 'px">' +
+    techMenu.innerHTML = heading('Research laboratory', '#a886bb') + '<div class="panel-body"><div class="tech-header">' + labTabs() + '<span id="lab-stats"></span></div><p style="margin:3px 0 6px">Spend Flux to start a project. Follow links to the right. <span id="lab-slots"></span></p><div class="tech-scroll" tabindex="0" aria-label="Technology branches"><div class="tech-board" style="height:' + techBoardHeight + 'px">' +
       BRANCHES.map((branch, i) => '<div class="tech-branch" style="--row:' + ((i + .5) * techRowHeight) + 'px">' + branch + '</div>').join('') +
       '<svg class="tech-links" viewBox="0 0 1000 ' + techBoardHeight + '" preserveAspectRatio="none" aria-hidden="true">' + lines + '</svg>' + nodes +
       // The chosen technology and its Start research button sit right under the
@@ -1339,6 +1396,9 @@ function renderTech() {
     techDetailsKey = '';
   }
   setText('lab-stats', networkText());
+  const next = ECONOMY.researchSlots.find(([need]) => need > networkLabs(state));
+  setText('lab-slots', 'Labs across all sites share the work. ' + (next ?
+    next[0] + ' labs unlock ' + next[1] + ' parallel projects.' : 'Extra labs now add speed only.'));
   for (const [i, project] of state.projects.entries()) {
     setWidth('project-bar-' + i, (1 - project.remaining / TECH[project.key].time) * 100);
     setText('project-time-' + i, Math.floor((1 - project.remaining / TECH[project.key].time) * 100) + '% · ' +
@@ -1513,16 +1573,16 @@ function openProgramme() {
 }
 function renderProgramme() {
   if (programmeMenu.hidden) return;
-  const p = game.programme, stage = PROGRAMME[p.stage], progress = programmeProgress(game), ready = programmeReady(game);
+  const p = game.programme, stage = PROGRAMME[p.stage], progress = programmeProgress(game, true), ready = programmeReady(game);
   const steps = firstStepsProgress(game), known = legacyKnown();
   // Rebuilt only when what it lists changes; the counts are written in place
   // below, so the close and Complete buttons are not replaced under a click (2.9.2).
-  const signature = [p.stage, ready, known, ...progress.map(o => o.done), ...steps.map(s => s.key)].join('|');
+  const signature = [p.stage, ready, known, ...progress.map(o => o.done ? 2 : Number(!!o.hint)), ...steps.map(s => s.key)].join('|');
   if (signature !== programmeSignature) {
     programmeSignature = signature;
     const strip = PROGRAMME.map((s, i) => '<div class="' + (i < p.stage ? 'done' : i === p.stage ? 'current' : '') + '"><b>' + (i + 1) + '</b><span>' + s.title + '</span></div>').join('');
     const rows = progress.map((o, i) => '<li class="' + (o.done ? 'done' : '') + '"><i aria-hidden="true">' + (o.done ? '✓' : '') + '</i><div><span>' + o.text +
-      '</span><small>' + scopeWord(o.scope) + '</small>' + (o.hint && !o.done ? '<small class="objective-hint">' + o.hint + '</small>' : '') +
+      '</span><small>' + scopeWord(o.scope) + '</small>' + (o.hint && !o.done ? '<small class="objective-hint" id="objective-hint-' + i + '"></small>' : '') +
       '<div class="storage-meter"><i id="objective-bar-' + i + '"></i></div></div><b id="objective-amount-' + i + '"></b></li>').join('');
     const next = PROGRAMME[p.stage + 1];
     const active = PROGRAMME.filter(s => s.reward.stat && p.claimed.includes(s.key));
@@ -1542,6 +1602,7 @@ function renderProgramme() {
   progress.forEach((o, i) => {
     setWidth('objective-bar-' + i, Math.min(1, o.done ? 1 : o.value / o.target) * 100);
     setText('objective-amount-' + i, o.done && o.scope === 'peak' && o.value < o.target ? 'Reached' : objectiveAmount(o, o.value));
+    if (o.hint && !o.done) setText('objective-hint-' + i, o.hint);
   });
 }
 function updateProgramme() {
@@ -1569,7 +1630,8 @@ function updateProgramme() {
   }
   if (tracker.hidden) return;
   const open = game.settings.tracker !== false;
-  const progress = programmeProgress(game);
+  const progress = programmeProgress(game, open);
+  const hinted = hintedObjective(progress);
   const steps = firstStepsProgress(game);
   // The next fusion goal (2.8.1), worked out at most once a second.
   if (currentTime - goalAt >= 1 || goalAt < 0) { goalAt = currentTime; goal = open ? fusionGoal(game) : null; goalParts = goal && nextPartsStep(game); goalFunding = goal && fluxTarget(game); }
@@ -1578,11 +1640,10 @@ function updateProgramme() {
   // press and release, which used to swallow clicks ten times a second (2.9.2).
   const idle = researchIdle();
   const showFunding = goalFunding && goalFunding.cost > game.bank.flux;
-  const signature = [p.stage, open, ready, idle, !!goalParts, !!showFunding, ...progress.map(o => o.done), ...steps.slice(0, 3).map(s => s.key),
+  const signature = [p.stage, open, ready, idle, hinted, !!goalParts, !!showFunding, ...progress.map(o => o.done), ...steps.slice(0, 3).map(s => s.key),
     goal ? goal.name + ':' + goal.need.map(n => n.ok).join() + ':' + goal.meanwhile.length : ''].join('|');
   if (signature !== trackerSignature) {
     trackerSignature = signature;
-    const hinted = hintedObjective(progress);
     tracker.classList.toggle('ready', !!ready);
     tracker.innerHTML = '<div class="tracker-head"><button data-action="programme-open" title="Open the Scientific Development Programme">' +
       (stage ? 'STAGE ' + (p.stage + 1) + '/' + PROGRAMME.length + ' · ' + (ready && !open ? 'READY TO CLAIM' : stage.title.toUpperCase()) : 'PROGRAMME COMPLETE') +
@@ -1594,7 +1655,7 @@ function updateProgramme() {
       (open && stage ? '<ul>' + progress.map((o, i) => '<li class="' + (o.done ? 'done' : '') + '"><i>' + (o.done ? '✓' : '') + '</i><span>' + o.text +
         ' <small id="tracker-amount-' + i + '"></small>' +
         // One hint, so the tracker stays short: the first open objective that has one (beta).
-        (i === hinted ? '<small class="objective-hint">' + o.hint + '</small>' : '') + '</span></li>').join('') + '</ul>' +
+        (i === hinted ? '<small class="objective-hint" id="tracker-hint"></small>' : '') + '</span></li>').join('') + '</ul>' +
         // A ready stage is claimed straight from the tracker, in one click.
         (ready ? '<button class="tracker-open tracker-claim" data-action="programme-complete">Complete stage ' + (p.stage + 1) + ' · ' + stage.reward.text + '</button>' :
           '<button class="tracker-open" data-action="programme-open">Open programme</button>') : '') +
@@ -1607,6 +1668,7 @@ function updateProgramme() {
   if (!open) return;
   writeStepCounts(steps.slice(0, 3), 'tracker-step-');
   progress.forEach((o, i) => setText('tracker-amount-' + i, o.done ? '' : objectiveAmount(o, o.value)));
+  if (hinted >= 0) setText('tracker-hint', progress[hinted].hint);
   if (goal) {
     goal.need.forEach((n, i) => setText('tracker-need-' + i, n.text));
     if (goal.meanwhile.length) setText('tracker-meanwhile', 'Meanwhile: ' + goal.meanwhile.join('; ') + '.');
@@ -1617,11 +1679,14 @@ let goalAt = -1, goal = null, goalParts = null, goalFunding = null;
 function nextGoalText(ready) {
   const p = game.programme, stage = PROGRAMME[p.stage];
   if (ready) return 'STAGE ' + (p.stage + 1) + ' READY · TAP TO CLAIM ' + stage.reward.text.toUpperCase();
+  // An optional opening task may still be unfinished after experimental fission.
+  const liveHint = stage?.key === 'commercial' || stage?.key === 'expansion';
   const step = firstStepsProgress(game)[0];
-  if (step) return 'NEXT · ' + step.text + (step.target > 1 ? ' ' + fmtCount(step.value) + '/' + fmtCount(step.target) : '') + ' · +' + money(step.flux, 0);
+  if (step && !liveHint) return 'NEXT · ' + step.text + (step.target > 1 ? ' ' + fmtCount(step.value) + '/' + fmtCount(step.target) : '') + ' · +' + money(step.flux, 0);
   // The objective the tracker gives a hint for, with that hint, since a docked panel hides the tracker (beta).
-  const progress = programmeProgress(game), hinted = hintedObjective(progress);
+  const progress = programmeProgress(game, true), hinted = hintedObjective(progress);
   const o = hinted >= 0 ? progress[hinted] : progress.find(item => !item.done);
+  if (liveHint && o?.hint) return 'STAGE ' + (p.stage + 1) + ' · ' + o.hint;
   return o ? 'STAGE ' + (p.stage + 1) + ' · ' + o.text + ' · ' + objectiveAmount(o, o.value) + (o.hint ? ' · ' + o.hint : '') : '';
 }
 /* Which objective's hint the tracker and the phone's goal line show: the
@@ -1822,7 +1887,7 @@ function openLibrary() {
   cancelPlacement(); closeAll(reader); reader.hidden = false; readerKey = '';
   const known = knownPages();
   reader.innerHTML = heading('Library', '#6f8f9c') + '<div class="panel-body"><h2>Library</h2>' +
-    '<p>How the real thing works, at three depths. Nothing here is needed to play.</p>' +
+    '<p>Explore at three depths. Find new pages by discovering machines and revealing technologies.</p>' +
     LIBRARY_GROUPS.map(group => {
       const all = Object.entries(LIBRARY).filter(([, page]) => page.group === group);
       const pages = all.filter(([key]) => known.has(key));
@@ -1879,8 +1944,12 @@ $('library-button').addEventListener('click', openLibrary);
    does, and what it is doing now. */
 const hoverCard = $('hover-card');
 let hoverShown = null, hoverSince = 0, hoverWritten = 0;
+function siteBonus(b) {
+  return '+' + ((auraFactor(b, MACHINES[b.type].aura.research ? 'research' : 'output') - 1) * 100).toFixed(2) + '%';
+}
 function machineNow(b) {
   const spec = MACHINES[b.type];
+  if (spec.aura) return siteBonus(b) + (spec.aura.research ? ' research from local labs' : ' output on this floor');
   if (spec.rate) return powerText(machineOutput(state, b) * floorShare(state)) + ' now' + (floorShare(state) < 1 ? ' · ' + Math.round(floorShare(state) * 100) + '% from afar' : '');
   if (spec.capacity) return energyText(machineCapacity(b) * capacityMultiplier(state)) + ' of storage';
   if (b.type === 'exchange') return money(marketPrice(state.time) * saleMultiplier(state)) + ' per kWh now';
@@ -3271,6 +3340,7 @@ function partsPlanMarkup(step) {
   if (!step) return '';
   const {plan, schedule, hold} = workQuote;
   const title = MACHINES[step.key].name + (step.at ? ' on ' + siteName(step.at) : '');
+  const early = earlyPartsPlan(game);
   const lines = [partsOrderMarkup(plan, schedule)];
   if (plan.ready) {
     const site = planBuildSite(step), cost = constructionPrice(game, step.key);
@@ -3291,7 +3361,11 @@ function partsPlanMarkup(step) {
     const feed = ISOTOPE_KEYS.filter(key => plan.missing[key]).map(key =>
       plan.missing[key] + ' ' + ISOTOPES[key].name + ' (' + plan.labBatches[key] + ' ' + (plan.labBatches[key] === 1 ? 'batch' : 'batches') + ')');
     if (jobs.length) lines.push('<p><b>New processor batches</b><br>' + jobs.join(' · ') + '</p>');
-    if (feed.length) lines.push('<p><b>Extra isotopes</b><br>' + feed.join(' · ') + '</p>');
+    if (feed.length) {
+      lines.push('<p><b>Extra isotopes</b><br>' + feed.join(' · ') + '</p>');
+      if (early) lines.push('<small>These are totals. Make a few batches at a time and feed them into processors to free up storage.' +
+        (plan.missing.i131 ? ' Iodine-131 needs a running reactor on the same site as its lab.' : '') + '</small>');
+    }
     else if (!hold && jobs.length) lines.push('<p>Enough isotope supply for these batches.</p>');
     else if (!hold && !workQuote.seconds) lines.push('<p>Remaining parts are in production.</p>');
     if (plan.atRisk.length) lines.push('<p class="plan-warning">Check KEEP for ' +
@@ -3299,13 +3373,18 @@ function partsPlanMarkup(step) {
     lines.push('<small>Includes inputs for modules. Counts stock and batches already running on all sites. Nothing is reserved.</small>');
     if (jobs.length) lines.push(processorMarkup({batches: schedule.work}));
   }
+  if (early) {
+    const open = $('early-parts')?.open ? ' open' : '';
+    return '<details id="early-parts" class="parts-plan"' + open + '><summary>Plan ahead for the ' + title.toLowerCase() +
+      '</summary><p>Prepare parts while you research. Each order covers one recipe. Precision components go into modules.</p>' + lines.join('') + '</details>';
+  }
   return '<section class="parts-plan" aria-label="Parts plan"><span class="section-label">NEXT BUILD · PARTS PLAN</span>' +
     '<strong>' + title + '</strong>' + lines.join('') + '</section>';
 }
 function planSignature(step) {
   if (!step) return '';
   const site = planBuildSite(step);
-  let key = step.key + '/' + site + '/' + (game.bank.flux >= constructionPrice(game, 'fabricator')) +
+  let key = step.key + '/' + earlyPartsPlan(game) + '/' + site + '/' + (game.bank.flux >= constructionPrice(game, 'fabricator')) +
     '/' + (game.bank.flux >= constructionPrice(game, step.key)) + '/' + game.done.length + '/' + !!game.milestones.positive;
   for (const id in game.worlds) {
     const floor = game.worlds[id];
@@ -3321,8 +3400,15 @@ function planSignature(step) {
 function factoryNotice() {
   const speed = productionSpeed(state);
   if (speed === 1) return '';
+  const module = COMPONENTS.modules;
+  const timing = formatTime(Math.ceil(productionTime(state, module)));
+  const detail = done(state, 'teleportField') ?
+    'One module takes ' + timing + ' at ' + powerText(productionRate(state, module)) +
+      ' on a full-speed site. The shorter batch still uses ' + energyText(componentBatchEnergy('modules')) + '.' :
+    'Energy per batch stays the same.' + (done(state, 'quantumTransport') ?
+      ' Research ' + TECH.teleportField.name + ' for faster production.' : '');
   return '<div class="factory-boost"><b>Production ×' + Number(speed.toFixed(4)) +
-    '</b><span>Isotope labs and materials processors run at this speed with enough power. Energy per batch stays the same.</span></div>';
+    '</b><span>Isotope labs and materials processors need enough power. ' + detail + '</span></div>';
 }
 function renderMaterials() {
   if (materialsMenu.hidden) return;
@@ -3619,7 +3705,7 @@ function renderLegacy() {
   if (target) setText('legacy-target-time', 'Sell another ' + money(Math.ceil(target.short), 0) +
     ' of electricity' + (Number.isFinite(target.seconds) ? ' · about ' + formatTime(Math.ceil(target.seconds)) +
       ' at current sales.' : '. No automatic sales at the moment.'));
-  if (!legacyConfirming) setText('legacy-next', 'Next sales point in ' + money(legacyNextIn(game), 0));
+  if (!legacyConfirming) setText('legacy-next', 'Next sales point after ' + money(legacyNextIn(game), 0) + ' more in sales');
 }
 $('legacy-button').addEventListener('click', openLegacy);
 function openSettings() {
@@ -3666,9 +3752,9 @@ function renderSettings() {
     [...buttons.values()].map(b => action(MACHINES[b.type].tag, 'find-' + b.id, {type: 'alt'})).join('') + '</div>' +
     // Which release this is, and on the website which build of it (3.0.0-beta.2).
     '<p class="settings-note version-line">Version ' + GAME_VERSION + (window.CM_RELEASE ? ' · build ' + window.CM_RELEASE.build : '') + '</p></div>';
-  $('volume').addEventListener('input', e => { state.settings.volume = Number(e.target.value); });
+  $('volume').addEventListener('input', e => { state.settings.volume = Number(e.target.value); updateVolume(); });
   $('volume').addEventListener('change', () => { sound('ui'); saveGame(); });
-  $('mute').addEventListener('change', e => { state.settings.mute = e.target.checked; sound('ui'); saveGame(); });
+  $('mute').addEventListener('change', e => { state.settings.mute = e.target.checked; updateVolume(); sound('ui'); saveGame(); });
   $('rendered')?.addEventListener('change', e => {
     game.settings.rendered = e.target.checked;
     previewCache.clear();
@@ -3775,6 +3861,7 @@ function runButtonAction(e) {
   else if (key === 'parts-plan') {
     if (materialsMenu.hidden) openMaterials();
     else renderMaterials();
+    if ($('early-parts')) $('early-parts').open = true;
     materialsMenu.scrollTop = 0;
   }
   else if (key.startsWith('env-')) environmentAction(key.slice(4));
@@ -3784,7 +3871,8 @@ function runButtonAction(e) {
   else if (key === 'service') {
     const b = state.buildings.find(item => item.id === selectedId);
     const cost = b ? serviceMachine(state, b) : 0;
-    if (cost > 0) { sound('buy'); toast(machineName(b) + ' serviced · ' + money(cost, 0)); updateMachine(); saveGame(); }
+    if (cost > 0) { sound('buy'); toast(machineName(b) + ' serviced · ' + servicePrice(cost)); updateMachine(); saveGame(); }
+    else if (b && b.wear && state.bank.flux < serviceCost(state, b)) toast('Service needs more Flux. Nothing was charged.');
   }
   else if (key === 'programme-tracker') { game.settings.tracker = game.settings.tracker === false; trackerSignature = ''; updateProgramme(); saveGame(); }
   else if (key === 'reactor-controller' || key === 'reactor-auto') {
@@ -4113,11 +4201,9 @@ function environmentMarkup(floor, env, climate, kinds) {
       '<span class="section-label">WHAT THE WEATHER IS DOING</span><dl class="env-effects" id="env-effects"></dl>' +
       '<span class="section-label">MACHINERY AFFECTED</span>' + (kinds.length ? '<div class="env-machines" id="env-machines"></div>' :
         '<p>No machine here stands outside yet. Storage, the exchange, laboratories, production lines, fusion and teleportation are sheltered.</p>');
-    body += '<span class="section-label">MAINTENANCE</span><p>Servicing takes a machine back to as good as new for ' + Math.round(ENVIRONMENT.wear.service * 100) +
-      '% of what it cost, times its wear' + (climate.clean ? '; clearing settled dust costs up to ' + money(climate.clean, 0) : '') + '. ' +
-      (onSite(floor) ? 'You are here in person, so it costs half.' : 'It costs half on the floor you are at in person.') + ' Wear never stops or destroys a machine: at 100% it does ' +
-      Math.round((1 - ENVIRONMENT.wear.effect) * 100) + '% of its work.</p><div class="settings-row">' +
+    body += '<span class="section-label">MAINTENANCE</span><p id="env-rate"></p><div class="settings-row service-actions">' +
       action(floor.autoService ? 'Automatic maintenance: on' : 'Automatic maintenance: off', 'env-auto', {type: 'alt'}) +
+      (climate.clean ? action('Clear dust', 'env-clean', {type: 'alt', id: 'env-clean-btn', right: '<span id="env-clean-cost"></span>'}) : '') +
       action('Service everything', 'env-service', {id: 'env-service-btn', right: '<span id="env-service-cost"></span>'}) + '</div>' +
       '<div class="inline-status" id="env-spent"></div>';
     body += '<span class="section-label">PROTECTION</span><div class="env-protect">' + Object.entries(climate.protections).map(([key, spec]) => {
@@ -4151,14 +4237,27 @@ function updateEnvironment(floor, env, climate, wear, kinds) {
   setHtml('env-effects', effectLines(floor).map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join(''));
   setHtml('env-machines', kinds.map(type => {
     const list = wear.filter(b => b.type === type), average = list.reduce((sum, b) => sum + (b.wear || 0), 0) / list.length;
-    return '<div><span>' + MACHINES[type].name + (list.length > 1 ? ' × ' + list.length : '') + '</span><b>' + Math.round(average * 100) + '% worn</b><small>' +
-      (average > .005 ? signedPercent(-ENVIRONMENT.wear.effect * average) + ' work' : 'As new') + '</small></div>';
+    const bill = list.reduce((sum, b) => sum + serviceCost(floor, b), 0);
+    return '<div><span>' + MACHINES[type].name + (list.length > 1 ? ' × ' + list.length : '') + '</span><b>' + wearLabel(average) +
+      ' worn</b><small>' + (bill ? money(bill, 0) : 'As new') + '</small></div>';
   }).join(''));
-  const all = serviceAllCost(floor), button = $('env-service-btn');
-  if (button) button.disabled = all <= 0 || floor.bank.flux < 1;
-  setText('env-service-cost', all > 0 ? money(all, 0) : 'Nothing to do');
-  setText('env-spent', (floor.autoService ? 'Services any machine past ' + Math.round(ENVIRONMENT.wear.autoAt * 100) + '% wear while there is Flux for it, here and while the game is closed. ' : '') +
-    'Spent on maintenance this run: ' + money(floor.maintenance || 0, 0));
+  const all = serviceAllCost(floor), dust = cleanCost(floor), w = ENVIRONMENT.wear;
+  const short = all - floor.bank.flux;
+  const deferred = floor.autoService && (wear.some(b => b.wear >= w.autoAt && !autoAffordable(floor, serviceCost(floor, b))) ||
+    (wear.length && floor.dust >= climate.cleanAt && !autoAffordable(floor, dust)));
+  setText('env-rate', 'Service restores the work lost to wear. The rate rises from ' + pct(w.service) + ' to ' + pct(w.maxService) +
+    ' as electricity sales grow this run. Now ' + wearLabel(serviceRate(floor)) + ' of purchase and upgrade costs × wear. ' +
+    (onSite(floor) ? 'Your visit halves the bill.' : 'Visit in person to pay half.') + (climate.clean ? ' Full service includes dust.' : ''));
+  $('env-service-btn').disabled = !all || short > 0;
+  setText('env-service-cost', all ? servicePrice(all) : 'Nothing to do');
+  if (climate.clean) {
+    $('env-clean-btn').disabled = !dust || dust > floor.bank.flux;
+    setText('env-clean-cost', dust ? servicePrice(dust) : 'Clear');
+  }
+  setText('env-spent', (deferred ? 'Automatic work waiting for funds. ' : '') + (short > 0 ? 'Need ' + money(Math.ceil(short), 0) + ' more for full service. Select a machine to service it separately. ' : '') +
+    (floor.autoService ? (wear.length ? 'Automatic work starts at ' + pct(w.autoAt) + ' wear' +
+      (climate.clean ? ' or ' + pct(climate.cleanAt) + ' dust' : '') + '. Each job can use up to ' + pct(w.autoShare) + ' of the remaining Flux. ' :
+      'Automatic work waits for outdoor equipment. ') : '') + 'Spent here this run ' + money(floor.maintenance || 0, 0) + '.');
   for (const key of Object.keys(climate.protections)) {
     const b = $('env-protect-btn-' + key);
     if (!b) continue;
@@ -4168,9 +4267,13 @@ function updateEnvironment(floor, env, climate, wear, kinds) {
 }
 function environmentAction(what) {
   if (what === 'auto') { setAutoService(state, !state.autoService); sound('ui'); }
-  else if (what === 'service') {
+  else if (what === 'clean') {
+    const cost = cleanSite(state);
+    if (cost > 0) { sound('buy'); toast('Dust cleared · ' + money(cost, 0)); }
+  } else if (what === 'service') {
     const cost = serviceAll(state);
-    if (cost > 0) { sound('buy'); toast('Serviced · ' + money(cost, 0)); }
+    if (cost > 0) { sound('buy'); toast('Serviced · ' + servicePrice(cost)); }
+    else if (serviceAllCost(state) > state.bank.flux) toast('Full service needs more Flux. Nothing was charged.');
   } else if (what.startsWith('protect-')) {
     const key = what.slice(8);
     if (installProtection(state, key)) { sound('buy'); toast(protectionSpec(state, key).name + ' installed on ' + siteName(state.world)); }
@@ -4184,20 +4287,28 @@ function wearMarkup(b) {
     '<div class="storage-meter wear-meter"><i id="wear-bar"></i></div>' +
     action('Service', 'service', {full: true, id: 'service-btn', right: '<span id="service-cost"></span>'}) + '<div class="inline-status" id="wear-note"></div>';
 }
+const servicePrice = n => fmtCount(n) + ' Flux';
+const wearLabel = v => v > 0 && v < .001 ? '<0.1%' : Number((v * 100).toFixed(1)) + '%';
 function updateWear(b) {
   if (!$('wear-value')) return;
   const env = envOf(state), wear = b.wear || 0, cost = serviceCost(state, b);
-  setText('wear-value', Math.round(wear * 100) + '%');
-  setText('wear-effect', wear > .005 ? signedPercent(-ENVIRONMENT.wear.effect * wear) + ' work' : 'None');
+  setText('wear-value', wearLabel(wear));
+  setText('wear-effect', wear > 0 ? wearLabel(wearFactor(b)) + ' work' : 'None');
   // Output, or for a cooling tower its cooling (review fix).
   const factor = isTower(b.type) ? env.coolingFactor : weatherOutput(state, b) / wearFactor(b);
   setText('wear-weather', Math.abs(factor - 1) > .005 ? signedPercent(factor - 1) + (isTower(b.type) ? ' cooling' : '') : env.phase === 'hazard' ? 'No effect' : 'Calm');
   setWidth('wear-bar', wear * 100);
-  setText('service-cost', cost > 0 ? money(cost, 0) : 'As new');
+  setText('service-cost', cost > 0 ? servicePrice(cost) : 'As new');
   $('service-btn').disabled = !(wear > 0) || state.bank.flux < cost;
   const rate = env.wear + (ENVIRONMENT.marine.includes(b.type) ? env.marineWear : 0);
-  setText('wear-note', 'Wearing ' + Math.round(rate * 1000) / 10 + '% an hour now' + (state.autoService ? ' · Serviced automatically at ' + Math.round(ENVIRONMENT.wear.autoAt * 100) + '%' : ' · Automatic maintenance is off') +
-    (onSite(state) ? ' · Half price: you are here' : ''));
+  const w = ENVIRONMENT.wear, aura = MACHINES[b.type].aura;
+  const bonus = aura && (aura.research ? 'research' : 'output');
+  const effect = bonus && wear ? 'Service restores the local ' + bonus + ' bonus to +' + pct(aura[bonus] - 1) + '. ' : '';
+  const automatic = !state.autoService ? 'Automatic maintenance off' : wear < w.autoAt ?
+    'Auto service at ' + pct(w.autoAt) + ' wear, about ' + servicePrice(serviceCost(state, b, w.autoAt)) + ' at this rate' :
+    autoAffordable(state, cost) ? 'Automatic service due' : 'Automatic service waiting for funds';
+  setText('wear-note', effect + wearLabel(rate) + ' wear per hour now. ' + automatic + '. ' +
+    (onSite(state) ? 'Half price during your visit.' : 'Visit to pay half.'));
 }
 /* The transport network (2.9). */
 function transportPanel(b) {
@@ -4636,9 +4747,12 @@ document.addEventListener('keydown', e => {
   if ((e.code === 'Space' || key === 'enter') && manualOpen && (!e.target.closest('button') || e.target.id === 'split-button' || (e.code === 'Space' && e.target.closest('.machine-tag.active')))) {
     e.preventDefault(); if (!e.repeat) splitAtom();
   }
+  if (!e.repeat && key === 'g' && (surfaces.every(s => s.hidden) || manualOpen)) { e.preventDefault(); toggleGrid(); }
   if (!e.repeat && key === 'b') { e.preventDefault(); openBuild(); }
-  // Tab switches floor, except while moving through a panel's own controls (review fix).
-  if (!e.repeat && key === 'tab' && Object.keys(game.worlds).length > 1 && !surfaces.some(x => !x.hidden && x.contains(e.target))) { e.preventDefault(); nextWorld(); }
+  // Tab cycles sites from the playfield. Keep normal focus travel in the
+  // toolbar and panels, and leave Shift+Tab available from the playfield.
+  if (!e.repeat && !e.shiftKey && key === 'tab' && Object.keys(game.worlds).length > 1 &&
+      (e.target === document.body || e.target === canvas) && $('grid-key').hidden) { e.preventDefault(); nextWorld(); }
   if (key === 'h') { e.preventDefault(); resetCamera(); }
   if (key === '+' || key === '=') { e.preventDefault(); zoomAtCenter(1.12); }
   if (key === '-') { e.preventDefault(); zoomAtCenter(1 / 1.12); }
@@ -4656,6 +4770,111 @@ document.addEventListener('keydown', e => {
 });
 addEventListener('pagehide', () => saveGame());
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+/* The schematic shows membership of a shared site supply. There is no
+   per-wire simulation. Reuse the income forecast for the export estimate. */
+let gridPlan = null;
+function hideGrid() {
+  $('grid-key').hidden = $('grid-map').hidden = true;
+  $('grid-toggle').setAttribute('aria-pressed', 'false');
+  gridPlan = null;
+}
+function toggleGrid() {
+  if (!$('grid-key').hidden) hideGrid();
+  else {
+    cancelRelocation(); cancelPlacement(); closeAll();
+    $('grid-key').hidden = $('grid-map').hidden = false;
+    $('grid-toggle').setAttribute('aria-pressed', 'true');
+    drawGridMap(true);
+  }
+  sound('ui');
+}
+$('grid-toggle').addEventListener('click', toggleGrid);
+$('grid-close').addEventListener('click', () => { toggleGrid(); $('grid-toggle').focus(); });
+$('grid-learn').addEventListener('click', () => openPage('power'));
+function updateGridKey() {
+  const {gross, use, sold, spare, capacity, full, duration} = gridReading(state);
+  const banks = state.buildings.filter(b => MACHINES[b.type].capacity).length;
+  setText('grid-site', WORLDS[state.world].name + ' · Grid');
+  setText('grid-gross', powerText(gross));
+  setText('grid-use', powerText(use));
+  setText('grid-order', !state.autoSell ? 'Off' : '≈ ' + powerText(sold));
+  setText('grid-banks', banks + (banks === 1 ? ' bank' : ' banks'));
+  const stored = energyText(roundedEnergy(state.energy));
+  setText('grid-fill', stored + ' / ' + energyText(capacity));
+  setText('energy-value', stored);
+  setWidth('grid-meter-fill', state.energy / capacity * 100);
+  let balance = full ? 'Storage full' : 'No steady change in storage';
+  if (spare > 0) balance = full ? 'Full · surplus ' + powerText(spare) : 'Charging · full in about ' + formatTime(Math.ceil(duration));
+  if (spare < 0) balance = state.energy > 0 ? 'Drawing from storage · about ' + formatTime(Math.ceil(duration)) + ' left' :
+    'Storage empty · shortfall ' + powerText(-spare);
+  setText('grid-balance', balance);
+  const note = gross > 0 ? 'At this rate, one second of generation makes ' + energyText(gross) + '.' :
+    'Splits add energy in bursts. Generators supply continuous power.';
+  setText('grid-note', 'White lines show one shared supply. ' + note);
+}
+function drawGridMap(refresh) {
+  const map = $('grid-map');
+  if (map.width !== canvas.width || map.height !== canvas.height) {
+    map.width = canvas.width; map.height = canvas.height;
+  }
+  if (refresh || !gridPlan) {
+    updateGridKey();
+    const key = state.world + ':' + state.buildings.map(b => [b.id,b.type,b.x,b.y].join()).join('|');
+    if (key !== gridPlan?.key) {
+      const bs = state.buildings.filter(gridMember);
+      gridPlan = {key, runs: cableNetwork(bs, true), nodes: bs.map(b => {
+        const h = MACHINES[b.type].size / 2;
+        const type = MACHINES[b.type].capacity ? 'bank' : b.type === 'exchange' ? 'order' : cableSource(b.type) ? 'source' : 'load';
+        return {x: b.x + h, y: b.y + h, type};
+      })};
+    }
+  }
+  const g = map.getContext('2d');
+  g.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  g.clearRect(0, 0, width, height);
+  g.fillStyle = '#0b2031a6'; g.fillRect(0, 0, width, height);
+  const yAt = (x, y) => screenY(x, y, 32);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  g.beginPath();
+  for (const run of gridPlan.runs) {
+    for (let i = 0; i < run.length; i++) {
+      const [x, y] = run[i];
+      if (i === 0) g.moveTo(screenX(x,y), yAt(x,y));
+      else g.lineTo(screenX(x,y), yAt(x,y));
+    }
+  }
+  g.lineWidth = 5; g.strokeStyle = '#122933'; g.stroke();
+  g.lineWidth = 2; g.strokeStyle = '#e4f7ed'; g.stroke();
+  const r = clamp(viewS * 19, 6, 11);
+  const colours = {bank:'#c7ef79', load:'#ffbd83', source:'#7cf2e1', order:'#ffe685'};
+  const fill = clamp(state.energy/totalCapacity(state), 0, 1);
+  for (const node of gridPlan.nodes) {
+    const x = screenX(node.x,node.y), y = yAt(node.x,node.y);
+    if (x < -r || x > width+r || y < -r || y > height+r) continue;
+    g.fillStyle = colours[node.type]; g.strokeStyle = '#102b35'; g.lineWidth = 2;
+    g.beginPath();
+    if (node.type === 'bank') {
+      g.rect(x-r*.8, y-r, r*1.6, r*2);
+      g.rect(x-r*.35, y-r*1.28, r*.70, r*.28);
+    }
+    else g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill(); g.stroke();
+    const d = r * .46;
+    g.beginPath();
+    if (node.type === 'order') {
+      g.moveTo(x-d,y+d); g.lineTo(x+d,y-d); g.lineTo(x-d*.55,y-d);
+      g.moveTo(x+d,y-d); g.lineTo(x+d,y+d*.55);
+    } else if (node.type === 'bank') {
+      g.fillStyle = '#325a36';
+      g.fillRect(x-d, y+r*.68, 2*d, -1.36*r*fill);
+    } else {
+      g.moveTo(x-d,y); g.lineTo(x+d,y);
+      if (node.type === 'source') { g.moveTo(x,y-d); g.lineTo(x,y+d); }
+    }
+    g.stroke();
+  }
+}
+
 function updateResources(dt) {
   const actual = {flux: state.bank.flux, energy: state.energy, rate: effectiveOutput(state)};
   const speed = 1 - Math.exp(-dt * 20);
@@ -4663,7 +4882,7 @@ function updateResources(dt) {
     uiNumbers[key] = Math.abs(actual[key] - uiNumbers[key]) < .023 ? actual[key] : lerp(uiNumbers[key], actual[key], speed);
   }
   setText('flux-value', amount(uiNumbers.flux, 2));
-  setText('energy-value', energyText(roundedEnergy(uiNumbers.energy)));
+  setText('energy-value', energyText(roundedEnergy($('grid-key').hidden ? uiNumbers.energy : state.energy)));
   const cap = totalCapacity(state);
   setText('capacity-value', ' / ' + energyText(cap));
   setText('rate-value', powerText(uiNumbers.rate));
@@ -4725,8 +4944,9 @@ function frame(ms) {
   }
   const dt = Math.min(.1, elapsed);
   renderWorld(currentTime, dt);
+  if (!$('grid-key').hidden) drawGridMap(currentTime - lastInterface > .10);
   updateHoverCard();
-  if ($('timing-cursor') && !panel.hidden) $('timing-cursor').style.left = timingPosition(currentTime) * 100 + '%';
+  updateTiming();
   if (currentTime - lastInterface > .10) {
     lastInterface = currentTime;
     updateResources(.10); updateMachine(); drawMarket(); renderTech(); updateBuild(); updateSwitcher(); updateLegacy(); updateDiscoveryButton();

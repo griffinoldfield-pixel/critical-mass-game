@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('0c07f7c5e8', 'src/stages.js');
+window.CM_RELEASE && window.CM_RELEASE.check('6ddb6a5da4', 'src/stages.js');
 /* Ready-made plants to look at: add #stage-start, #stage-mid or #stage-end
    to the address (the older ?stage=mid works too). Nothing in them is saved, and the player's own plant is
    left exactly as it was. */

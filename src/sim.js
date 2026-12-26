@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('0c07f7c5e8', 'src/sim.js');
+window.CM_RELEASE && window.CM_RELEASE.check('6ddb6a5da4', 'src/sim.js');
 /* Economy simulation and save migration. See balance.js for progression values. */
 const STARTERS = [
   {id: 1, type: 'manual', x: 0, y: 1, level: 0},
@@ -122,6 +122,9 @@ function manualProfile(state) {
     good: ECONOMY.goodWidth * target,
     perfect: ECONOMY.perfectWidth * target
   };
+}
+function splitYield(state, tier, profile = manualProfile(state)) {
+  return ECONOMY.manualYields[tier] * profile.output * floorShare(state);
 }
 function machineCapacity(building) {
   const spec = MACHINES[building.type];
@@ -380,8 +383,8 @@ function researchSlots(state) {
 }
 function runningProject(state, key) { return state.projects.find(project => project.key === key); }
 /* A floor's own labs: the part of the network standing on it. */
-function researchSpeed(state) {
-  let count = 0, bestLevel = 0;
+function researchSpeed(state, extraLabs = 0) {
+  let count = extraLabs, bestLevel = 0;
   for (const b of state.buildings) if (b.type === 'lab') {
     count++;
     bestLevel = Math.max(bestLevel, b.level);
@@ -622,7 +625,7 @@ function offlineProgress(game, seconds, shares = {}) {
   // and the isotope orders run between slices, so isotopes made on any floor,
   // the shared storage and the orders' sales all happen in the order they
   // would have with the game open.
-  const floors = Object.values(game.worlds);
+  const floors = [game.worlds.mainland, ...game.worlds.mainland.peers];
   const lines = [];
   for (const floor of floors) for (const b of floor.buildings) {
     if (b.type === 'fabricator' && b.batchesLeft) lines.push({floor, b, before: b.batchesLeft - (b.next ? 1 : 0)});
@@ -646,8 +649,8 @@ function offlineProgress(game, seconds, shares = {}) {
     elapsed += step;
     for (const run of runs) advanceState(run.floor, step, run.callbacks);
     summary.orderFlux += runIsotopeOrders(game, summary);
-    // An ordinary journey goes on while away (2.9.1); presence itself
-    // changes nothing here, every site runs at the offline share.
+    // Journeys continue while away. Location still affects service bills,
+    // but every site produces at the offline share.
     const arrived = journeyStep(game, step);
     if (arrived) summary.arrived = arrived;
     remaining -= step;
@@ -723,7 +726,8 @@ function constructionParts(state, type) {
 function productionSpeed(state) {
   const scale = done(state, 'commercialFusion') ? TECH.commercialFusion.factorySpeed : 1;
   const assembly = done(state, 'quantumTransport') ? TECH.quantumTransport.factorySpeed : 1;
-  return scale * assembly * PERKS.mTooling.factors[perkLevel(state, 'mTooling')];
+  const parallel = done(state, 'teleportField') ? TECH.teleportField.factorySpeed : 1;
+  return parallel * scale * assembly * PERKS.mTooling.factors[perkLevel(state, 'mTooling')];
 }
 function productionRate(state, recipe) {
   return recipe.rate * productionSpeed(state);
@@ -734,6 +738,10 @@ function productionTime(state, recipe) {
 function machineLimit(state, type) {
   const extra = (type === 'fabricator' || type === 'isotope') && perkLevel(state, 'mLine') ? PERKS.mLine.extra : 0;
   return MACHINES[type].limit + extra;
+}
+function unlockedSlots(state, type) {
+  return Object.entries(MACHINES[type].extraSlots || {}).reduce(
+    (n, [key, slots]) => n + (done(state, key) ? slots : 0), machineLimit(state, type));
 }
 function constructionBlocker(state, type) {
   const spec = Object.hasOwn(MACHINES, type) ? MACHINES[type] : null;
@@ -746,7 +754,7 @@ function constructionBlocker(state, type) {
   const parts = constructionParts(state, type);
   if (parts && !hasParts(state, parts)) return 'Needs ' + partsShort(state, parts);
   const expansions = Object.entries(spec.extraSlots || {});
-  const limit = expansions.reduce((n, [key, slots]) => n + (done(state, key) ? slots : 0), machineLimit(state, type));
+  const limit = unlockedSlots(state, type);
   const count = state.buildings.filter(b => b.type === type).length;
   if (count < limit) return '';
   const next = expansions.find(([key]) => !done(state, key));
@@ -2554,16 +2562,91 @@ function programmeValue(game, objective) {
   }
   return 0;
 }
+/* Find an actionable frontier of a technology's prerequisites. */
+function programmeResearchStep(state, key, preferred) {
+  const status = researchStatus(state, key);
+  if (status === 'done') return null;
+  if (status !== 'locked') return key;
+  let fallback = null;
+  for (const requirement of TECH[key].pre) {
+    const next = programmeResearchStep(state, requirement, preferred);
+    if (!next) continue;
+    if (researchStatus(state, next) === preferred) return next;
+    fallback ||= next;
+  }
+  return fallback;
+}
+function programmeResearchHint(state, target) {
+  const slots = researchSlots(state);
+  if (!slots) return 'Build a research laboratory in Construct.';
+  const busy = state.projects.length >= slots;
+  const key = programmeResearchStep(state, target, busy ? 'running' : 'available');
+  if (!key) return '';
+  const name = TECH[key].name;
+  const project = runningProject(state, key);
+  if (project) {
+    const minutes = Math.max(1, Math.ceil(researchETA(state, key, project.remaining) / 60));
+    return name + ' in progress · About ' + minutes + ' min left.';
+  }
+  if (busy) return 'Start ' + name + ' when a research slot frees up.';
+  const short = researchPrice(state, key) - state.bank.flux;
+  if (short > 0) return 'Save ' + fluxShort(Math.ceil(short)) + ' more for ' + name + '.';
+  return 'Start ' + name + ' in the laboratory.';
+}
+function programmeHint(game, stage, objective) {
+  const main = game.worlds.mainland;
+  if (stage === 'commercial') {
+    if (objective.kind === 'own') {
+      const spec = MACHINES[objective.type];
+      if (!done(main, spec.tech)) return programmeResearchHint(main, spec.tech);
+      if (!main.buildings.some(b => b.type === spec.needs))
+        return 'Build the ' + MACHINES[spec.needs].name.toLowerCase() + ' on ' + siteName(main.world) + ' first.';
+      const short = constructionPrice(main, objective.type) - game.bank.flux;
+      return short > 0 ? 'Save ' + fluxShort(Math.ceil(short)) + ' more for the reactor.' :
+        'Build the ' + spec.name.toLowerCase() + ' on ' + siteName(main.world) + '.';
+    }
+    if (objective.kind === 'tower') {
+      const tower = main.buildings.some(b => isTower(b.type));
+      const inRange = main.buildings.some(b => isTower(b.type) && reactorsInRange(main, b));
+      const radius = ECONOMY.reactorHeat.coolingRadius;
+      if (inRange) return 'Supply electricity to run your cooling tower.';
+      return (tower ? 'Move your cooling tower' : 'Place a cooling tower') + ' within ' + radius + ' tiles of a reactor.';
+    }
+    if (objective.kind === 'rate') {
+      const towerObjective = PROGRAMME[game.programme.stage].objectives.find(o => o.kind === 'tower');
+      if (programmeValue(game, towerObjective)) return 'Add generation or use cooling to run reactors at higher output.';
+    }
+  }
+  if (stage === 'expansion') {
+    if (objective.kind === 'floors') return programmeResearchHint(main, WORLDS.seren.tech);
+    if (objective.kind === 'lifetime') {
+      if (!main.autoSell) return 'Enable automatic sales in the Flux Exchange.';
+      return 'Check the automatic sales estimate in Grid.';
+    }
+    if (objective.kind === 'stageTechs') {
+      const slots = researchSlots(main);
+      if (!slots) return 'Build a research laboratory in Construct.';
+      if (main.projects.length >= slots) return programmeResearchHint(main, main.projects[0].key);
+      return 'Choose any available technology in the laboratory.';
+    }
+  }
+  return '';
+}
 /* The current stage's objectives with their progress. A peak, once
-   reached, stays ticked for the rest of the stage. */
-function programmeProgress(game) {
+   reached, stays ticked for the rest of the stage. Live hints are for display. */
+function programmeProgress(game, withHints = false) {
   const p = game.programme, stage = PROGRAMME[p.stage];
   if (!stage) return [];
   return stage.objectives.map((objective, i) => {
     const id = stage.key + i, value = programmeValue(game, objective);
     if (objective.scope === 'peak' && value >= objective.target) p.reached[id] = true;
     const done = value >= objective.target || !!p.reached[id];
-    return {...objective, value, done};
+    const progress = {...objective, value, done};
+    if (withHints && !done) {
+      const hint = programmeHint(game, stage.key, objective);
+      if (hint) progress.hint = hint;
+    }
+    return progress;
   });
 }
 function programmeReady(game) {
@@ -2644,6 +2727,16 @@ function siteIncome(floor, share, details, events) {
   if (details) Object.assign(details, {share, output, limit, price, sold, fuel: fuel * 3600, income: net * 3600});
   return net;
 }
+// A steady snapshot, before future sales from reserves or changes in
+// weather, batch work or jump charging. All power here uses E per second.
+function gridReading(floor) {
+  const share = floorShare(floor), gross = totalOutput(floor) * share, flow = {};
+  siteIncome(floor, share, flow);
+  const capacity = totalCapacity(floor), spare = flow.output - flow.sold;
+  const room = Math.max(0, capacity - floor.energy);
+  const duration = spare > 0 ? room / spare : spare < 0 ? floor.energy / -spare : null;
+  return {gross, use: gross - flow.output, sold: flow.sold, spare, capacity, full: room <= .0001, duration};
+}
 function fluxIncome(game, at, events) {
   let perSecond = 0;
   for (const id in game.worlds) {
@@ -2695,9 +2788,12 @@ function roadStepDone(game, step) {
 }
 /* A shopping list for the next unbuilt machine only. Getting its parts
    ready while researching is optional. No orders or batches are changed. */
-function nextPartsStep(game) {
+function earlyPartsPlan(game) {
   const main = game.worlds.mainland;
-  if (!done(main, 'materialProcessing') || !done(main, 'plasma') && !runningProject(main, 'plasma')) return null;
+  return !done(main, 'plasma') && !runningProject(main, 'plasma');
+}
+function nextPartsStep(game) {
+  if (!done(game.worlds.mainland, 'materialProcessing')) return null;
   const road = anyFloorHas(game, 'fusionplant') ? TELEPORT_ROAD : FUSION_ROAD;
   for (const step of road) if (step.kind === 'build' && !roadStepDone(game, step)) return step;
   return null;
@@ -2813,7 +2909,7 @@ function partsOrders(game, step, plan, idleOnly = false) {
 // together so a component can never satisfy two buildings at once. No new
 // stock is reserved. The orders are ordinary finite batches in the save.
 function buildAhead(game, first = nextPartsStep(game)) {
-  if (!first) return null;
+  if (!first || earlyPartsPlan(game)) return null;
   const current = constructionParts(game, first.key);
   if (!hasParts(game.worlds.mainland, current)) return null;
   const road = FUSION_ROAD.concat(TELEPORT_ROAD);
@@ -3650,13 +3746,16 @@ function environmentStep(state, dt, share = 1, ledger) {
   if (state.serviceClock < ENVIRONMENT.wear.interval) return;
   state.serviceClock = 0;
   const climate = weatherClimate(state);
+  let outdoors = false;
   for (const b of state.buildings) {
-    if (isWearable(b.type) && (b.wear || 0) >= ENVIRONMENT.wear.autoAt) {
+    if (!isWearable(b.type)) continue;
+    outdoors = true;
+    if ((b.wear || 0) >= ENVIRONMENT.wear.autoAt && autoAffordable(state, serviceCost(state, b))) {
       const cost = serviceMachine(state, b);
       if (ledger && cost > 0) ledger.maintenance = (ledger.maintenance || 0) + cost;
     }
   }
-  if (climate.cleanAt && (state.dust || 0) >= climate.cleanAt) {
+  if (outdoors && climate.cleanAt && (state.dust || 0) >= climate.cleanAt && autoAffordable(state, cleanCost(state))) {
     const cost = cleanSite(state);
     if (ledger && cost > 0) ledger.maintenance = (ledger.maintenance || 0) + cost;
   }
@@ -3664,14 +3763,21 @@ function environmentStep(state, dt, share = 1, ledger) {
 /* Servicing (2.9): in person costs ENVIRONMENT.wear.onSite of the price. */
 const onSite = state => !!state.network && presentAt(state.network, state.world);
 const siteDiscount = state => onSite(state) ? ENVIRONMENT.wear.onSite : 1;
-function serviceCost(state, b) {
-  if (!isWearable(b.type) || !MACHINES[b.type].cost) return 0;
-  return Math.ceil(buildingInvestment(b) * ENVIRONMENT.wear.service * (b.wear || 0) * siteDiscount(state));
+// The band follows this run's sales. Saving up, buying a reactor and
+// receiving a grant all leave the quote alone. Legacy starts at base rate.
+function serviceRate(state) {
+  const w = ENVIRONMENT.wear;
+  return clamp(w.maxService * ((state.bank.earned || 0) / w.scaleSales), w.service, w.maxService);
+}
+const autoAffordable = (state, cost) => cost <= state.bank.flux * ENVIRONMENT.wear.autoShare;
+function serviceCost(state, b, wear = b.wear || 0) {
+  if (!isWearable(b.type) || !MACHINES[b.type].cost || !weatherClimate(state)) return 0;
+  return Math.ceil(buildingInvestment(b) * serviceRate(state) * wear * siteDiscount(state));
 }
 /* Services one machine if there is Flux for it. Returns what it cost. */
 function serviceMachine(state, b) {
   const cost = serviceCost(state, b);
-  if (!(b.wear > 0) || state.bank.flux < cost) return 0;
+  if (!cost || state.bank.flux < cost) return 0;
   state.bank.flux -= cost; b.wear = 0;
   state.maintenance = (state.maintenance || 0) + cost;
   return cost;
@@ -3684,19 +3790,18 @@ function cleanSite(state) {
   state.maintenance = (state.maintenance || 0) + cost;
   return cost;
 }
-/* Everything on the floor at once: what it would cost, and doing it, as far
-   as the Flux goes, most worn first. */
+/* A full service is one purchase. Never silently do a partial job. */
 function serviceAllCost(state) {
   let cost = cleanCost(state);
   for (const b of state.buildings) cost += serviceCost(state, b);
   return cost;
 }
 function serviceAll(state) {
+  const quote = serviceAllCost(state);
+  if (!quote || state.bank.flux < quote) return 0;
   let cost = 0;
-  const worn = state.buildings.filter(b => isWearable(b.type) && b.wear > 0).sort((a, b) => b.wear - a.wear);
-  for (const b of worn) cost += serviceMachine(state, b);
-  cost += cleanSite(state);
-  return cost;
+  for (const b of state.buildings) if (b.wear > 0) cost += serviceMachine(state, b);
+  return cost + cleanSite(state);
 }
 function setAutoService(state, on) {
   if (!weatherClimate(state)) return false;
@@ -3902,18 +4007,18 @@ function journeyStep(game, dt) {
   n.location = j.to; n.by = 'road'; n.journey = null;
   return n.location;
 }
-/* One step of the whole plant with the game open: the floor on screen,
-   then the others, each at its own share, then the isotope orders. The
-   site arrived at on an ordinary journey, or ''. Allocates nothing. */
+/* Shared cash and inventory must follow the same order whatever the
+   camera shows. linkGame puts the other sites in world order. Capture
+   that list before a research callback can open another site. */
 function advancePlant(game, dt, here = {}, elsewhere = {}) {
   const arrived = journeyStep(game, dt);
-  const shown = game.worlds[game.current];
-  here.productionShare = floorShare(shown); here.weatherShare = 1;
-  advanceState(shown, dt, here);
-  elsewhere.weatherShare = 1;
-  for (const floor of shown.peers) {
-    elsewhere.productionShare = floorShare(floor);
-    advanceState(floor, dt, elsewhere);
+  const main = game.worlds.mainland, peers = main.peers, shown = game.worlds[game.current];
+  for (let i = 0; i <= peers.length; i++) {
+    const floor = i ? peers[i - 1] : main;
+    const callbacks = floor === shown ? here : elsewhere;
+    callbacks.productionShare = floorShare(floor);
+    callbacks.weatherShare = 1;
+    advanceState(floor, dt, callbacks);
   }
   runIsotopeOrders(game);
   return arrived;
@@ -4170,7 +4275,7 @@ const SAVE_FORMAT = 3;
 /* The release, as Settings and the website show it. powerworks-3d/publish.py
    refuses to build the site unless the changelog and the What's new page
    carry the same number. */
-const GAME_VERSION = '3.0.0-beta.5';
+const GAME_VERSION = '3.0.0-beta.6';
 function saveObject(game) {
   const worlds = {};
   for (const [id, floor] of Object.entries(game.worlds)) {

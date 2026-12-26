@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('0c07f7c5e8', 'src/data.js');
+window.CM_RELEASE && window.CM_RELEASE.check('6ddb6a5da4', 'src/data.js');
 /* Fixed prices in Flux, power in E/s, and research durations in seconds. */
 
 /* Units on screen (2.4). Inside, the game counts energy in E and power in
@@ -384,7 +384,7 @@ const TECH = {
      needed by anything outside fusion, and none is kept by the Archive perk. */
   plasma: {branch: 9, col: 0, name: 'Plasma physics', flux: 2500000, time: 5400, pre: ['advancedReactors'], effect: 'The physics of gas so hot its atoms lose their electrons. Opens fusion research.'},
   magneticConfinement: {branch: 9, col: 1, name: 'Magnetic confinement', flux: 6000000, time: 7200, pre: ['plasma'], effect: 'Holds plasma away from every wall with magnetic fields. Needed for the tokamak.'},
-  superconductors: {branch: 9, col: 2, name: 'Superconducting magnets', flux: 12000000, time: 9000, pre: ['magneticConfinement'], boost: {fuelDraw: .85, sales: 1.2}, effect: 'Superconducting coils cut fuel processor draw by 15%. A grid upgrade pays 20% more for electricity sold at every site.'},
+  superconductors: {branch: 9, col: 2, name: 'Superconducting magnets', flux: 12000000, time: 9000, pre: ['magneticConfinement'], boost: {fuelDraw: .85, sales: 1.36}, effect: 'Superconducting coils cut fuel processor draw by 15%. A grid upgrade pays 36% more for electricity sold at every site.'},
   tokamakDesign: {branch: 9, col: 3, name: 'Experimental tokamak design', flux: 25000000, time: 10800, pre: ['magneticConfinement', 'superconductors', 'fusionFuel'], parts: {modules: 20},
     boost: {sales: 1.25}, effect: 'Unlocks the experimental tokamak, built with 20 advanced reactor modules. A new grid contract pays 25% more for electricity sold at every site.'},
   commercialFusion: {branch: 9, col: 4, name: 'Commercial fusion systems', flux: 60000000, time: 14400, pre: ['tokamakDesign'], boost: {fuelSpeed: 1.25, sales: 1.25}, exportRate: 10000,
@@ -397,7 +397,7 @@ const TECH = {
   quantumTransport: {branch: 11, col: 0, name: 'Quantum transport theory', flux: 30000000, time: 7200, pre: ['tokamakDesign', 'materialProcessing'],
     factorySpeed: 1.25, effect: 'Opens teleportation research. Prototype assembly lines speed up isotope labs and materials processors by a further 25%. Each batch uses the same energy.'},
   teleportField: {branch: 11, col: 1, name: 'Teleportation field engineering', flux: 50000000, time: 9000, pre: ['quantumTransport', 'superconductors'],
-    boost: {sales: 1.2}, effect: 'Develops the coils for the teleporter. A new distribution contract pays a further 20% for electricity at all sites.'},
+    boost: {sales: 1.2}, factorySpeed: 1.6, effect: 'Develops the teleporter coils. Parallel lines let isotope labs and materials processors run 60% faster by drawing 60% more power. Each batch uses the same energy and inputs. The grid pays a further 20% for electricity at all sites.'},
   transportNetwork: {branch: 11, col: 2, name: 'Terrestrial transport network', flux: 80000000, time: 10800, pre: ['teleportField', 'commercialFusion'],
     effect: 'Unlocks the Central Teleporter on the Mainland and a Teleportation Terminal on Dogger Park and the Gobi Desert. Linked, they let you travel between the sites in an instant. They save travel time; they do not raise output.'},
   /* Exploration and remote operations (2.9.1). The two technologies that
@@ -458,17 +458,19 @@ const WORLDS = {
      cooling or the lift it gives its floor. It never stops a machine and
      never destroys one. Wear runs in full at the controls and at the
      production share while away, like electricity.
-   - Servicing a machine takes it back to no wear for service × wear of what
-     was paid for it, half that on the floor you are at in person (see
-     TRANSPORT). Automatic maintenance, on by default, services any machine
-     past autoAt every `interval` seconds while there is Flux for it.
+   - Multiply the paid investment by wear and the current service rate.
+     This rises with gross electricity sales this run, not unspent Flux.
+     A visit still halves the bill. The ceiling stays below the cost of
+     replacing a fully depreciated machine. Automatic work is checked every
+     interval and can spend at most autoShare of cash on an individual job.
    - Wind turbines make their usual rate in ordinary wind, up to `strong`
      more from `rated` to `full` m/s, and stop at cutOut or above, unless
      the floor's storm protection lets them ride through at rideThrough. */
 const ENVIRONMENT = {
   gap: [1500, 3300], length: [360, 1080], firstGap: 1200, warn: 180, ramp: 60,
   severities: [{name: 'Moderate', weight: 50}, {name: 'Severe', weight: 35}, {name: 'Extreme', weight: 15}],
-  wear: {effect: .30, service: .06, autoAt: .20, interval: 10, onSite: .50},
+  wear: {effect: .30, service: .06, maxService: .60, scaleSales: 300000000,
+    autoAt: .20, autoShare: .25, interval: 10, onSite: .50},
   wind: {rated: 12, full: 20, strong: .40, cutOut: 25, rideThrough: .60},
   /* In a cold snap a reactor still below this temperature, warming up after
      a start or restart, loses the same share as exposed machines. One that is

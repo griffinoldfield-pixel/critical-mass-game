@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('0c07f7c5e8', 'src/art.js');
+window.CM_RELEASE && window.CM_RELEASE.check('6ddb6a5da4', 'src/art.js');
 /* Original isometric geometry. Coordinates are floor tiles, with heights in world pixels. */
 const ISO_X = 77, ISO_Y = 37;
 const PALETTE = {
@@ -31,10 +31,17 @@ function wired(type) {
   return !!spec && (['manual', 'auto', 'battery', 'storage', 'exchange', 'isotope', 'intake', 'fuelproc', 'fabricator', 'tokamak', 'fusionplant'].includes(type) ||
     isReactor(type) || isTower(type) || spec.kind === 'renewable');
 }
-function cableNetwork(buildings) {
-  const nodes = buildings.filter(b => wired(b.type)), n = nodes.length;
+// Surface ducts also serve the passive seawater loop. Transport rings
+// draw site power through their foundations. Show them on the schematic
+// without adding a surface duct through the jumping platform.
+function gridMember(b) {
+  return (wired(b.type) && b.type !== 'intake') || isTransport(b);
+}
+function cableNetwork(buildings, schematic = false) {
+  const nodes = schematic ? buildings.filter(gridMember) : buildings.filter(b => wired(b.type));
+  const n = nodes.length;
   const starters = STARTERS.map(o => buildings.find(b => b.id === o.id && b.type === o.type));
-  const original = starters.every((b, i) => b && b.x === STARTERS[i].x && b.y === STARTERS[i].y);
+  const original = !schematic && starters.every((b, i) => b && b.x === STARTERS[i].x && b.y === STARTERS[i].y);
   const cables = original ? [starterCable.map(p => p.slice())] : [];
   if (n < 2) return cables;
   const centre = b => [b.x + MACHINES[b.type].size / 2, b.y + MACHINES[b.type].size / 2];
@@ -84,6 +91,30 @@ function cableNetwork(buildings) {
     join(next);
   }
   return cables;
+}
+/* A shared rail along the front of adjacent stores. Keep the short
+   taps inside their own bay. Never put the rail through another machine
+   or a turbine berth. The starter cable and remote runs stay intact. */
+function storageRails(buildings, all = buildings) {
+  const taken = occupied(all);
+  const stores = new Set(buildings.filter(b => MACHINES[b.type].capacity).map(b => tileKey(b.x, b.y)));
+  const at = ([x, y]) => tileKey(Math.floor(x), Math.floor(y));
+  return cableNetwork(buildings).map(run => {
+    if (run.length !== 2) return run;
+    const [a, b] = run;
+    if (!stores.has(at(a)) || !stores.has(at(b)) || Math.hypot(b[0]-a[0], b[1]-a[1]) !== 1) return run;
+    const axis = a[0] === b[0] ? 0 : 1;
+    const tap = (p, side) => {
+      const v = p.slice();
+      v[axis] += side * .78;
+      return v;
+    };
+    for (const side of [1, -1]) {
+      const u = tap(a, side), v = tap(b, side);
+      if (!taken.has(at(u)) && !taken.has(at(v))) return [a, u, v, b];
+    }
+    return run;
+  });
 }
 /* Machines that make electricity, so that their cables carry it away from them. */
 function cableSource(type) {
@@ -273,12 +304,12 @@ function manualArt(ctx, t, pulse, level, spin = t) {
   light(ctx, .260, .258, 89, '#f3ae86', .80 + .2 * pulse, 3);
   solid(ctx, .67, .16, .20, .29, 12, 53, 'white');
   // The pair of enamelled yokes straddle a polished travelling ram.
-  const trim = level === 3 ? '#8247bc' : '#e36322';
+  const trim = level === 3 ? '#a26864' : '#e36322';
   enamel(ctx, .155, .421, 22, .208, 44, '#823a24');
   enamel(ctx, .167, .422, 22, .168, 44, trim);
   enamel(ctx, .203, .423, 29, .061, 32, '#4a2d32');
   enamel(ctx, .209, .424, 32 + pulse * 13, .048, 11, '#ffde86');
-  enamel(ctx, .87, .16, 15, .29, 49, level === 3 ? '#573b84' : '#9e3118', true);
+  enamel(ctx, .87, .16, 15, .29, 49, level === 3 ? '#633d48' : '#9e3118', true);
   enamel(ctx, .871, .18, 17, .234, 47, trim, true);
   enamel(ctx, .872, .208, 21, .18, 12, '#3c2d35', true);
   for (let i = 0; i < 3; i++) enamel(ctx, .873, .224 + i * .054, 23, .029, 8, '#ffa34b', true);
@@ -313,11 +344,11 @@ function manualArt(ctx, t, pulse, level, spin = t) {
   enamel(ctx, .285, .833, 14, .055, 21, '#da6123');
   light(ctx, .73, .84, 26, '#f2a474', .72 + .28 * pulse, 2.6);
   if (level) {
-    cylinder(ctx, .52, .44, 63 + pulse * 3, 4, 19, level === 3 ? 'purple' : 'amber');
+    cylinder(ctx, .52, .44, 63 + pulse * 3, 4, 19, level === 3 ? 'copper' : 'amber');
     // The upgrade collar covers the fan. Paint its opening last in both
     // views, keeping the part order used by the optional sprite sheets.
     impellerFace(ctx, .52, .44, 71 + pulse * 3, 12, spin * 4, 'copper');
-    solid(ctx, .70, .58, .12, .11, 37, level >= 2 ? 13 : 6, level === 3 ? 'purple' : 'metal');
+    solid(ctx, .70, .58, .12, .11, 37, level >= 2 ? 13 : 6, 'metal');
     light(ctx, .76, .63, level >= 2 ? 51 : 44, '#f9c78e', .68 + pulse * .3, 3);
   }
   if (pulse > .08) {
@@ -1096,14 +1127,25 @@ function pumpRace(ctx, x, y, z, size, t) {
     ellipseStroke(ctx, px, py, size, size * .45, '#a5f7f5', 1.8, a, a + 1.25);
   }
 }
-function tidalArt(ctx, t, active, level, sun, spin = t) {
-  // Water through the open service well, with a three-bladed runner in
-  // a marine blue shroud. Its lowest tip clears the plinth at every angle.
-  // An open well in the deck. The toe of each bracket rests on a sill.
-  ctx.beginPath(); ctx.moveTo(-55,25); ctx.lineTo(0,-1.5);
-  ctx.lineTo(55,25); ctx.lineTo(0,51.5); ctx.closePath();
-  ctx.fillStyle = '#13627c'; ctx.fill();
-  ctx.strokeStyle = '#395263'; ctx.lineWidth = 2.5; ctx.stroke();
+function tidalArt(ctx, t, active, level, sun, spin = t, power = 1, atSea = false) {
+  if (atSea) {
+    // Mount both feet below the access gantry on a pair of steel braces.
+    for (const x of [-27,27]) {
+      const y=10+x*.48;
+      polyline(ctx,[[x+33,y-16],[x,y],[x,y+26]],'#263f50',7);
+      polyline(ctx,[[x+33,y-17],[x,y-1],[x,y+24]],'#b7cdd3',3);
+    }
+    ctx.save(); ctx.translate(0,20);
+    oval(ctx,0,24,49,15,'#07688394');
+    ellipseStroke(ctx,1,25,51,15,'#85d7d6',2,.18,2.98);
+    ellipseStroke(ctx,-1,24,50,14,'#c0f3e3',1.5,3.2,4.05);
+  } else {
+    // Keep the free-standing well for catalogue pictures and ghosts.
+    ctx.beginPath(); ctx.moveTo(-55,25); ctx.lineTo(0,-1.5);
+    ctx.lineTo(55,25); ctx.lineTo(0,51.5); ctx.closePath();
+    ctx.fillStyle = '#13627c'; ctx.fill();
+    ctx.strokeStyle = '#395263'; ctx.lineWidth = 2.5; ctx.stroke();
+  }
   oval(ctx, 5, 26, 34, 10, '#093c60a8');
   if (active) pumpRace(ctx, .5, .5, 11, 39, t * .47);
   for (let side = -1; side < 2; side += 2) {
@@ -1114,11 +1156,18 @@ function tidalArt(ctx, t, active, level, sun, spin = t) {
     ctx.fillStyle = '#b3c9cc'; ctx.fillRect(x - 4,y - 40,6,39);
     ctx.fillStyle = '#e8f5ee'; ctx.fillRect(x - 3,y - 40,2,38);
     ctx.fillStyle = '#eba126'; ctx.fillRect(x - 5,y - 10,10,5);
+    ctx.fillStyle = '#213f52'; ctx.fillRect(x - 6,y - 19,12,3);
+    ctx.fillStyle = '#c6dbdc'; ctx.fillRect(x - 6,y - 20,12,1.4);
+    oval(ctx, x, y - 39, 5.5, 2.4, '#c2d3d2', '#36536a', 1);
+    oval(ctx, x - 5, y - 2.5, 1.3, 1, '#486174');
+    oval(ctx, x + 5, y - 2.5, 1.3, 1, '#486174');
   }
   ctx.save(); ctx.translate(0, -11); ctx.transform(.82, .31, 0, 1, 0, 0);
   oval(ctx, 8, -5, 34, 34, '#364f63', '#14364c', 1.5);
   oval(ctx, 0, 0, 34, 34, level ? '#157ca3' : '#218481', '#163d51', 1.8);
   oval(ctx, 0, 0, 30, 30, '#0a415d', '#b0e5ea', 1.4);
+  ellipseStroke(ctx, 8, -5, 34, 34, '#769ba9', 1.3, 3.6, 5.7);
+  ellipseStroke(ctx, 0, 0, 25, 25, '#5a91a267', 1.1, 0, Math.PI * 2);
   for (let i = 0; i < 3; i++) {
     const a = i * Math.PI * 2 / 3;
     ellipseStroke(ctx, 0, 0, 32, 32, '#ff9913', 4.5, a + .16, a + .91);
@@ -1126,7 +1175,7 @@ function tidalArt(ctx, t, active, level, sun, spin = t) {
   }
   for (let i = 0; i < 12; i++) {
     const a = i * Math.PI / 6;
-    oval(ctx, Math.cos(a) * 32, Math.sin(a) * 32, 1, 1, '#dbefe2');
+    oval(ctx, Math.cos(a) * 32, Math.sin(a) * 32, 1.2, 1.2, '#dbefe2', '#1a596e', .65);
   }
   ellipseStroke(ctx, 0, 0, 28, 28, '#256e85', 3.5, 0, Math.PI * 2);
   ctx.save(); ctx.rotate(spin * (level ? .83 : .65));
@@ -1143,12 +1192,29 @@ function tidalArt(ctx, t, active, level, sun, spin = t) {
     ctx.beginPath(); ctx.moveTo(-3,-21); ctx.quadraticCurveTo(1,-26,6,-27);
     ctx.lineTo(13,-23); ctx.lineTo(9,-18); ctx.closePath();
     ctx.fillStyle = '#ffbc37'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-3,-13); ctx.quadraticCurveTo(-1,-21,6,-24);
+    ctx.strokeStyle = '#d0f1f6'; ctx.lineWidth = 1.15; ctx.stroke();
   }
   ctx.restore();
   oval(ctx, 0, 0, 8, 8, '#f3a222', '#123752', 1.6);
   oval(ctx, -1, -1, 5, 5, '#ffdc72', '#fff1ba', 1.1);
+  oval(ctx, -1, -1, 2.4, 2.4, '#845b36', '#fff0b1', .9);
   ctx.restore();
-  ellipseStroke(ctx, 1, 25, 24, 6, '#53c6cb', 2, .3, 2.6);
+  // The near edge of the service well cuts across the lower blades.
+  // A transparent wash leaves the moving tips visible below the surface.
+  const swell = active ? 1.65*Math.sin(t*1.9) : 0;
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(-26,7+swell);
+  ctx.bezierCurveTo(-11,2+swell,6,14-swell,27,12+swell);
+  ctx.lineTo(27,27); ctx.lineTo(7,36); ctx.lineTo(-26,26); ctx.closePath();
+  ctx.fillStyle='#08758fb3'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-26,7+swell);
+  ctx.bezierCurveTo(-11,2+swell,6,14-swell,27,12+swell);
+  ctx.strokeStyle='#97efea'; ctx.lineWidth=1.9; ctx.stroke();
+  ellipseStroke(ctx, 1, 23, 25, 6, '#53c6cb', 2, .3, 2.6);
+  ellipseStroke(ctx, -2, 21, 22, 4, '#d6ffef', 1.3, 1.75, 2.84);
+  ctx.restore();
+  if (atSea) ctx.restore();
 }
 
 function intakeArt(ctx, t, active, level, sun, spin = t) {
@@ -1861,7 +1927,6 @@ function portalRing(ctx, cx, cy, r, t, active, charge, w) {
       const radius = w * (1.6 + Math.sin(age * Math.PI) * 1.6);
       oval(ctx, x, y, radius, radius, i % 3 ? '#83fdff' : '#ffc679');
     }
-    oval(ctx, coreX, coreY, bore * .105, bore * .105, '#dcffff');
     for (let i = 0; i < 5; i++) {
       const motion = (i + t * 1.55 * direction) / 5, f = motion - Math.floor(motion);
       const offset = (1 - f) * 8 * w, rr = bore * (.12 + f * .85);
@@ -1874,6 +1939,16 @@ function portalRing(ctx, cx, cy, r, t, active, charge, w) {
       ellipseStroke(ctx, cx, cy, rr, rr, portalTint(.8, true), (i % 2 ? 2 : 3) * w, a, a + .78);
       oval(ctx, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 2.6 * w, 2.6 * w, '#ebffff');
     }
+    // A small, dark throat gives the pale spiral a readable centre.
+    oval(ctx, coreX, coreY, 11 * w, 11 * w, w < 1 ? '#086b78' : '#155196', '#a4ffff', 1.3 * w);
+    ctx.beginPath();
+    for (let i = 0; i <= 32; i++) {
+      const angle = (i * .28 + t * 1.4) * direction;
+      const radius = (.55 + i * .28) * w;
+      const x = coreX + Math.cos(angle) * radius, y = coreY + Math.sin(angle) * radius;
+      if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+    }
+    ctx.strokeStyle = '#dcffff'; ctx.lineWidth = 1.65 * w; ctx.stroke();
   } else {
     // Closed iris. An energising machine shows its charge on the bezel only.
     for (let i = 0; i < 8; i++) {
@@ -1995,7 +2070,7 @@ function terminalArt(ctx, t, active, charge) {
   heatExchanger(ctx, .765, 1.72, 25, .53, 9);
 }
 const TELEPORTER_BANKS = [[.45, 2.45], [2.45, .45]];
-const TELEPORTER_CONDUITS = [[[.55, 2.3, 34], [.9, 1.95, 34], [1.1, 1.75, 34]], [[2.3, .55, 34], [1.95, .9, 34], [1.75, 1.1, 34]]];
+const TELEPORTER_CONDUITS = [[[.50, 2.38, 34], [.9, 1.95, 34], [1.1, 1.75, 34]], [[2.38, .50, 34], [1.95, .9, 34], [1.75, 1.1, 34]]];
 const TERMINAL_CONDUIT = [[1.55, .45, 30], [1.25, .75, 30]];
 const WORLD_ART = {tower: towerArt, tidal: tidalArt, intake: intakeArt, floating: floatingArt, wind: windArt, solar: solarArt,
   observatory: observatoryArt, gas: gasArt};
@@ -2007,13 +2082,53 @@ function drawMachine(ctx, building, opts = {}) {
   ctx.translate(px, py);
   ctx.globalAlpha *= opts.alpha ?? 1;
   // The shadow first, on the ground, whatever height the machine is drawn at.
-  machineShadow(ctx, spec.size, opts.shadow ?? 1);
+  const installed = opts.installed && !SPRITE_TRIAL.on;
+  if (installed && type==='tidal') {
+    oval(ctx,5,36,43,12,'#04365750');
+  } else if (installed) {
+    // A short cast shadow goes from the actual foot of the casing. A
+    // centred shadow below the old plinth made unmounted machines float.
+    const n = spec.size, start = n === 1 ? .16 : .12, end = n-start;
+    const dx = Math.min(spec.height*.21,32);
+    ctx.save();
+    ctx.globalAlpha *= opts.shadow ?? 1;
+    ctx.translate(0,-10);
+    const q = (end-start)*ISO_X, mid = n*ISO_Y;
+    ctx.beginPath(); ctx.moveTo(-q,mid);
+    ctx.lineTo(0,start*ISO_Y*2); ctx.lineTo(q+dx,mid+3);
+    ctx.lineTo(dx,end*ISO_Y*2+5); ctx.lineTo(0,end*ISO_Y*2+3); ctx.closePath();
+    ctx.fillStyle='#20394548'; ctx.fill();
+    ctx.restore();
+  } else machineShadow(ctx, spec.size, opts.shadow ?? 1);
   if (opts.rise) ctx.translate(0, -opts.rise);
   const t = (opts.time || 0) + building.id * .27;
   // How far the rotors have turned (world.js keeps it); a still picture uses the time.
   const spin = opts.spin ?? t, power = opts.power ?? 1;
   spriteBegin(building);
-  machineryBase(ctx, spec.size, spec.color, opts.selected, opts.hovered);
+  if (opts.installed && !spriteRun) {
+    // A fitted machine sits on the common deck. Leave the independent
+    // plinths in the catalogue, trial renders and placement ghosts.
+    const n = spec.size;
+    if (opts.selected || opts.hovered) {
+      plan(ctx,-.04,-.04,n+.08,n+.08,opts.selected?'#d6fa97ca':'#fffffcc4',opts.selected?'#365a25':'#79916b',11);
+    }
+    if (n===1) {
+      // Short mounting runners. Clear space for the personnel on a lab.
+      if (type!=='lab' && type!=='tidal') {
+        for(let i=0;i<2;i++) {
+          const u=.185+i*.48;
+          solid(ctx,u,.105,.115,.78,9,3,'dark');
+          enamel(ctx,u,.887,10,.115,1.7,spec.color);
+        }
+      }
+    } else {
+      plan(ctx,.11,.11,n-.22,n-.22,'#425b6626','#93a59f',12);
+      for (let i=0; i<3; i++) {
+        plan(ctx,.12+i*.11,n-.17,.09,.08,i===1?'#233545':'#ff981c',null,13);
+        plan(ctx,n-.17,.12+i*.11,.08,.09,i===1?'#233545':'#ff981c',null,13);
+      }
+    }
+  } else machineryBase(ctx, spec.size, spec.color, opts.selected, opts.hovered);
   if (type === 'manual') manualArt(ctx, t, opts.pulse || 0, level, spin);
   if (type === 'battery' || type === 'storage') storageArt(ctx, t, opts.fill || 0, type === 'storage', level);
   if (type === 'exchange') exchangeArt(ctx, t, level, spin, opts.market || null);
@@ -2025,7 +2140,7 @@ function drawMachine(ctx, building, opts = {}) {
   if (type === 'fuelproc') fuelProcessorArt(ctx, t, opts.active, opts.progress ?? -1, opts.selected, level, !!opts.waiting, opts.store ?? .56);
   if (type === 'tokamak') tokamakArt(ctx, t, building.mods, opts.plasma ?? (opts.active ? .7 : 0), opts.stability ?? 1, opts.plasmaState ?? (opts.active ? 'stable' : 'offline'));
   if (type === 'fusionplant') fusionPlantArt(ctx, t, building.mods, opts.plasma ?? (opts.active ? .8 : 0), opts.stability ?? 1, opts.plasmaState ?? (opts.active ? 'stable' : 'offline'));
-  if (WORLD_ART[type]) WORLD_ART[type](ctx, t, opts.active, level, opts.sun, spin, power);
+  if (WORLD_ART[type]) WORLD_ART[type](ctx, t, opts.active, level, opts.sun, spin, power, installed);
   if (type === 'teleporter') teleporterArt(ctx, t, opts.active, opts.charge ?? (opts.active ? 1 : 0));
   if (type === 'terminal') terminalArt(ctx, t, opts.active, opts.charge ?? (opts.active ? 1 : 0));
   if (spec.reactorTier !== undefined) {
