@@ -1,4 +1,4 @@
-window.CM_RELEASE && window.CM_RELEASE.check('0c07f7c5e8', 'src/world3d.js');
+window.CM_RELEASE && window.CM_RELEASE.check('6ddb6a5da4', 'src/world3d.js');
 /* Critical Mass 3D: the plant floor, drawn in 3D by Godot.
 
    This file takes the place of powerworks/src/world.js and nothing else.
@@ -650,11 +650,12 @@ function updateTags() {
   visibleTags.clear();
   // At the finished plant overview, a starter tag would hide its neighbour.
   // Keep hovered and selected tags and restore all three when zoomed in.
-  const overview = viewing === 'end' && (width <= 680 ? viewS < .6 : state.world === 'mainland' && camera.z < .65);
+  const overview = viewing === 'end' && (width <= 680 ? viewS < .6 : camera.z < .84);
   if (!placement && !relocation && !turning()) for (const b of state.buildings) {
     if ((overview || b.id > 3) && b.id !== selectedId && b.id !== hoverId) continue;
     const spec = MACHINES[b.type], cx = b.x + spec.size * .5, cy = b.y + spec.size * .5;
-    const x = screenX(cx, cy), y = screenY(cx, cy, machineTop(b) + 12);
+    const offset = b.type === 'manual' && width > 680 && b.id === 1 ? 18 : 0;
+    const x = screenX(cx, cy) - offset, y = screenY(cx, cy, machineTop(b) + 12);
     if (x < 32 || x > width - 32 || y < (width <= 680 ? 124 : 96) || y > height - 65) continue;
     const name = machineName(b), label = b.type === 'reactor' && b.level ? 'Experimental MK-II' : spec.tag;
     if (underHud(x, y, label.length)) continue;
@@ -675,6 +676,10 @@ function updateTags() {
       tag.title = name;
       tag.setAttribute('aria-label', 'Open ' + name);
       tag.lastElementChild.textContent = label;
+    }
+    if (tag.shownOffset !== offset) {
+      tag.shownOffset = offset;
+      tag.style.setProperty('--stem', offset + 'px');
     }
     if (tag.shownX !== x) { tag.shownX = x; tag.style.left = x + 'px'; }
     if (tag.shownY !== y) { tag.shownY = y; tag.style.top = (y - 70) + 'px'; }
@@ -752,7 +757,9 @@ function machineState(b, t, still, step, spinEase, active, fill, reuse = false) 
   const flags = (working ? 1 : 0) | (!gone && b.id === selectedId ? 2 : 0) | (!gone && b.id === hoverId ? 4 : 0) |
     (!gone && isLine(b) && b.status === 'running' && !working ? 8 : 0) | (reactor && b.shutdown ? 16 : 0) |
     (fusion && (b.plasma || 0) > .02 ? 32 : 0) | (b.wear > .5 ? 64 : 0) | (fusion && !gone && tokamakState(b) === 'unstable' ? 128 : 0) | (b.type === 'solar' ? Math.round(clamp(daylight(state, spec), 0, 1) * 15) << 8 : 0) |
-    (fusion && b.status === 'starting' ? 4096 : 0);
+    (fusion && b.status === 'starting' ? 4096 : 0) |
+    (fusion && b.mods?.magnets ? 8192 : 0) | (fusion && b.mods?.heating ? 16384 : 0) |
+    (fusion && (b.mods?.injection || b.mods?.fuel) ? 32768 : 0);
   // Only the frame writer consumes the row immediately. A caller taking
   // two snapshots of one machine must be able to compare them afterwards.
   const row = reuse ? spin.row : [];
@@ -1031,6 +1038,39 @@ document.addEventListener('keydown', e => {
   if (key === 'f' && focusSelected()) e.preventDefault();
 });
 
+// A raised span in front of a tidal row can hide all the water and the
+// lower blades. Follow the service huts at the back of the row if all
+// three legs have room. Leave tight crossings to the subsea cable cutouts.
+function offshoreRoutes(buildings, runs) {
+  const bays = buildings.filter(b => ['tidal', 'intake', 'floating'].includes(b.type));
+  const turbines = bays.filter(b => b.type === 'tidal');
+  if (!turbines.length) return runs;
+  function clear(x, y, u, v) {
+    return bays.every(b => {
+      const n = MACHINES[b.type].size;
+      return Math.max(x,u) < b.x-.22 || Math.min(x,u) > b.x+n+.22 ||
+        Math.max(y,v) < b.y-.22 || Math.min(y,v) > b.y+n+.22;
+    });
+  }
+  return runs.map(run => {
+    if (run.length > 3) return run; // The original hand-laid starter cable.
+    const [x,y] = run[0], [u,v] = run[run.length-1];
+    if (Math.abs(u-x) < 2) return run;
+    const front = run[1][1] === y ? y : v;
+    let rear = front;
+    for (const b of turbines) {
+      if (b.x >= Math.min(x,u) && b.x+1 <= Math.max(x,u) &&
+          front >= b.y+1 && front < b.y+2) rear = Math.min(rear,b.y-.5);
+    }
+    if (rear === front || !clear(x,y,x,rear) || !clear(x,rear,u,rear) || !clear(u,rear,u,v)) return run;
+    const path = [run[0]];
+    if (y !== rear) path.push([x,rear]);
+    if (v !== rear) path.push([u,rear]);
+    path.push(run[run.length-1]);
+    return path;
+  });
+}
+
 /* The plant, for Godot: the machines and the cables. Asked for only when
    sceneVersion has changed. */
 function sceneJson() {
@@ -1046,12 +1086,12 @@ function sceneJson() {
   // subsea cables, so a turbine cannot steal the only route to a deck.
   const dry = state.world === 'seren' ? state.buildings.filter(b =>
     !['tidal', 'intake', 'floating'].includes(b.type)) : state.buildings;
-  const cables = cableNetwork(dry);
+  const cables = storageRails(dry, state.buildings);
   return JSON.stringify({
     version: sceneVersion, site: state.world, look: WORLDS[state.world].look,
     buildings: state.buildings.map(b => [b.id, b.type, b.x, b.y, MACHINES[b.type].size, b.level || 0]),
     leaving: leaving.map(b => [-b.id, b.type, b.x, b.y, MACHINES[b.type].size, b.level || 0]),
-    cables
+    cables: state.world === 'seren' ? offshoreRoutes(state.buildings,cables) : cables
   });
 }
 // Godot requests a string. Reuse the working rows up to that boundary.
