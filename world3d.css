@@ -74,9 +74,6 @@
   border-radius: 4px;
 }
 
-@media (max-width: 1150px) {
-  body:has(#stage-note:not([hidden])) :is(.asset-count, .coordinates) { display: none; }
-}
 @media (max-width: 680px) {
   .offshore .site-label div > span { display: none; }
 }
