@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <script>
-/* Critical Mass 3.0.0-beta.5, build 0c07f7c5e8 (powerworks-3d/publish.py). */
+/* Critical Mass 3.0.0-beta.6, build 6ddb6a5da4 (powerworks-3d/publish.py). */
 window.CRITICAL_MASS_SITE = true;
 window.CM_RELEASE = (() => {
-  const version = '3.0.0-beta.5', build = '0c07f7c5e8', key = 'critical-mass.reloaded-for';
+  const version = '3.0.0-beta.6', build = '6ddb6a5da4', key = 'critical-mass.reloaded-for';
   // One reload for each reason, so a host that is half way through taking a
   // release can never send the page round and round.
   const reloadOnce = why => {
@@ -326,14 +326,14 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9d4329; out
 /* On a touch screen a building moves after a hold (2.9.2), so the hint says so. */
 .site-label div > span b { font-weight: inherit; }
 .site-label .hint-touch { display: none; }
-@media (pointer: coarse) { .site-label .hint-fine { display: none; } .site-label .hint-touch { display: inline; } }
+@media (pointer: coarse) { .site-label .hint-fine, #split-button .hint-fine { display: none; } .site-label .hint-touch { display: inline; } }
 #machine-labels { position: absolute; inset: 70px 0 70px; pointer-events: none; overflow: hidden; }
 .machine-tag {
   position: absolute; display: flex; align-items: center; gap: 7px; white-space: nowrap; transform: translate(-50%, -100%);
   background: #f9faf5; color: #374039; border: 1px solid #c8d0c3; padding: 6px 8px; border-radius: 3px;
   font: 600 10px var(--mono); box-shadow: 0 2px 5px #32422c18; pointer-events: auto;
 }
-.machine-tag::after { content: ''; position: absolute; height: 9px; width: 1px; top: 100%; left: 50%; background: #a4afa2; }
+.machine-tag::after { content: ''; position: absolute; height: 9px; width: 1px; top: 100%; left: calc(50% + var(--stem, 0px)); background: #a4afa2; }
 .machine-tag .tag-dot { width: 6px; height: 6px; background: var(--tag-color); border-radius: 50%; }
 .machine-tag.active { background: #f6f8f1; border-color: #6a7d69; color: #24352a; }
 .machine-tag:hover { background: #e6ebdf; }
@@ -358,6 +358,9 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid #9d4329; out
 .build-button .icon { color: #d7edb5; }
 kbd { display: inline-grid; min-width: 19px; height: 19px; padding: 0 4px; place-items: center; border: 1px solid #a5afa1; border-radius: 3px; font: 600 10px var(--mono); }
 .build-button kbd { margin-left: 9px; color: #dae5d9; border-color: #637566; }
+@media (max-width: 1150px) {
+  body:has(#stage-note:not([hidden])) :is(.asset-count, .coordinates) { display: none; }
+}
 .asset-count, .coordinates { color: #5d6a5d; font: 600 10px var(--mono); white-space: nowrap; letter-spacing: .05em; }
 .nav-controls { display: flex; align-items: center; gap: 12px; }
 .zoom-group { display: flex; align-items: center; gap: 0; padding: 2px; background: #f9faf6; border: 1px solid #ccd4c8; border-radius: 5px; box-shadow: 0 2px 5px #283c2e12; }
@@ -394,7 +397,7 @@ kbd { display: inline-grid; min-width: 19px; height: 19px; padding: 0 4px; place
 .good-zone, .perfect-zone { position: absolute; inset-block: 0; }
 .good-zone { background: #dbe7b7; border-inline: 1px solid #bacb85; }
 .perfect-zone { background: #b9d875; border-inline: 1px solid #90ad4e; }
-.timing-cursor { position: absolute; width: 3px; inset-block: 0; background: #263a28; transform: translateX(-50%); box-shadow: 0 0 0 1px #f4faee77; }
+.timing-cursor { position: absolute; width: 4px; inset-block: 0; background: #263a28; transform: translateX(-50%); box-shadow: 0 0 0 1px #f4faee77; }
 .timing-scale { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 12px; margin: 6px 0 10px; color: #627064; font: 500 10px var(--mono); }
 .timing-scale span { white-space: nowrap; }
 .timing-scale span:first-child { color: #47692a; }
@@ -1018,6 +1021,8 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
   .env-effects { grid-template-columns: 1fr; gap: 1px; }
   .env-effects dd { margin-bottom: 5px; }
   .env-protect > div { grid-template-columns: 1fr; }
+  .service-actions { flex-direction: column; }
+  .service-actions button { flex: none; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .portal.on { animation: portal-fade .3s linear both; } }
 /* The site on screen, named once when the floor changes (2.9.2). */
@@ -1070,8 +1075,8 @@ a.action { display: inline-flex; align-items: center; justify-content: center; t
 @media (max-width: 924px) { body:has(#panel:not([hidden])) .venture-result, body:has(#tech-menu:not([hidden])) .venture-result { visibility: hidden; } }
 .stage-note.elsewhere { z-index: 8; }
 
-/* Coordinates and plant size need light backing over the sea. */
-body:has(.world-chip.active[data-world="seren"]) :is(.asset-count, .coordinates) {
+/* The small readouts cross green, sand and water in both views. */
+.asset-count, .coordinates {
   color: #314841; background: #f9faf7e8; padding: 6px 8px; border-radius: 4px;
 }
 /* Flux plan. Stable columns keep the routes and machine buttons in place. */
@@ -1176,12 +1181,93 @@ body:has(.world-chip.active[data-world="seren"]) :is(.asset-count, .coordinates)
   .work-funds { font-size:12px; padding:7px; gap:7px; }
   .work-funds small { font-size:11px; }
 }
+
+/* One site supply, with its map projected by the active camera. */
+#grid-toggle .resource-value { display: block; }
+@media (max-height: 650px) {
+  #panel:has(#timing-tick) .panel-body { padding-block: 8px; }
+  #panel:has(#timing-tick) .panel-body p { margin-block: 4px; font-size: 12px; line-height: 1.35; }
+  #panel:has(#timing-tick) .panel-body h2 { font-size: 19px; margin-block: 3px; }
+}
+#grid-toggle { text-align: left; background: none; border-block: 0; border-right: 0; }
+#grid-toggle .resource-label b { color: #2b674f; background: #deeadc; border-radius: 3px; padding: 1px 3px; letter-spacing: .02em; }
+#grid-toggle:hover, #grid-toggle[aria-pressed=true] { background: #e4eddc; }
+#grid-map { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+#grid-key { position: absolute; z-index: 5; top: calc(var(--hud,70px) + 18px); right: 22px; width: 266px; padding: 9px 14px 13px;
+  background: #122f36f7; border: 1px solid #acccbf99; box-shadow: 0 6px 18px #11273235; color: #f3f7e8; font: 13px/1.4 var(--sans); border-radius: 9px; }
+.grid-head, .grid-meters > span { display: flex; align-items: center; gap: 7px; }
+.grid-head { justify-content: space-between; font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .045em; }
+#grid-close, #grid-learn { background: none; border: 0; padding: 0; }
+#grid-close { font: 22px var(--sans); width: 32px; height: 32px; }
+#grid-learn { color: #b5f3e2; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.grid-meters { margin-top: 5px; }
+.grid-meters > span { min-height: 25px; }
+.grid-meters b { margin-left: auto; font: 600 12px var(--mono); }
+.grid-meters i { display: grid; place-items: center; width: 15px; height: 15px; background: #7cf2e1; border-radius: 50%; color: #122f36; font: bold 14px/1 var(--sans); }
+.grid-meters .load { background: #ffbd83; }
+.grid-meters .order { background: #ffe685; }
+.grid-meters .bank { background: #c7ef79; border-radius: 2px; }
+#grid-key p { border-top: 1px solid #ffffff35; margin: 8px 0; padding-top: 9px; color: #d4e5de; }
+#game:has(#grid-key:not([hidden])) :is(#machine-labels,.site-label,#programme-tracker,#hover-card,#crew-name,.site-card) { visibility: hidden; }
+#upgrade-note, #split-result { color: #39493f; font-size: 12px; }
+@media (max-width: 900px) {
+  #grid-key { right: 10px; top: calc(var(--hud,102px) + 8px); width: min(335px, 100% - 20px); padding: 6px 11px 9px; }
+  #game:has(#grid-key:not([hidden])) #world-switch { visibility: hidden; }
+  #grid-key p { font-size: 12px; margin: 5px 0; padding-top: 5px; }
+  .grid-meters > span { min-height: 21px; }
+}
+@media (max-height: 580px) {
+  #grid-key { max-height: calc(100% - var(--hud,70px) - 77px); overflow-y: auto; }
+}
+.tick-option { display: flex; gap: 6px; align-items: center; margin-block: 6px; font-size: 12px; color: #3f5044; cursor: pointer; }
+.tick-option input { accent-color: #3e7658; margin: 3px 0; }
+.grid-meter { height: 5px; background: #476468; margin: 6px 0 8px; border-radius: 4px; overflow: hidden; }
+#grid-meter-fill { display: block; height: 100%; background: #c7ef79; }
+#grid-balance { font-size: 12px; color: #d1efa0; }
+.grid-meters .bank { position: relative; width: 12px; margin: 0 2px 0 1px; }
+.grid-meters .bank::before { content: ''; position: absolute; top: -2px; width: 6px; height: 2px; background: inherit; }
+@media (max-width: 680px) {
+  .resource-label { font-size: 9px; }
+  #grid-toggle .resource-label { white-space: nowrap; }
+}
+@media (max-width: 380px) {
+  #grid-toggle .resource-icon { display: none; }
+}
+@media (max-width: 680px) {
+  /* Leave a full notification above the controls. Anchor the notice by its
+     lower edge so longer discovery names grow away from the close button. */
+  #game { --split-panel-limit: min(59vh, 432px, max(280px, 100vh - var(--hud,102px) - 182px)); }
+  #panel:has(#timing-tick) { max-height: var(--split-panel-limit); }
+  #game:has(#panel:not([hidden]) #timing-tick) .discovery-note {
+    top: auto; bottom: calc(70px + var(--split-panel-limit)); padding-block: 6px;
+  }
+  #panel:has(#timing-tick) .panel-head { min-height: 38px; padding-block: 6px; }
+  #panel:has(#timing-tick) .panel-body { padding-block: 9px; }
+  #panel:has(#timing-tick) .panel-body p { margin-block: 5px; font-size: 12px; line-height: 1.35; }
+  #panel:has(#timing-tick) .timing-scale { margin-bottom: 3px; }
+}
+
+#early-parts > summary { color: #37572c; font-size: 13px; font-weight: 650; cursor: pointer; padding: 5px 0; }
 </style>
 
 </head>
 <body><script>window.CRITICAL_MASS_GUIDE = '../whats-new.html';</script>
 <main id="game" aria-label="Critical Mass power plant">
   <canvas id="world" aria-label="Isometric plant. Drag empty ground to pan. Hold and drag a building to move it. Scroll to zoom. Use the map controls for keyboard navigation."></canvas>
+  <canvas id="grid-map" aria-hidden="true" hidden></canvas>
+  <aside id="grid-key" aria-label="Site electricity" hidden>
+    <div class="grid-head"><strong id="grid-site"></strong><button type="button" id="grid-close" aria-label="Close grid" title="Close grid (Esc)">×</button></div>
+    <div class="grid-meters">
+      <span><i class="source">+</i>Generation <b id="grid-gross"></b></span>
+      <span><i class="load">−</i>Site use <b id="grid-use"></b></span>
+      <span><i class="order">↗</i>Auto-export <b id="grid-order"></b></span>
+      <span><i class="bank"></i><span id="grid-banks"></span> <b id="grid-fill"></b></span>
+    </div>
+    <div class="grid-meter" aria-hidden="true"><i id="grid-meter-fill"></i></div>
+    <div id="grid-balance"></div>
+    <p id="grid-note"></p>
+    <button type="button" id="grid-learn">Power and energy explained</button>
+  </aside>
   <div class="world-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <header class="hud">
     <div class="brand">
@@ -1192,9 +1278,9 @@ body:has(.world-chip.active[data-world="seren"]) :is(.asset-count, .coordinates)
       <div class="resource" tabindex="0" data-tip="Flux (ϟ) is the plant's money. Earn it by selling electricity at the exchange; spend it on machines, upgrades and research." aria-label="Flux balance">
         <span class="resource-icon flux-icon">ϟ</span><div><span class="resource-label">FLUX</span><div class="resource-value" id="flux-value">0.00</div><span class="flux-float" id="flux-float" aria-hidden="true"></span></div>
       </div>
-      <div class="resource" tabindex="0" data-tip="Electricity in storage, out of what storage can hold. While it is full you cannot split atoms by hand; standing orders still sell what the machines make." aria-label="Electricity in storage">
-        <span class="resource-icon energy-icon" data-icon="energy"></span><div><span class="resource-label">ELECTRICITY</span><div class="resource-value"><span id="energy-value">0 kWh</span><small id="capacity-value"> / 50 kWh</small></div><span class="resource-meter"><i id="hud-energy"></i></span></div>
-      </div>
+      <button type="button" class="resource" id="grid-toggle" aria-controls="grid-key" aria-pressed="false" aria-keyshortcuts="G" title="Inspect the site grid (G)">
+        <span class="resource-icon energy-icon" data-icon="energy"></span><span><span class="resource-label">ELECTRICITY <b>GRID</b></span><span class="resource-value"><span id="energy-value">0 kWh</span><small id="capacity-value"> / 50 kWh</small></span><span class="resource-meter"><i id="hud-energy"></i></span></span>
+      </button>
       <div class="resource" tabindex="0" data-tip="How fast the plant makes electricity, in watts, after what cooling towers and other machines draw. The programme's output targets are measured here." aria-label="Electricity production">
         <span class="resource-icon output-icon" data-icon="output"></span><div><span class="resource-label">OUTPUT</span><div class="resource-value"><span id="rate-value">0 kW</span></div></div>
       </div>
@@ -1633,7 +1719,7 @@ const TECH = {
      needed by anything outside fusion, and none is kept by the Archive perk. */
   plasma: {branch: 9, col: 0, name: 'Plasma physics', flux: 2500000, time: 5400, pre: ['advancedReactors'], effect: 'The physics of gas so hot its atoms lose their electrons. Opens fusion research.'},
   magneticConfinement: {branch: 9, col: 1, name: 'Magnetic confinement', flux: 6000000, time: 7200, pre: ['plasma'], effect: 'Holds plasma away from every wall with magnetic fields. Needed for the tokamak.'},
-  superconductors: {branch: 9, col: 2, name: 'Superconducting magnets', flux: 12000000, time: 9000, pre: ['magneticConfinement'], boost: {fuelDraw: .85, sales: 1.2}, effect: 'Superconducting coils cut fuel processor draw by 15%. A grid upgrade pays 20% more for electricity sold at every site.'},
+  superconductors: {branch: 9, col: 2, name: 'Superconducting magnets', flux: 12000000, time: 9000, pre: ['magneticConfinement'], boost: {fuelDraw: .85, sales: 1.36}, effect: 'Superconducting coils cut fuel processor draw by 15%. A grid upgrade pays 36% more for electricity sold at every site.'},
   tokamakDesign: {branch: 9, col: 3, name: 'Experimental tokamak design', flux: 25000000, time: 10800, pre: ['magneticConfinement', 'superconductors', 'fusionFuel'], parts: {modules: 20},
     boost: {sales: 1.25}, effect: 'Unlocks the experimental tokamak, built with 20 advanced reactor modules. A new grid contract pays 25% more for electricity sold at every site.'},
   commercialFusion: {branch: 9, col: 4, name: 'Commercial fusion systems', flux: 60000000, time: 14400, pre: ['tokamakDesign'], boost: {fuelSpeed: 1.25, sales: 1.25}, exportRate: 10000,
@@ -1646,7 +1732,7 @@ const TECH = {
   quantumTransport: {branch: 11, col: 0, name: 'Quantum transport theory', flux: 30000000, time: 7200, pre: ['tokamakDesign', 'materialProcessing'],
     factorySpeed: 1.25, effect: 'Opens teleportation research. Prototype assembly lines speed up isotope labs and materials processors by a further 25%. Each batch uses the same energy.'},
   teleportField: {branch: 11, col: 1, name: 'Teleportation field engineering', flux: 50000000, time: 9000, pre: ['quantumTransport', 'superconductors'],
-    boost: {sales: 1.2}, effect: 'Develops the coils for the teleporter. A new distribution contract pays a further 20% for electricity at all sites.'},
+    boost: {sales: 1.2}, factorySpeed: 1.6, effect: 'Develops the teleporter coils. Parallel lines let isotope labs and materials processors run 60% faster by drawing 60% more power. Each batch uses the same energy and inputs. The grid pays a further 20% for electricity at all sites.'},
   transportNetwork: {branch: 11, col: 2, name: 'Terrestrial transport network', flux: 80000000, time: 10800, pre: ['teleportField', 'commercialFusion'],
     effect: 'Unlocks the Central Teleporter on the Mainland and a Teleportation Terminal on Dogger Park and the Gobi Desert. Linked, they let you travel between the sites in an instant. They save travel time; they do not raise output.'},
   /* Exploration and remote operations (2.9.1). The two technologies that
@@ -1707,17 +1793,19 @@ const WORLDS = {
      cooling or the lift it gives its floor. It never stops a machine and
      never destroys one. Wear runs in full at the controls and at the
      production share while away, like electricity.
-   - Servicing a machine takes it back to no wear for service × wear of what
-     was paid for it, half that on the floor you are at in person (see
-     TRANSPORT). Automatic maintenance, on by default, services any machine
-     past autoAt every `interval` seconds while there is Flux for it.
+   - Multiply the paid investment by wear and the current service rate.
+     This rises with gross electricity sales this run, not unspent Flux.
+     A visit still halves the bill. The ceiling stays below the cost of
+     replacing a fully depreciated machine. Automatic work is checked every
+     interval and can spend at most autoShare of cash on an individual job.
    - Wind turbines make their usual rate in ordinary wind, up to `strong`
      more from `rated` to `full` m/s, and stop at cutOut or above, unless
      the floor's storm protection lets them ride through at rideThrough. */
 const ENVIRONMENT = {
   gap: [1500, 3300], length: [360, 1080], firstGap: 1200, warn: 180, ramp: 60,
   severities: [{name: 'Moderate', weight: 50}, {name: 'Severe', weight: 35}, {name: 'Extreme', weight: 15}],
-  wear: {effect: .30, service: .06, autoAt: .20, interval: 10, onSite: .50},
+  wear: {effect: .30, service: .06, maxService: .60, scaleSales: 300000000,
+    autoAt: .20, autoShare: .25, interval: 10, onSite: .50},
   wind: {rated: 12, full: 20, strong: .40, cutOut: 25, rideThrough: .60},
   /* In a cold snap a reactor still below this temperature, warming up after
      a start or restart, loses the same share as exposed machines. One that is
@@ -2413,6 +2501,9 @@ function manualProfile(state) {
     perfect: ECONOMY.perfectWidth * target
   };
 }
+function splitYield(state, tier, profile = manualProfile(state)) {
+  return ECONOMY.manualYields[tier] * profile.output * floorShare(state);
+}
 function machineCapacity(building) {
   const spec = MACHINES[building.type];
   return spec.capacity ? ECONOMY.batteryUpgrades.slice(0, building.level).reduce((sum, stage) => sum + stage.capacity, spec.capacity) : 0;
@@ -2670,8 +2761,8 @@ function researchSlots(state) {
 }
 function runningProject(state, key) { return state.projects.find(project => project.key === key); }
 /* A floor's own labs: the part of the network standing on it. */
-function researchSpeed(state) {
-  let count = 0, bestLevel = 0;
+function researchSpeed(state, extraLabs = 0) {
+  let count = extraLabs, bestLevel = 0;
   for (const b of state.buildings) if (b.type === 'lab') {
     count++;
     bestLevel = Math.max(bestLevel, b.level);
@@ -2912,7 +3003,7 @@ function offlineProgress(game, seconds, shares = {}) {
   // and the isotope orders run between slices, so isotopes made on any floor,
   // the shared storage and the orders' sales all happen in the order they
   // would have with the game open.
-  const floors = Object.values(game.worlds);
+  const floors = [game.worlds.mainland, ...game.worlds.mainland.peers];
   const lines = [];
   for (const floor of floors) for (const b of floor.buildings) {
     if (b.type === 'fabricator' && b.batchesLeft) lines.push({floor, b, before: b.batchesLeft - (b.next ? 1 : 0)});
@@ -2936,8 +3027,8 @@ function offlineProgress(game, seconds, shares = {}) {
     elapsed += step;
     for (const run of runs) advanceState(run.floor, step, run.callbacks);
     summary.orderFlux += runIsotopeOrders(game, summary);
-    // An ordinary journey goes on while away (2.9.1); presence itself
-    // changes nothing here, every site runs at the offline share.
+    // Journeys continue while away. Location still affects service bills,
+    // but every site produces at the offline share.
     const arrived = journeyStep(game, step);
     if (arrived) summary.arrived = arrived;
     remaining -= step;
@@ -3013,7 +3104,8 @@ function constructionParts(state, type) {
 function productionSpeed(state) {
   const scale = done(state, 'commercialFusion') ? TECH.commercialFusion.factorySpeed : 1;
   const assembly = done(state, 'quantumTransport') ? TECH.quantumTransport.factorySpeed : 1;
-  return scale * assembly * PERKS.mTooling.factors[perkLevel(state, 'mTooling')];
+  const parallel = done(state, 'teleportField') ? TECH.teleportField.factorySpeed : 1;
+  return parallel * scale * assembly * PERKS.mTooling.factors[perkLevel(state, 'mTooling')];
 }
 function productionRate(state, recipe) {
   return recipe.rate * productionSpeed(state);
@@ -3024,6 +3116,10 @@ function productionTime(state, recipe) {
 function machineLimit(state, type) {
   const extra = (type === 'fabricator' || type === 'isotope') && perkLevel(state, 'mLine') ? PERKS.mLine.extra : 0;
   return MACHINES[type].limit + extra;
+}
+function unlockedSlots(state, type) {
+  return Object.entries(MACHINES[type].extraSlots || {}).reduce(
+    (n, [key, slots]) => n + (done(state, key) ? slots : 0), machineLimit(state, type));
 }
 function constructionBlocker(state, type) {
   const spec = Object.hasOwn(MACHINES, type) ? MACHINES[type] : null;
@@ -3036,7 +3132,7 @@ function constructionBlocker(state, type) {
   const parts = constructionParts(state, type);
   if (parts && !hasParts(state, parts)) return 'Needs ' + partsShort(state, parts);
   const expansions = Object.entries(spec.extraSlots || {});
-  const limit = expansions.reduce((n, [key, slots]) => n + (done(state, key) ? slots : 0), machineLimit(state, type));
+  const limit = unlockedSlots(state, type);
   const count = state.buildings.filter(b => b.type === type).length;
   if (count < limit) return '';
   const next = expansions.find(([key]) => !done(state, key));
@@ -4844,16 +4940,91 @@ function programmeValue(game, objective) {
   }
   return 0;
 }
+/* Find an actionable frontier of a technology's prerequisites. */
+function programmeResearchStep(state, key, preferred) {
+  const status = researchStatus(state, key);
+  if (status === 'done') return null;
+  if (status !== 'locked') return key;
+  let fallback = null;
+  for (const requirement of TECH[key].pre) {
+    const next = programmeResearchStep(state, requirement, preferred);
+    if (!next) continue;
+    if (researchStatus(state, next) === preferred) return next;
+    fallback ||= next;
+  }
+  return fallback;
+}
+function programmeResearchHint(state, target) {
+  const slots = researchSlots(state);
+  if (!slots) return 'Build a research laboratory in Construct.';
+  const busy = state.projects.length >= slots;
+  const key = programmeResearchStep(state, target, busy ? 'running' : 'available');
+  if (!key) return '';
+  const name = TECH[key].name;
+  const project = runningProject(state, key);
+  if (project) {
+    const minutes = Math.max(1, Math.ceil(researchETA(state, key, project.remaining) / 60));
+    return name + ' in progress · About ' + minutes + ' min left.';
+  }
+  if (busy) return 'Start ' + name + ' when a research slot frees up.';
+  const short = researchPrice(state, key) - state.bank.flux;
+  if (short > 0) return 'Save ' + fluxShort(Math.ceil(short)) + ' more for ' + name + '.';
+  return 'Start ' + name + ' in the laboratory.';
+}
+function programmeHint(game, stage, objective) {
+  const main = game.worlds.mainland;
+  if (stage === 'commercial') {
+    if (objective.kind === 'own') {
+      const spec = MACHINES[objective.type];
+      if (!done(main, spec.tech)) return programmeResearchHint(main, spec.tech);
+      if (!main.buildings.some(b => b.type === spec.needs))
+        return 'Build the ' + MACHINES[spec.needs].name.toLowerCase() + ' on ' + siteName(main.world) + ' first.';
+      const short = constructionPrice(main, objective.type) - game.bank.flux;
+      return short > 0 ? 'Save ' + fluxShort(Math.ceil(short)) + ' more for the reactor.' :
+        'Build the ' + spec.name.toLowerCase() + ' on ' + siteName(main.world) + '.';
+    }
+    if (objective.kind === 'tower') {
+      const tower = main.buildings.some(b => isTower(b.type));
+      const inRange = main.buildings.some(b => isTower(b.type) && reactorsInRange(main, b));
+      const radius = ECONOMY.reactorHeat.coolingRadius;
+      if (inRange) return 'Supply electricity to run your cooling tower.';
+      return (tower ? 'Move your cooling tower' : 'Place a cooling tower') + ' within ' + radius + ' tiles of a reactor.';
+    }
+    if (objective.kind === 'rate') {
+      const towerObjective = PROGRAMME[game.programme.stage].objectives.find(o => o.kind === 'tower');
+      if (programmeValue(game, towerObjective)) return 'Add generation or use cooling to run reactors at higher output.';
+    }
+  }
+  if (stage === 'expansion') {
+    if (objective.kind === 'floors') return programmeResearchHint(main, WORLDS.seren.tech);
+    if (objective.kind === 'lifetime') {
+      if (!main.autoSell) return 'Enable automatic sales in the Flux Exchange.';
+      return 'Check the automatic sales estimate in Grid.';
+    }
+    if (objective.kind === 'stageTechs') {
+      const slots = researchSlots(main);
+      if (!slots) return 'Build a research laboratory in Construct.';
+      if (main.projects.length >= slots) return programmeResearchHint(main, main.projects[0].key);
+      return 'Choose any available technology in the laboratory.';
+    }
+  }
+  return '';
+}
 /* The current stage's objectives with their progress. A peak, once
-   reached, stays ticked for the rest of the stage. */
-function programmeProgress(game) {
+   reached, stays ticked for the rest of the stage. Live hints are for display. */
+function programmeProgress(game, withHints = false) {
   const p = game.programme, stage = PROGRAMME[p.stage];
   if (!stage) return [];
   return stage.objectives.map((objective, i) => {
     const id = stage.key + i, value = programmeValue(game, objective);
     if (objective.scope === 'peak' && value >= objective.target) p.reached[id] = true;
     const done = value >= objective.target || !!p.reached[id];
-    return {...objective, value, done};
+    const progress = {...objective, value, done};
+    if (withHints && !done) {
+      const hint = programmeHint(game, stage.key, objective);
+      if (hint) progress.hint = hint;
+    }
+    return progress;
   });
 }
 function programmeReady(game) {
@@ -4934,6 +5105,16 @@ function siteIncome(floor, share, details, events) {
   if (details) Object.assign(details, {share, output, limit, price, sold, fuel: fuel * 3600, income: net * 3600});
   return net;
 }
+// A steady snapshot, before future sales from reserves or changes in
+// weather, batch work or jump charging. All power here uses E per second.
+function gridReading(floor) {
+  const share = floorShare(floor), gross = totalOutput(floor) * share, flow = {};
+  siteIncome(floor, share, flow);
+  const capacity = totalCapacity(floor), spare = flow.output - flow.sold;
+  const room = Math.max(0, capacity - floor.energy);
+  const duration = spare > 0 ? room / spare : spare < 0 ? floor.energy / -spare : null;
+  return {gross, use: gross - flow.output, sold: flow.sold, spare, capacity, full: room <= .0001, duration};
+}
 function fluxIncome(game, at, events) {
   let perSecond = 0;
   for (const id in game.worlds) {
@@ -4985,9 +5166,12 @@ function roadStepDone(game, step) {
 }
 /* A shopping list for the next unbuilt machine only. Getting its parts
    ready while researching is optional. No orders or batches are changed. */
-function nextPartsStep(game) {
+function earlyPartsPlan(game) {
   const main = game.worlds.mainland;
-  if (!done(main, 'materialProcessing') || !done(main, 'plasma') && !runningProject(main, 'plasma')) return null;
+  return !done(main, 'plasma') && !runningProject(main, 'plasma');
+}
+function nextPartsStep(game) {
+  if (!done(game.worlds.mainland, 'materialProcessing')) return null;
   const road = anyFloorHas(game, 'fusionplant') ? TELEPORT_ROAD : FUSION_ROAD;
   for (const step of road) if (step.kind === 'build' && !roadStepDone(game, step)) return step;
   return null;
@@ -5103,7 +5287,7 @@ function partsOrders(game, step, plan, idleOnly = false) {
 // together so a component can never satisfy two buildings at once. No new
 // stock is reserved. The orders are ordinary finite batches in the save.
 function buildAhead(game, first = nextPartsStep(game)) {
-  if (!first) return null;
+  if (!first || earlyPartsPlan(game)) return null;
   const current = constructionParts(game, first.key);
   if (!hasParts(game.worlds.mainland, current)) return null;
   const road = FUSION_ROAD.concat(TELEPORT_ROAD);
@@ -5940,13 +6124,16 @@ function environmentStep(state, dt, share = 1, ledger) {
   if (state.serviceClock < ENVIRONMENT.wear.interval) return;
   state.serviceClock = 0;
   const climate = weatherClimate(state);
+  let outdoors = false;
   for (const b of state.buildings) {
-    if (isWearable(b.type) && (b.wear || 0) >= ENVIRONMENT.wear.autoAt) {
+    if (!isWearable(b.type)) continue;
+    outdoors = true;
+    if ((b.wear || 0) >= ENVIRONMENT.wear.autoAt && autoAffordable(state, serviceCost(state, b))) {
       const cost = serviceMachine(state, b);
       if (ledger && cost > 0) ledger.maintenance = (ledger.maintenance || 0) + cost;
     }
   }
-  if (climate.cleanAt && (state.dust || 0) >= climate.cleanAt) {
+  if (outdoors && climate.cleanAt && (state.dust || 0) >= climate.cleanAt && autoAffordable(state, cleanCost(state))) {
     const cost = cleanSite(state);
     if (ledger && cost > 0) ledger.maintenance = (ledger.maintenance || 0) + cost;
   }
@@ -5954,14 +6141,21 @@ function environmentStep(state, dt, share = 1, ledger) {
 /* Servicing (2.9): in person costs ENVIRONMENT.wear.onSite of the price. */
 const onSite = state => !!state.network && presentAt(state.network, state.world);
 const siteDiscount = state => onSite(state) ? ENVIRONMENT.wear.onSite : 1;
-function serviceCost(state, b) {
-  if (!isWearable(b.type) || !MACHINES[b.type].cost) return 0;
-  return Math.ceil(buildingInvestment(b) * ENVIRONMENT.wear.service * (b.wear || 0) * siteDiscount(state));
+// The band follows this run's sales. Saving up, buying a reactor and
+// receiving a grant all leave the quote alone. Legacy starts at base rate.
+function serviceRate(state) {
+  const w = ENVIRONMENT.wear;
+  return clamp(w.maxService * ((state.bank.earned || 0) / w.scaleSales), w.service, w.maxService);
+}
+const autoAffordable = (state, cost) => cost <= state.bank.flux * ENVIRONMENT.wear.autoShare;
+function serviceCost(state, b, wear = b.wear || 0) {
+  if (!isWearable(b.type) || !MACHINES[b.type].cost || !weatherClimate(state)) return 0;
+  return Math.ceil(buildingInvestment(b) * serviceRate(state) * wear * siteDiscount(state));
 }
 /* Services one machine if there is Flux for it. Returns what it cost. */
 function serviceMachine(state, b) {
   const cost = serviceCost(state, b);
-  if (!(b.wear > 0) || state.bank.flux < cost) return 0;
+  if (!cost || state.bank.flux < cost) return 0;
   state.bank.flux -= cost; b.wear = 0;
   state.maintenance = (state.maintenance || 0) + cost;
   return cost;
@@ -5974,19 +6168,18 @@ function cleanSite(state) {
   state.maintenance = (state.maintenance || 0) + cost;
   return cost;
 }
-/* Everything on the floor at once: what it would cost, and doing it, as far
-   as the Flux goes, most worn first. */
+/* A full service is one purchase. Never silently do a partial job. */
 function serviceAllCost(state) {
   let cost = cleanCost(state);
   for (const b of state.buildings) cost += serviceCost(state, b);
   return cost;
 }
 function serviceAll(state) {
+  const quote = serviceAllCost(state);
+  if (!quote || state.bank.flux < quote) return 0;
   let cost = 0;
-  const worn = state.buildings.filter(b => isWearable(b.type) && b.wear > 0).sort((a, b) => b.wear - a.wear);
-  for (const b of worn) cost += serviceMachine(state, b);
-  cost += cleanSite(state);
-  return cost;
+  for (const b of state.buildings) if (b.wear > 0) cost += serviceMachine(state, b);
+  return cost + cleanSite(state);
 }
 function setAutoService(state, on) {
   if (!weatherClimate(state)) return false;
@@ -6192,18 +6385,18 @@ function journeyStep(game, dt) {
   n.location = j.to; n.by = 'road'; n.journey = null;
   return n.location;
 }
-/* One step of the whole plant with the game open: the floor on screen,
-   then the others, each at its own share, then the isotope orders. The
-   site arrived at on an ordinary journey, or ''. Allocates nothing. */
+/* Shared cash and inventory must follow the same order whatever the
+   camera shows. linkGame puts the other sites in world order. Capture
+   that list before a research callback can open another site. */
 function advancePlant(game, dt, here = {}, elsewhere = {}) {
   const arrived = journeyStep(game, dt);
-  const shown = game.worlds[game.current];
-  here.productionShare = floorShare(shown); here.weatherShare = 1;
-  advanceState(shown, dt, here);
-  elsewhere.weatherShare = 1;
-  for (const floor of shown.peers) {
-    elsewhere.productionShare = floorShare(floor);
-    advanceState(floor, dt, elsewhere);
+  const main = game.worlds.mainland, peers = main.peers, shown = game.worlds[game.current];
+  for (let i = 0; i <= peers.length; i++) {
+    const floor = i ? peers[i - 1] : main;
+    const callbacks = floor === shown ? here : elsewhere;
+    callbacks.productionShare = floorShare(floor);
+    callbacks.weatherShare = 1;
+    advanceState(floor, dt, callbacks);
   }
   runIsotopeOrders(game);
   return arrived;
@@ -6460,7 +6653,7 @@ const SAVE_FORMAT = 3;
 /* The release, as Settings and the website show it. powerworks-3d/publish.py
    refuses to build the site unless the changelog and the What's new page
    carry the same number. */
-const GAME_VERSION = '3.0.0-beta.5';
+const GAME_VERSION = '3.0.0-beta.6';
 function saveObject(game) {
   const worlds = {};
   for (const [id, floor] of Object.entries(game.worlds)) {
@@ -7201,7 +7394,7 @@ const LIBRARY = {
     deep: "Electricity prices differ from place to place, because the weather, the mix of power stations and the time of day all differ. An interconnector is a high capacity link between two grids that lets power flow from the cheaper side to the dearer one, which evens the prices out and lets each side lean on the other in a shortage. Over long distances, and always under the sea, these links use direct current at very high voltage instead of the alternating current of the grids themselves. A long cable behaves like a capacitor, and with alternating current it must be charged and discharged fifty times a second, which over more than a few tens of kilometres under water uses up the cable's capacity before much useful power gets through. Direct current has no such loss. It also lets two grids trade without having to keep their frequencies in step. At each end a converter station covering several football pitches turns one kind of current into the other using stacks of power electronics. Links of this kind now run for hundreds of kilometres: the cable between Norway and Britain is about 720 kilometres long and carries 1,400 megawatts."},
   fabricator: {group: "Machines", title: "Materials processor",
     short: "Turns isotopes into components for reactors and research.",
-    how: "In Materials, open the parts plan to order just enough batches for the next building. If modules and the building both need precision components, make precision first. When the next building has all its parts, Build ahead lets you put idle processors to work on the following building. It counts only the spare stock. The parts stay available to spend, so check before using them elsewhere. Finish and stop lets the last modules complete without spending more components on another batch. Select a timer to pause or resume that processor. Changing its mode or recipe ends the order. Each batch takes its inputs when it starts. Stop returns them, but the electricity is lost. In this game, carbon-14 makes shielding panels, cobalt-60 and iodine-131 make precision components, and molybdenum-99 and precision components make advanced reactor modules. Ten panels cut a reactor's heat by 10%. Three modules raise its output by 8%. Precision components can also speed up research by 5% per level. Real reactor parts are not made from these medical isotopes.",
+    how: "In Materials, open the parts plan to order just enough batches for the next building. If modules and the building both need precision components, make precision first. When the next building has all its parts, Build ahead lets you put idle processors to work on the following building. It counts only the spare stock. The parts stay available to spend, so check before using them elsewhere. Finish and stop lets the last modules complete without spending more components on another batch. Select a timer to pause or resume that processor. Changing its mode or recipe ends the order. Each batch takes its inputs when it starts. Stop returns them, but the electricity is lost. Teleportation field engineering adds parallel lines at every site. A faster line needs more power for less time. Power multiplied by time gives the energy used, so the electricity bill for a batch stays the same. In this game, carbon-14 makes shielding panels, cobalt-60 and iodine-131 make precision components, and molybdenum-99 and precision components make advanced reactor modules. Ten panels cut a reactor's heat by 10%. Three modules raise its output by 8%. Precision components can also speed up research by 5% per level. Real reactor parts are not made from these medical isotopes.",
     deep: "Real nuclear plants do depend on specialised manufacturing, just not of this kind. Radiation shielding is mostly bulk material: concrete, often with heavy aggregate such as iron ore or barytes, steel, lead and water, and for neutrons, materials rich in hydrogen or boron, such as polyethylene and borated steel, which slow neutrons down and then absorb them. Precision matters most in the fuel: uranium oxide pellets are pressed and sintered to tolerances of a few micrometres and sealed in zirconium alloy tubes, because a pellet that swells unevenly can split its cladding. Isotopes do find industrial uses, but as tools rather than ingredients: cobalt-60 sources inspect welds by gamma radiography, iridium-192 does the same on site, and radioactive tracers follow flows through pipes and furnaces. The game borrows the idea that an isotope industry feeds the rest of the plant and leaves the chemistry out."},
   tokamak: {group: "Machines", title: "Experimental tokamak",
     short: "The first fusion reactor: it makes electricity only while you hold the plasma.",
@@ -7217,7 +7410,7 @@ const LIBRARY = {
     deep: "Deuterium is hydrogen with a neutron as well as a proton in its nucleus. About one hydrogen atom in 6,400 is deuterium, so the oceans hold an almost limitless supply, and it is separated from ordinary water by processes that take advantage of the slightly heavier atom: exchange between water and hydrogen sulphide at two temperatures, then distillation or electrolysis to finish. Canada made most of the world's heavy water this way for its CANDU reactors. Tritium, with two neutrons, is another matter. It is radioactive, giving off a weak beta particle, with a half-life of about 12.3 years, so there is almost none in nature. It is made by neutrons: some comes as a by-product from heavy water reactors, and it can be bred deliberately by placing lithium-6 where neutrons are plentiful, since a lithium-6 nucleus that captures a neutron splits into a helium nucleus and a tritium nucleus. The whole world's civil stock is only a few tens of kilograms, which is why future fusion power stations plan to breed their own tritium in a lithium blanket wrapped round the plasma."},
   branch9: {group: "Technology", title: "Fusion physics",
     short: "Joining light nuclei, and holding a plasma hot enough to do it.",
-    how: "Plasma physics opens the branch. Magnetic confinement and Superconducting magnets lead to the Experimental tokamak design, the blueprint for the first fusion reactor; Commercial fusion systems prepares for fusion at scale. Experimental tokamak design unlocks your first fusion reactor and a grid contract that pays 25% more on electricity sales. Commercial fusion systems doubles the speed and power draw of isotope labs and materials processors. Each batch still uses the same energy. It also raises automatic exports to 36 GW a floor and unlocks the commercial fusion reactor once the tokamak has reached both fusion milestones. Superconducting magnets cut the electricity fuel processors need and earn 20% more per electricity sale. Commercial fusion systems speeds up fuel processing and adds another 25% to sale prices. Quantum transport theory speeds up isotope labs and materials processors by another 25%. Teleportation field engineering increases electricity prices by a further 20%. These improvements multiply together.",
+    how: "Plasma physics opens the branch. Magnetic confinement and Superconducting magnets lead to the Experimental tokamak design, the blueprint for the first fusion reactor; Commercial fusion systems prepares for fusion at scale. Experimental tokamak design unlocks your first fusion reactor and a grid contract that pays 25% more on electricity sales. Commercial fusion systems doubles the speed and power draw of isotope labs and materials processors. Each batch still uses the same energy. It also raises automatic exports to 36 GW a floor and unlocks the commercial fusion reactor once the tokamak has reached both fusion milestones. Superconducting magnets cut the electricity fuel processors need and earn 36% more per electricity sale. Commercial fusion systems speeds up fuel processing and adds another 25% to sale prices. Quantum transport theory speeds up isotope labs and materials processors by another 25%. Teleportation field engineering increases electricity prices by a further 20%. These improvements multiply together.",
     deep: "Fission splits heavy nuclei; fusion joins light ones. The easiest reaction joins deuterium and tritium into a helium nucleus and a fast neutron, releasing about 17.6 million electron volts, several million times more energy per kilogram than burning coal. The difficulty is that nuclei are positively charged and repel each other, so they must collide very fast, which means a temperature of around 150 million degrees, ten times hotter than the centre of the Sun. At that temperature the gas is a plasma, its electrons stripped from their nuclei, and no material wall can touch it. A tokamak, a Soviet design from the 1950s whose name is a Russian acronym, holds the plasma in a ring shaped chamber with magnetic fields: coils around the ring and a current driven through the plasma itself twist the field lines so that charged particles follow them round and round without reaching the wall. Heating comes from that current, from beams of fast neutral atoms and from radio waves. The test of success is the triple product of density, temperature and how long the heat is held, which must pass a threshold known as the Lawson criterion. Large magnets carrying huge currents would waste enormous power as heat in copper, so modern machines use superconducting coils of niobium alloys cooled by liquid helium to about four degrees above absolute zero, where their resistance vanishes. The JET tokamak in England set a record of 69 megajoules of fusion energy in 2023, and ITER, being built in southern France, aims to produce ten times the heating power it is given."},
   branch10: {group: "Technology", title: "Fusion fuel",
     short: "Making and keeping deuterium and tritium.",
@@ -7227,7 +7420,7 @@ const LIBRARY = {
 Object.assign(LIBRARY, {
   weather: {group: "The basics", title: "Weather, wear and maintenance",
     short: "Dogger Park and the Gobi Desert each have their own weather. Machines outside wear, and servicing puts them right.",
-    how: "Each site's weather is a game model worked out from its own clock: long calm spells, then a hazard, forecast three minutes ahead, that builds, blows and dies away. At Dogger Park in the North Sea that is an offshore storm or a heavy swell; in the Gobi Desert a dust storm, a heatwave or a cold snap. The Mainland is sheltered. Machines that stand outside wear: at 100% wear a machine does 70% of its work, and it never stops or breaks. Servicing puts it back to new for a small share of what it cost, automatically if you leave automatic maintenance on, and half price on the site you are at in person. Each site has three protection upgrades that slow the wear or soften a hazard.",
+    how: "Each site's weather is a game model worked out from its own clock: long calm spells, then a hazard, forecast three minutes ahead, that builds, blows and dies away. At Dogger Park in the North Sea that is an offshore storm or a heavy swell; in the Gobi Desert a dust storm, a heatwave or a cold snap. The Mainland is sheltered. Machines that stand outside wear: at 100% wear a machine does 70% of its work, and it never stops or breaks. Servicing restores lost performance. Multiply the purchase and upgrade cost by the wear fraction and the service rate. That rate grows from 6% to 60% with electricity sales this run. Spending Flux leaves the rate alone. You pay half at the site where you are staying, even while the game is closed. Looking at another site leaves that discount in place. Automatic crews work from 20% wear or 25% dust, but defer any job that costs over a quarter of available Flux. Each site has three protection upgrades that slow the wear or soften a hazard.",
     deep: "The hazards are real ones, simplified. Salt is the enemy of everything offshore: sea spray carries it on to every surface, where it draws in moisture and eats into steel, which is why offshore structures are coated, fitted with sacrificial anodes of zinc or aluminium that corrode in place of the steel, and inspected constantly. Waves load anything fixed in the water, and the largest waves govern how a structure is designed. Wind turbines are built to a rated wind speed, about 12 m/s, above which their blades pitch to hold the output steady, and a cut-out speed, about 25 m/s, at which they turn their blades edge on and stop; some newer machines ride through storms at reduced output instead. Deserts are hard on machinery in other ways. Wind-blown sand abrades bearings, seals and surfaces, and dust on a solar panel can cut its output by a few per cent a day in the worst places, so large desert solar farms are cleaned by water trucks or brushing robots. A power station rejects heat to the air or water around it, so hot weather makes cooling harder and can force a plant to reduce power, while cold air does the opposite. The Gobi swings between summers above 40 degrees Celsius and winters below minus 30, the reason equipment there needs heaters, cold-rated lubricants and insulation. The game's figures are chosen to be clear, not measured."},
   teleporter: {group: "Machines", title: "Central Teleporter",
     short: "The hub of the terrestrial transport network. Fiction, not physics.",
@@ -7679,10 +7872,17 @@ function wired(type) {
   return !!spec && (['manual', 'auto', 'battery', 'storage', 'exchange', 'isotope', 'intake', 'fuelproc', 'fabricator', 'tokamak', 'fusionplant'].includes(type) ||
     isReactor(type) || isTower(type) || spec.kind === 'renewable');
 }
-function cableNetwork(buildings) {
-  const nodes = buildings.filter(b => wired(b.type)), n = nodes.length;
+// Surface ducts also serve the passive seawater loop. Transport rings
+// draw site power through their foundations. Show them on the schematic
+// without adding a surface duct through the jumping platform.
+function gridMember(b) {
+  return (wired(b.type) && b.type !== 'intake') || isTransport(b);
+}
+function cableNetwork(buildings, schematic = false) {
+  const nodes = schematic ? buildings.filter(gridMember) : buildings.filter(b => wired(b.type));
+  const n = nodes.length;
   const starters = STARTERS.map(o => buildings.find(b => b.id === o.id && b.type === o.type));
-  const original = starters.every((b, i) => b && b.x === STARTERS[i].x && b.y === STARTERS[i].y);
+  const original = !schematic && starters.every((b, i) => b && b.x === STARTERS[i].x && b.y === STARTERS[i].y);
   const cables = original ? [starterCable.map(p => p.slice())] : [];
   if (n < 2) return cables;
   const centre = b => [b.x + MACHINES[b.type].size / 2, b.y + MACHINES[b.type].size / 2];
@@ -7732,6 +7932,30 @@ function cableNetwork(buildings) {
     join(next);
   }
   return cables;
+}
+/* A shared rail along the front of adjacent stores. Keep the short
+   taps inside their own bay. Never put the rail through another machine
+   or a turbine berth. The starter cable and remote runs stay intact. */
+function storageRails(buildings, all = buildings) {
+  const taken = occupied(all);
+  const stores = new Set(buildings.filter(b => MACHINES[b.type].capacity).map(b => tileKey(b.x, b.y)));
+  const at = ([x, y]) => tileKey(Math.floor(x), Math.floor(y));
+  return cableNetwork(buildings).map(run => {
+    if (run.length !== 2) return run;
+    const [a, b] = run;
+    if (!stores.has(at(a)) || !stores.has(at(b)) || Math.hypot(b[0]-a[0], b[1]-a[1]) !== 1) return run;
+    const axis = a[0] === b[0] ? 0 : 1;
+    const tap = (p, side) => {
+      const v = p.slice();
+      v[axis] += side * .78;
+      return v;
+    };
+    for (const side of [1, -1]) {
+      const u = tap(a, side), v = tap(b, side);
+      if (!taken.has(at(u)) && !taken.has(at(v))) return [a, u, v, b];
+    }
+    return run;
+  });
 }
 /* Machines that make electricity, so that their cables carry it away from them. */
 function cableSource(type) {
@@ -7921,12 +8145,12 @@ function manualArt(ctx, t, pulse, level, spin = t) {
   light(ctx, .260, .258, 89, '#f3ae86', .80 + .2 * pulse, 3);
   solid(ctx, .67, .16, .20, .29, 12, 53, 'white');
   // The pair of enamelled yokes straddle a polished travelling ram.
-  const trim = level === 3 ? '#8247bc' : '#e36322';
+  const trim = level === 3 ? '#a26864' : '#e36322';
   enamel(ctx, .155, .421, 22, .208, 44, '#823a24');
   enamel(ctx, .167, .422, 22, .168, 44, trim);
   enamel(ctx, .203, .423, 29, .061, 32, '#4a2d32');
   enamel(ctx, .209, .424, 32 + pulse * 13, .048, 11, '#ffde86');
-  enamel(ctx, .87, .16, 15, .29, 49, level === 3 ? '#573b84' : '#9e3118', true);
+  enamel(ctx, .87, .16, 15, .29, 49, level === 3 ? '#633d48' : '#9e3118', true);
   enamel(ctx, .871, .18, 17, .234, 47, trim, true);
   enamel(ctx, .872, .208, 21, .18, 12, '#3c2d35', true);
   for (let i = 0; i < 3; i++) enamel(ctx, .873, .224 + i * .054, 23, .029, 8, '#ffa34b', true);
@@ -7961,11 +8185,11 @@ function manualArt(ctx, t, pulse, level, spin = t) {
   enamel(ctx, .285, .833, 14, .055, 21, '#da6123');
   light(ctx, .73, .84, 26, '#f2a474', .72 + .28 * pulse, 2.6);
   if (level) {
-    cylinder(ctx, .52, .44, 63 + pulse * 3, 4, 19, level === 3 ? 'purple' : 'amber');
+    cylinder(ctx, .52, .44, 63 + pulse * 3, 4, 19, level === 3 ? 'copper' : 'amber');
     // The upgrade collar covers the fan. Paint its opening last in both
     // views, keeping the part order used by the optional sprite sheets.
     impellerFace(ctx, .52, .44, 71 + pulse * 3, 12, spin * 4, 'copper');
-    solid(ctx, .70, .58, .12, .11, 37, level >= 2 ? 13 : 6, level === 3 ? 'purple' : 'metal');
+    solid(ctx, .70, .58, .12, .11, 37, level >= 2 ? 13 : 6, 'metal');
     light(ctx, .76, .63, level >= 2 ? 51 : 44, '#f9c78e', .68 + pulse * .3, 3);
   }
   if (pulse > .08) {
@@ -8744,14 +8968,25 @@ function pumpRace(ctx, x, y, z, size, t) {
     ellipseStroke(ctx, px, py, size, size * .45, '#a5f7f5', 1.8, a, a + 1.25);
   }
 }
-function tidalArt(ctx, t, active, level, sun, spin = t) {
-  // Water through the open service well, with a three-bladed runner in
-  // a marine blue shroud. Its lowest tip clears the plinth at every angle.
-  // An open well in the deck. The toe of each bracket rests on a sill.
-  ctx.beginPath(); ctx.moveTo(-55,25); ctx.lineTo(0,-1.5);
-  ctx.lineTo(55,25); ctx.lineTo(0,51.5); ctx.closePath();
-  ctx.fillStyle = '#13627c'; ctx.fill();
-  ctx.strokeStyle = '#395263'; ctx.lineWidth = 2.5; ctx.stroke();
+function tidalArt(ctx, t, active, level, sun, spin = t, power = 1, atSea = false) {
+  if (atSea) {
+    // Mount both feet below the access gantry on a pair of steel braces.
+    for (const x of [-27,27]) {
+      const y=10+x*.48;
+      polyline(ctx,[[x+33,y-16],[x,y],[x,y+26]],'#263f50',7);
+      polyline(ctx,[[x+33,y-17],[x,y-1],[x,y+24]],'#b7cdd3',3);
+    }
+    ctx.save(); ctx.translate(0,20);
+    oval(ctx,0,24,49,15,'#07688394');
+    ellipseStroke(ctx,1,25,51,15,'#85d7d6',2,.18,2.98);
+    ellipseStroke(ctx,-1,24,50,14,'#c0f3e3',1.5,3.2,4.05);
+  } else {
+    // Keep the free-standing well for catalogue pictures and ghosts.
+    ctx.beginPath(); ctx.moveTo(-55,25); ctx.lineTo(0,-1.5);
+    ctx.lineTo(55,25); ctx.lineTo(0,51.5); ctx.closePath();
+    ctx.fillStyle = '#13627c'; ctx.fill();
+    ctx.strokeStyle = '#395263'; ctx.lineWidth = 2.5; ctx.stroke();
+  }
   oval(ctx, 5, 26, 34, 10, '#093c60a8');
   if (active) pumpRace(ctx, .5, .5, 11, 39, t * .47);
   for (let side = -1; side < 2; side += 2) {
@@ -8762,11 +8997,18 @@ function tidalArt(ctx, t, active, level, sun, spin = t) {
     ctx.fillStyle = '#b3c9cc'; ctx.fillRect(x - 4,y - 40,6,39);
     ctx.fillStyle = '#e8f5ee'; ctx.fillRect(x - 3,y - 40,2,38);
     ctx.fillStyle = '#eba126'; ctx.fillRect(x - 5,y - 10,10,5);
+    ctx.fillStyle = '#213f52'; ctx.fillRect(x - 6,y - 19,12,3);
+    ctx.fillStyle = '#c6dbdc'; ctx.fillRect(x - 6,y - 20,12,1.4);
+    oval(ctx, x, y - 39, 5.5, 2.4, '#c2d3d2', '#36536a', 1);
+    oval(ctx, x - 5, y - 2.5, 1.3, 1, '#486174');
+    oval(ctx, x + 5, y - 2.5, 1.3, 1, '#486174');
   }
   ctx.save(); ctx.translate(0, -11); ctx.transform(.82, .31, 0, 1, 0, 0);
   oval(ctx, 8, -5, 34, 34, '#364f63', '#14364c', 1.5);
   oval(ctx, 0, 0, 34, 34, level ? '#157ca3' : '#218481', '#163d51', 1.8);
   oval(ctx, 0, 0, 30, 30, '#0a415d', '#b0e5ea', 1.4);
+  ellipseStroke(ctx, 8, -5, 34, 34, '#769ba9', 1.3, 3.6, 5.7);
+  ellipseStroke(ctx, 0, 0, 25, 25, '#5a91a267', 1.1, 0, Math.PI * 2);
   for (let i = 0; i < 3; i++) {
     const a = i * Math.PI * 2 / 3;
     ellipseStroke(ctx, 0, 0, 32, 32, '#ff9913', 4.5, a + .16, a + .91);
@@ -8774,7 +9016,7 @@ function tidalArt(ctx, t, active, level, sun, spin = t) {
   }
   for (let i = 0; i < 12; i++) {
     const a = i * Math.PI / 6;
-    oval(ctx, Math.cos(a) * 32, Math.sin(a) * 32, 1, 1, '#dbefe2');
+    oval(ctx, Math.cos(a) * 32, Math.sin(a) * 32, 1.2, 1.2, '#dbefe2', '#1a596e', .65);
   }
   ellipseStroke(ctx, 0, 0, 28, 28, '#256e85', 3.5, 0, Math.PI * 2);
   ctx.save(); ctx.rotate(spin * (level ? .83 : .65));
@@ -8791,12 +9033,29 @@ function tidalArt(ctx, t, active, level, sun, spin = t) {
     ctx.beginPath(); ctx.moveTo(-3,-21); ctx.quadraticCurveTo(1,-26,6,-27);
     ctx.lineTo(13,-23); ctx.lineTo(9,-18); ctx.closePath();
     ctx.fillStyle = '#ffbc37'; ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-3,-13); ctx.quadraticCurveTo(-1,-21,6,-24);
+    ctx.strokeStyle = '#d0f1f6'; ctx.lineWidth = 1.15; ctx.stroke();
   }
   ctx.restore();
   oval(ctx, 0, 0, 8, 8, '#f3a222', '#123752', 1.6);
   oval(ctx, -1, -1, 5, 5, '#ffdc72', '#fff1ba', 1.1);
+  oval(ctx, -1, -1, 2.4, 2.4, '#845b36', '#fff0b1', .9);
   ctx.restore();
-  ellipseStroke(ctx, 1, 25, 24, 6, '#53c6cb', 2, .3, 2.6);
+  // The near edge of the service well cuts across the lower blades.
+  // A transparent wash leaves the moving tips visible below the surface.
+  const swell = active ? 1.65*Math.sin(t*1.9) : 0;
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(-26,7+swell);
+  ctx.bezierCurveTo(-11,2+swell,6,14-swell,27,12+swell);
+  ctx.lineTo(27,27); ctx.lineTo(7,36); ctx.lineTo(-26,26); ctx.closePath();
+  ctx.fillStyle='#08758fb3'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-26,7+swell);
+  ctx.bezierCurveTo(-11,2+swell,6,14-swell,27,12+swell);
+  ctx.strokeStyle='#97efea'; ctx.lineWidth=1.9; ctx.stroke();
+  ellipseStroke(ctx, 1, 23, 25, 6, '#53c6cb', 2, .3, 2.6);
+  ellipseStroke(ctx, -2, 21, 22, 4, '#d6ffef', 1.3, 1.75, 2.84);
+  ctx.restore();
+  if (atSea) ctx.restore();
 }
 
 function intakeArt(ctx, t, active, level, sun, spin = t) {
@@ -9509,7 +9768,6 @@ function portalRing(ctx, cx, cy, r, t, active, charge, w) {
       const radius = w * (1.6 + Math.sin(age * Math.PI) * 1.6);
       oval(ctx, x, y, radius, radius, i % 3 ? '#83fdff' : '#ffc679');
     }
-    oval(ctx, coreX, coreY, bore * .105, bore * .105, '#dcffff');
     for (let i = 0; i < 5; i++) {
       const motion = (i + t * 1.55 * direction) / 5, f = motion - Math.floor(motion);
       const offset = (1 - f) * 8 * w, rr = bore * (.12 + f * .85);
@@ -9522,6 +9780,16 @@ function portalRing(ctx, cx, cy, r, t, active, charge, w) {
       ellipseStroke(ctx, cx, cy, rr, rr, portalTint(.8, true), (i % 2 ? 2 : 3) * w, a, a + .78);
       oval(ctx, cx + Math.cos(a) * rr, cy + Math.sin(a) * rr, 2.6 * w, 2.6 * w, '#ebffff');
     }
+    // A small, dark throat gives the pale spiral a readable centre.
+    oval(ctx, coreX, coreY, 11 * w, 11 * w, w < 1 ? '#086b78' : '#155196', '#a4ffff', 1.3 * w);
+    ctx.beginPath();
+    for (let i = 0; i <= 32; i++) {
+      const angle = (i * .28 + t * 1.4) * direction;
+      const radius = (.55 + i * .28) * w;
+      const x = coreX + Math.cos(angle) * radius, y = coreY + Math.sin(angle) * radius;
+      if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+    }
+    ctx.strokeStyle = '#dcffff'; ctx.lineWidth = 1.65 * w; ctx.stroke();
   } else {
     // Closed iris. An energising machine shows its charge on the bezel only.
     for (let i = 0; i < 8; i++) {
@@ -9643,7 +9911,7 @@ function terminalArt(ctx, t, active, charge) {
   heatExchanger(ctx, .765, 1.72, 25, .53, 9);
 }
 const TELEPORTER_BANKS = [[.45, 2.45], [2.45, .45]];
-const TELEPORTER_CONDUITS = [[[.55, 2.3, 34], [.9, 1.95, 34], [1.1, 1.75, 34]], [[2.3, .55, 34], [1.95, .9, 34], [1.75, 1.1, 34]]];
+const TELEPORTER_CONDUITS = [[[.50, 2.38, 34], [.9, 1.95, 34], [1.1, 1.75, 34]], [[2.38, .50, 34], [1.95, .9, 34], [1.75, 1.1, 34]]];
 const TERMINAL_CONDUIT = [[1.55, .45, 30], [1.25, .75, 30]];
 const WORLD_ART = {tower: towerArt, tidal: tidalArt, intake: intakeArt, floating: floatingArt, wind: windArt, solar: solarArt,
   observatory: observatoryArt, gas: gasArt};
@@ -9655,13 +9923,53 @@ function drawMachine(ctx, building, opts = {}) {
   ctx.translate(px, py);
   ctx.globalAlpha *= opts.alpha ?? 1;
   // The shadow first, on the ground, whatever height the machine is drawn at.
-  machineShadow(ctx, spec.size, opts.shadow ?? 1);
+  const installed = opts.installed && !SPRITE_TRIAL.on;
+  if (installed && type==='tidal') {
+    oval(ctx,5,36,43,12,'#04365750');
+  } else if (installed) {
+    // A short cast shadow goes from the actual foot of the casing. A
+    // centred shadow below the old plinth made unmounted machines float.
+    const n = spec.size, start = n === 1 ? .16 : .12, end = n-start;
+    const dx = Math.min(spec.height*.21,32);
+    ctx.save();
+    ctx.globalAlpha *= opts.shadow ?? 1;
+    ctx.translate(0,-10);
+    const q = (end-start)*ISO_X, mid = n*ISO_Y;
+    ctx.beginPath(); ctx.moveTo(-q,mid);
+    ctx.lineTo(0,start*ISO_Y*2); ctx.lineTo(q+dx,mid+3);
+    ctx.lineTo(dx,end*ISO_Y*2+5); ctx.lineTo(0,end*ISO_Y*2+3); ctx.closePath();
+    ctx.fillStyle='#20394548'; ctx.fill();
+    ctx.restore();
+  } else machineShadow(ctx, spec.size, opts.shadow ?? 1);
   if (opts.rise) ctx.translate(0, -opts.rise);
   const t = (opts.time || 0) + building.id * .27;
   // How far the rotors have turned (world.js keeps it); a still picture uses the time.
   const spin = opts.spin ?? t, power = opts.power ?? 1;
   spriteBegin(building);
-  machineryBase(ctx, spec.size, spec.color, opts.selected, opts.hovered);
+  if (opts.installed && !spriteRun) {
+    // A fitted machine sits on the common deck. Leave the independent
+    // plinths in the catalogue, trial renders and placement ghosts.
+    const n = spec.size;
+    if (opts.selected || opts.hovered) {
+      plan(ctx,-.04,-.04,n+.08,n+.08,opts.selected?'#d6fa97ca':'#fffffcc4',opts.selected?'#365a25':'#79916b',11);
+    }
+    if (n===1) {
+      // Short mounting runners. Clear space for the personnel on a lab.
+      if (type!=='lab' && type!=='tidal') {
+        for(let i=0;i<2;i++) {
+          const u=.185+i*.48;
+          solid(ctx,u,.105,.115,.78,9,3,'dark');
+          enamel(ctx,u,.887,10,.115,1.7,spec.color);
+        }
+      }
+    } else {
+      plan(ctx,.11,.11,n-.22,n-.22,'#425b6626','#93a59f',12);
+      for (let i=0; i<3; i++) {
+        plan(ctx,.12+i*.11,n-.17,.09,.08,i===1?'#233545':'#ff981c',null,13);
+        plan(ctx,n-.17,.12+i*.11,.08,.09,i===1?'#233545':'#ff981c',null,13);
+      }
+    }
+  } else machineryBase(ctx, spec.size, spec.color, opts.selected, opts.hovered);
   if (type === 'manual') manualArt(ctx, t, opts.pulse || 0, level, spin);
   if (type === 'battery' || type === 'storage') storageArt(ctx, t, opts.fill || 0, type === 'storage', level);
   if (type === 'exchange') exchangeArt(ctx, t, level, spin, opts.market || null);
@@ -9673,7 +9981,7 @@ function drawMachine(ctx, building, opts = {}) {
   if (type === 'fuelproc') fuelProcessorArt(ctx, t, opts.active, opts.progress ?? -1, opts.selected, level, !!opts.waiting, opts.store ?? .56);
   if (type === 'tokamak') tokamakArt(ctx, t, building.mods, opts.plasma ?? (opts.active ? .7 : 0), opts.stability ?? 1, opts.plasmaState ?? (opts.active ? 'stable' : 'offline'));
   if (type === 'fusionplant') fusionPlantArt(ctx, t, building.mods, opts.plasma ?? (opts.active ? .8 : 0), opts.stability ?? 1, opts.plasmaState ?? (opts.active ? 'stable' : 'offline'));
-  if (WORLD_ART[type]) WORLD_ART[type](ctx, t, opts.active, level, opts.sun, spin, power);
+  if (WORLD_ART[type]) WORLD_ART[type](ctx, t, opts.active, level, opts.sun, spin, power, installed);
   if (type === 'teleporter') teleporterArt(ctx, t, opts.active, opts.charge ?? (opts.active ? 1 : 0));
   if (type === 'terminal') terminalArt(ctx, t, opts.active, opts.charge ?? (opts.active ? 1 : 0));
   if (spec.reactorTier !== undefined) {
@@ -10801,15 +11109,13 @@ function seaPattern(glints) {
     const depth = bank ? 5 + rand() * 17 : .7 + rand() * (glints ? 1.5 : 6);
     const bend = span * (.12 * rand() - .085);
     c.fillStyle = glints ? '#c5ffff' : rand() < .52 ? '#16b3b5' : '#043656';
-    c.globalAlpha = glints ? .19 + .48 * rand() : .046 + rand() * (bank ? .20 : .14);
+    c.globalAlpha = glints ? .14 + .39 * rand() : .036 + rand() * (bank ? .16 : .13);
     for (let dx = 0; dx >= (x + span > w ? -w : 0); dx -= w) {
       for (let dy = y < 64 ? h : 0; dy >= (y > h - 64 ? -h : 0); dy -= h) {
         const a = x + dx, b = y + dy;
         c.beginPath(); c.moveTo(a,b);
-        c.lineTo(a + span * .31,b - depth * .5 + bend * .31);
-        c.lineTo(a + span * .68,b - depth * .25 + bend * .68);
-        c.lineTo(a + span,b + bend);
-        c.lineTo(a + span * .47,b + depth * .5 + bend * .47);
+        c.bezierCurveTo(a + span * .23,b - depth, a + span * .68,b + bend * .68 - depth * .48, a + span,b + bend);
+        c.quadraticCurveTo(a + span * .51,b + depth + bend * .47,a,b);
         c.closePath(); c.fill();
         if (glints) {
           c.fillRect(a + span * .42,b + bend * .4 + 2,span * .25,.9);
@@ -10832,63 +11138,427 @@ function drawSea(t) {
   ctx.fillRect(x - dx - 2, y - dy - 2, w + 4, h + 4);
   ctx.restore();
 }
-function drawWake(t) {
-  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  for (let i = 0; i < drawable.length; i++) {
-    const b = drawable[i], n = MACHINES[b.type].size;
-    if (b.leavingAt !== undefined) continue;
-    const x = (b.x - b.y) * ISO_X, y = (b.x + b.y + n) * ISO_Y;
-    const pulse = Math.sin(t * 1.5 + b.id), a = n * ISO_X, d = n * ISO_Y;
-    ctx.beginPath(); ctx.moveTo(x - a,y); ctx.lineTo(x,y + d);
-    ctx.lineTo(x + a,y); ctx.lineTo(x,y - d); ctx.closePath();
-    // Shoaling water, followed by short broken crests on the exposed sides.
-    ctx.lineWidth = 13 + 2 * pulse; ctx.strokeStyle = '#39ded337'; ctx.stroke();
-    ctx.lineWidth = 4; ctx.strokeStyle = '#a6f6e45e'; ctx.stroke();
-    ctx.setLineDash(FOAM);
-    for (let j = 0; j < 2; j++) {
-      ctx.lineDashOffset = pulse * 5 + b.id + j * 13;
-      const offset = 1 + j * 4 + pulse;
-      ctx.beginPath(); ctx.moveTo(x - a - offset,y);
-      ctx.quadraticCurveTo(x - a * .65,y + d * .4 + offset,x,y + d + offset);
-      ctx.quadraticCurveTo(x + a * .7,y + d * .3 + offset,x + a + offset,y);
-      ctx.lineWidth = j ? 1.4 : 2.5;
-      ctx.strokeStyle = j ? '#c1fffc8c' : '#e0ffffe6'; ctx.stroke();
+/* The view continues in every direction. Paint the low relief once, then
+   scatter small stands in world space. The canopy and stones belong to the
+   scenery, never to the map of occupied squares or the machine hit test. */
+const landscape = {body: null, pattern: null, groups: [], visible: [], layout: null};
+function landscapeBrushes(desert) {
+  const surface = document.createElement('canvas');
+  const w = surface.width = 2048, h = surface.height = 1152;
+  let c = surface.getContext('2d'), seed = desert ? 9677 : 22063;
+  const r = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+  const pick = list => list[Math.floor(r() * list.length)];
+  // Repeat any part that crosses a boundary, including both corners.
+  function stamp(radius, depth, draw) {
+    const x = r() * w, y = r() * h, first = seed;
+    for (let a = x - (x + radius > w ? w : 0); a < w + radius; a += w) {
+      for (let b = y - (y + depth > h ? h : 0); b < h + depth; b += h) {
+        c.save(); c.translate(a,b); seed = first; draw(); c.restore();
+      }
     }
-    ctx.setLineDash(NO_DASH);
   }
+  const shape = (points, colour, edge) => {
+    c.beginPath(); c.moveTo(points[0],points[1]);
+    for (let i = 2; i < points.length; i += 2) c.lineTo(points[i],points[i+1]);
+    c.closePath(); c.fillStyle = colour; c.fill();
+    if (edge) { c.strokeStyle = edge; c.lineWidth = .9; c.stroke(); }
+  };
+  const turf = desert ? ['#dfb27e','#f2d4a2','#b98256','#f8d9a4'] : ['#96bb74','#76ae86','#cedb8c','#5d9a72'];
+  c.fillStyle = desert ? '#e7bc87' : '#9cc47f'; c.fillRect(0,0,w,h);
+  // Long interlocking contours with small facets of their own colour.
+  for (let i = 0; i < 133; i++) stamp(480,200, () => {
+    const rx = 80+r()*300, ry = rx*(.16+r()*.21), angle = r()*.35-.20;
+    c.rotate(angle); c.globalAlpha = desert ? .08 + r()*.17 : .1 + r()*.17;
+    const points = [];
+    for (let k=0; k<24; k++) {
+      const a = k*Math.PI/12, d = .73 + r()*.32;
+      points.push(Math.cos(a)*d*rx,Math.sin(a)*d*ry);
+    }
+    shape(points,pick(turf));
+  });
+  if (desert) {
+    for (let i=0; i<25; i++) stamp(380,160, () => {
+      c.scale(.54+r()*.82,.48+r()*.76);
+      c.rotate(-.26+r()*.29);
+      const crest = -17-r()*18, curl = r()*35-20, lip = r()*12+11;
+      // Shallow ridges break into the surrounding gravel at both ends.
+      c.beginPath(); c.moveTo(-238,12);
+      c.bezierCurveTo(-102,28,-56,crest,36,crest-5);
+      c.quadraticCurveTo(127,crest-6,222,curl);
+      c.bezierCurveTo(92,crest+lip,45,crest+lip,-40,7);
+      c.quadraticCurveTo(-138,37,-238,12);
+      c.fillStyle='#ad784b53'; c.fill();
+      c.beginPath(); c.moveTo(-238,12);
+      c.bezierCurveTo(-102,28,-56,crest,36,crest-5);
+      c.quadraticCurveTo(127,crest-6,222,curl);
+      c.bezierCurveTo(104,crest-31,49,crest-22,-8,crest-7);
+      c.quadraticCurveTo(-151,20,-238,12);
+      c.fillStyle='#ffe8b25c'; c.fill();
+      c.strokeStyle='#ad784b35'; c.lineWidth=1.1;
+      for(let k=0;k<3;k++) {
+        const y=k*(3+lip*.14);
+        c.beginPath(); c.moveTo(-156+k*18,24+y);
+        c.bezierCurveTo(-72,23+y,-19,crest+lip+y,93-k*12,crest+lip*.65+y); c.stroke();
+      }
+    });
+  }
+  // Grouped flecks, grasses and wildflowers. These stay still when zooming.
+  for(let i=0;i<675;i++) stamp(90,42,()=>{
+    c.globalAlpha=.17+r()*.40;
+    const bloom=!desert && r()<.07, petal=pick(['#fffce1','#ffc943','#ffdba4']);
+    for(let k=0;k<8;k++) {
+      const x=(r()-.5)*90, y=(r()-.5)*40;
+      const size=2+r()*7;
+      if(desert) {
+        shape([x,y,x+size*1.4,y-1.4,x+size*2,y-.4,x+size*.45,y+1.35],pick(['#ac734e','#d7a66d','#ffe4aa']));
+      } else {
+        shape([x-3,y,x-6,y-size*.43,x,y-1,x+2,y-size,x+3,y-1,x+8,y-size*.39,x+4,y+1],
+          pick(['#578b5a','#7ba452','#e1ec9d','#548c64']));
+        if(bloom) { c.fillStyle=petal; c.fillRect(x,y-size-1,3,2.8); }
+      }
+    }
+  });
+  landscape.pattern = ctx.createPattern(surface,'repeat');
+  landscape.groups.length = 0;
+  // Fractured sandstone beds and smaller grey fieldstones.
+  function rock(x,y,s) {
+    c.save(); c.translate(x,y); c.scale(s*(.61+.58*r()),s*(.7+.55*r()));
+    c.transform(1,0,.42*r()-.21,1,0,0);
+    oval(c,6,2,28,8,'#44342738');
+    const a=desert?['#f9d196','#c97d50','#9f5b40','#ad6745','#e29c61']:['#e2e2c1','#97a690','#62796e','#7e8a79','#bcc7a5'];
+    const z=8+r()*19, shoulder = 7 + r()*14;
+    shape([-22,0,-17,-z,-3,-z+4,4,-z+9,7,8,-9,6],a[1]);
+    shape([7,8,4,-z+9,shoulder,-z+2,23,0],a[2]);
+    shape([-17,-z,1,-z-4,shoulder-2,-z+1,shoulder,-z+2,4,-z+9,-3,-z+4],a[0]);
+    shape([-15,-z,-4,-z+5,-9,6,-12,3],a[4]);
+    shape([4,-z+9,11,-z+6,14,5,7,8],a[3]);
+    if(desert) {
+      shape([-20,-4,7,4,21,-4,21,-2,7,6,-20,-1],'#693c3057');
+      shape([-17,1,-15,-z+2,-14,-z+3,-14,2],'#743a3561');
+      shape([-17,-z,1,-z-4,5,-z-3,-11,-z+1],'#fff0be');
+    }
+    c.restore();
+  }
+  function tree(x,y,s,pine) {
+    c.save(); c.translate(x,y); c.scale(s,s);
+    oval(c,8,1,24,7,'#264b3b48');
+    shape([-11,0,16,-7,64,-13,75,-7,62,2,27,8],'#2c614746');
+    shape([-5,1,-2,-41,3,-41,4,1,9,4,0,3,-9,4],'#5e5843');
+    shape([-5,1,-2,-26,0,-26,-1,1],'#b18b59');
+    if(pine) {
+      const shade=pick([['#24594c','#33735a','#559361','#83b765'],['#235152','#33695f','#498676','#7bb080']]);
+      for(let k=0;k<4;k++){
+        const b=-14-k*16, l=25-k*4+r()*4, h=b-38;
+        shape([-l,b-8,-l*.62,b-17,-l*.72,b-16,0,h,l*.69,b-18,l*.54,b-18,l,b-7,l*.53,b-8,l*.66,b-3,5,b,-8,b-1,-l*.72,b-3,-l*.51,b-7],shade[0]);
+        shape([-l,b-8,-l*.60,b-18,-l*.72,b-16,0,h,l*.42,b-13,l*.16,b-16,4,b-5,-5,b-8,-l*.54,b-4,-l*.4,b-9],shade[1]);
+        shape([-l,b-8,-l*.39,b-22,-l*.60,b-19,0,h,-3,b-19,-8,b-9,-7,b-15],shade[2]);
+        shape([-l*.75,b-14,0,h,-l*.25,b-21],shade[3]);
+      }
+    } else {
+      const a=pick([['#376244','#4d8447','#78a843','#afd45e'],['#426539','#749133','#a6b846','#dfdb69'],['#225d4f','#39825f','#68ad6a','#a1ce67']]);
+      for(let k=0;k<8;k++){
+        const u=k===7?0:Math.sin(k*2.4)*19, v=k===7?-66:-34-k*4+6*r();
+        const l=12+10*r();
+        c.save(); c.translate(u,v); c.scale(l/20,l/20);
+        shape([-19,-8,-9,-18,7,-19,18,-10,21,5,11,16,-8,18,-21,8],a[0]);
+        shape([-19,-8,-9,-18,7,-19,18,-10,12,1,14,6,3,13,-13,10,-21,3],a[1]);
+        shape([-19,-8,-9,-18,7,-19,15,-11,3,-2,-3,-3,-12,5,-21,2],a[2]);
+        shape([-19,-8,-9,-18,7,-19,0,-13,-12,-11,-18,-5],a[3]);
+        c.restore();
+      }
+    }
+    c.restore();
+  }
+  for(let i=0;i<15;i++){
+    const group=document.createElement('canvas');
+    group.width=512; group.height=352;
+    c=group.getContext('2d'); c.scale(2,2); c.translate(118,147);
+    oval(c,4,1,76,14,desert?'#bf73452e':'#518a4d40');
+    if(desert||i<3){
+      if(i>3 && i%3!==0) {
+        const drift=r()*50-25;
+        rock(drift,-9,.83+r()*1.62);
+        if (i%2) rock(drift-32,0,.66+r()*.92);
+        if (i%5) rock(drift+36,1,.7+r()*.6);
+      }
+      const count=3+Math.floor(r()*5);
+      for(let k=0;k<count;k++) rock(105*k/count-46+r()*19,r()*13,.17+r()*.57*(1-k/count));
+    } else {
+      tree(-21,-12,.93+r()*.34,i%3===0);
+      if(i%4!==0) tree(22,-2,.6+r()*.45,i%2===0);
+      if(i%2) tree(-46,5,.43+r()*.3,true);
+      rock(5,10,.23+r()*.31);
+    }
+    const tufts=desert ? (i<4 ? 0 : Math.floor(r()*8)) : 5+Math.floor(r()*10);
+    const lee=desert ? -41+r()*35 : r()*90-45;
+    for(let k=0;k<tufts;k++){
+      const x=lee+(r()+r()-1)*51, y=r()*18-2;
+      c.save(); c.translate(x,y); c.scale(.53+r()*.85,.4+r()*.92);
+      c.transform(1,0,desert?.35:r()-.5,1,0,0);
+      shape([-4,0,-8,-6,-2,-4,0,-10,1,-3,7,-7,3,1],desert?'#957939':'#4f8846');
+      shape([-4,0,-6,-4,0,-2,1,-6,1,0],desert?'#e5c455':'#a6bd4b');
+      c.restore();
+    }
+    landscape.groups.push(group);
+  }
+}
+function drawLandscape(site, layout, building) {
+  if (landscape.body !== site) {
+    landscapeBrushes(site === 'corran');
+    landscape.body = site;
+    landscape.layout = null;
+  }
+  const x = camera.x - viewCx/viewS, y = camera.y - viewCy/viewS;
+  const endX = x + width/viewS, endY = y + height/viewS;
+  ctx.fillStyle = landscape.pattern;
+  ctx.fillRect(x-2,y-2,endX-x+4,endY-y+4);
+  ctx.save();
+  if (building) ctx.globalAlpha = .28;
+  // Plant clearance can be expensive on a full site. Revisit it only on a
+  // layout change or when panning or zooming exposes another band of land.
+  const left=Math.floor((x-160)/332), right=Math.ceil((endX+144)/332);
+  const top=Math.floor((y-60)/223), bottom=Math.ceil((endY+165)/223);
+  const cache=landscape;
+  if (layout!==cache.layout || left!==cache.left || right!==cache.right ||
+      top!==cache.top || bottom!==cache.bottom) {
+    Object.assign(cache,{layout,left,right,top,bottom});
+    cache.visible.length=0;
+    for(let j=top;j<bottom;j++){
+      for(let i=left;i<right;i++){
+        const key = Math.imul(i,73856093) ^ Math.imul(j,19349663);
+        if(site==='corran' && (scatter(key,5)<.28 || (scatter(key,4)<.27 && scatter(key,6)<.56))) continue;
+        const a=i*332+332*scatter(key,1), b=j*223+167*scatter(key,2);
+        const s=.49+.62*scatter(key,3);
+        if (layout.clear(a,b,s)) cache.visible.push({
+          image:cache.groups[Math.floor(scatter(key,4)*cache.groups.length)],
+          x:a-118*s,y:b-147*s,w:256*s,h:176*s
+        });
+      }
+    }
+  }
+  for(const v of cache.visible) ctx.drawImage(v.image,v.x,v.y,v.w,v.h);
   ctx.restore();
 }
-const FOAM = [3, 6, 11, 3, 1, 7, 16, 15];
+/* One continuous hardstanding. Keep the electrical network independent:
+   the paths here are drawing guides only. A lab, gate or store without a
+   cable gets a pedestrian spur to its nearest neighbour in the network.
+   Use rectangles, not a bitmap of the plant. Two machines miles apart
+   still need only two rectangles and a short list of segments. */
+function makeYard(buildings, cables, offshore, original) {
+  const areas = [], deck = new Path2D(), edge = new Path2D(), sides = new Path2D();
+  const hatches = new Path2D(), slats = new Path2D(), stops = new Path2D(), lanes = new Path2D();
+  const skirt = new Path2D(), rails = new Path2D(), joints = new Path2D(), supports = new Path2D();
+  const rim = offshore ? .23 : .56;
+  function add(l,t,r,b) {
+    areas.push({l,t,r,b});
+    deck.rect(l,t,r-l,b-t);
+  }
+  const width = offshore ? .21 : .34;
+  function path(x,y,u,v) {
+    add(Math.min(x,u)-width,Math.min(y,v)-width,Math.max(x,u)+width,Math.max(y,v)+width);
+  }
+  if (original) add(-1-rim,-1-rim,3+rim,2+rim);
+  for (const b of buildings) {
+    const size = MACHINES[b.type].size;
+    if (offshore && b.type==='tidal') {
+      // A row shares one rear service gantry. Leave the runner in open water.
+      add(b.x,b.y-.08,b.x+1,b.y+.08);
+    } else add(b.x-rim,b.y-rim,b.x+size+rim,b.y+size+rim);
+  }
+  for (const run of cables) {
+    for(let i=1;i<run.length;i++) path(run[i-1][0],run[i-1][1],run[i][0],run[i][1]);
+  }
+  const wiredNodes = buildings.filter(b=>wired(b.type) && !(offshore && b.type==='tidal'));
+  if (!wiredNodes.length && buildings.length) wiredNodes.push(buildings[0]);
+  for(const b of buildings) {
+    if (wiredNodes.includes(b) || (offshore && b.type==='tidal')) continue;
+    const h = MACHINES[b.type].size/2, x=b.x+h, y=b.y+h;
+    let u=x, v=y, best=Infinity;
+    for(const other of wiredNodes) {
+      const n = MACHINES[other.type].size/2;
+      const a=other.x+n, c=other.y+n, gap=Math.abs(x-a)+Math.abs(y-c);
+      if (gap<best) { u=a; v=c; best=gap; }
+    }
+    path(x,y,u,y); path(u,y,u,v);
+  }
+  // Cut shared edges out of the kerb. Coalesce collinear pieces before
+  // placing the piers, so adjacent machinery shares a continuous fascia.
+  const rows = new Map();
+  function boundary(r,swap,front) {
+    const a=swap?'t':'l', b=swap?'b':'r', c=swap?'l':'t', d=swap?'r':'b';
+    const k=r[front?d:c];
+    let spans=[[r[a],r[b]]];
+    for(const q of areas) {
+      if(q===r || q[a]>=r[b] || q[b]<=r[a] || (front ? q[c]>k||q[d]<=k : q[c]>=k||q[d]<k)) continue;
+      const next=[];
+      for(const [lo,hi] of spans) {
+        if(q[b]<=lo || q[a]>=hi) next.push([lo,hi]);
+        else {
+          if(lo<q[a]) next.push([lo,q[a]]);
+          if(hi>q[b]) next.push([q[b],hi]);
+        }
+      }
+      spans=next;
+      if (!spans.length) return;
+    }
+    const key=swap+':'+front+':'+k;
+    if(!rows.has(key)) rows.set(key,{swap,front,k,spans:[]});
+    rows.get(key).spans.push(...spans);
+  }
+  for(const r of areas) {
+    boundary(r,false,true); boundary(r,true,true);
+    boundary(r,false,false); boundary(r,true,false);
+  }
+  const piles=[];
+  function run(swap,front,k,a,b){
+    const x=swap?k:a, y=swap?a:k, u=swap?k:b, v=swap?b:k;
+    edge.moveTo(x,y); edge.lineTo(u,v);
+    const sign=front?-1:1, dx=swap?sign:0, dy=swap?0:sign;
+    const inset=offshore?.073:.115;
+    if (b-a > inset*2) {
+      rails.moveTo(x+inset*(dx+Math.abs(dy)),y+inset*(dy+Math.abs(dx)));
+      rails.lineTo(u+inset*(dx-Math.abs(dy)),v+inset*(dy-Math.abs(dx)));
+    }
+    // Leave a service strip on open runs, never across a narrow bridge.
+    if (b-a>1.76 && b-a<150) {
+      const shift=offshore?.16:.32;
+      const ax=Math.abs(dy), ay=Math.abs(dx);
+      const xx=x+shift*dx, yy=y+shift*dy;
+      const strip=(p,t,h,l,w)=>{
+        p.rect(xx+t*ax+h*dx,yy+t*ay+h*dy,l*ax+w*dx,l*ay+w*dy);
+      };
+      if(!offshore) {
+        lanes.moveTo(xx+.26*ax,yy+.26*ay);
+        lanes.lineTo(u+shift*dx-.26*ax,v+shift*dy-.26*ay);
+        for(let t=.45;t<b-a-.75;t+=2.6){
+          strip(hatches,t,-.12,.44,.135);
+          for(let j=0;j<8;j++) strip(slats,t+.024+.051*j,-.1,.024,.091);
+          for(let j=0;j<4;j++) strip(stops,t+.493+j*.07,-.115,.046,.13);
+        }
+      } else {
+        for(let t=.31;t<b-a-.37;t+=1.4) {
+          strip(hatches,t,-.032,.26,.085);
+          strip(slats,t+.04,-.012,.18,.042);
+        }
+      }
+    }
+    if(!front)return;
+    const side=swap?skirt:sides;
+    const drop=(offshore?27:11)/(2*ISO_Y);
+    side.moveTo(x,y); side.lineTo(u,v); side.lineTo(u+drop,v+drop); side.lineTo(x+drop,y+drop); side.closePath();
+    const span=b-a;
+    if(span<.38||span>150)return;
+    const count=Math.ceil(span/(offshore?1.35:1.9));
+    for(let i=0;i<count;i++) {
+      const f=(i+.5)/count, px=x+(u-x)*f, py=y+(v-y)*f;
+      joints.moveTo(px,py); joints.lineTo(px+drop,py+drop);
+      if(offshore) {
+        const sx=(px-py)*ISO_X, sy=(px+py)*ISO_Y;
+        supports.moveTo(sx,sy+14); supports.lineTo(sx,sy+61);
+        piles.push([sx,sy+61]);
+      }
+    }
+  }
+  for(const {swap,front,k,spans} of rows.values()) {
+    spans.sort((a,b)=>a[0]-b[0]);
+    let [a,b]=spans[0];
+    for(let i=1;i<spans.length;i++) {
+      const [lo,hi]=spans[i];
+      if(lo>b) {run(swap,front,k,a,b);a=lo;}
+      b=Math.max(b,hi);
+    }
+    run(swap,front,k,a,b);
+  }
+  function clear(a,b,s) {
+    const x=(a/ISO_X+(b-41*s)/ISO_Y)/2, y=x-a/ISO_X, p=1.1*s;
+    for(let i=0;i<areas.length;i++) {
+      const r=areas[i];
+      if(x+p>r.l && x-p<r.r && y+p>r.t && y-p<r.b) return false;
+    }
+    return true;
+  }
+  return {deck,edge,sides,skirt,rails,joints,supports,piles,clear,hatches,slats,stops,lanes};
+}
+function yardStroke(path,colour,w) {
+  ctx.strokeStyle=colour; ctx.lineWidth=w; ctx.stroke(path);
+}
+function yardFill(path,colour) { ctx.fillStyle=colour; ctx.fill(path); }
+function drawYard(yard, offshore, time) {
+  ctx.save();
+  const {deck,edge,sides,skirt,rails,joints,supports,piles}=yard;
+  ctx.lineJoin='round'; ctx.lineCap='butt';
+
+  if(offshore) {
+    yardStroke(supports,'#153548',17); yardStroke(supports,'#587686',12);
+    ctx.save(); ctx.translate(-3,0); yardStroke(supports,'#98b8be',4); ctx.restore();
+    for(let i=0;i<piles.length;i++){
+      const p=piles[i], x=p[0], y=p[1], wave=Math.sin(time*1.9+i);
+      const surface = y + wave;
+      // The submerged shaft breaks into bands of reflected light.
+      ctx.beginPath(); ctx.moveTo(x-8,surface); ctx.lineTo(x+8,surface);
+      ctx.lineTo(x+15,surface+27); ctx.lineTo(x+2,surface+31); ctx.closePath();
+      ctx.fillStyle='#073e575f'; ctx.fill();
+      ctx.fillStyle='#90c2c541'; ctx.fillRect(x-5+wave,surface+7,9,2);
+      ctx.fillStyle='#162f3c'; ctx.fillRect(x-11,y-24,22,6);
+      ctx.fillStyle='#78959b'; ctx.fillRect(x-10,y-24,17,2);
+      ctx.fillStyle='#b87529'; ctx.fillRect(x-8,y-10,16,6);
+      ctx.fillStyle='#ffbe55'; ctx.fillRect(x-7,y-10,8,4);
+      oval(ctx,x,surface,17+wave,5,'#56aba371');
+      ellipseStroke(ctx,x,surface,14,4,'#c3f0df',1.6,.5+wave,4.6+wave);
+      ellipseStroke(ctx,x+2,surface+4,20,6,'#79cec8a0',1.1,.1+wave,2+wave);
+    }
+  }
+  ctx.translate(0,-10);
+  ctx.transform(ISO_X,ISO_Y,-ISO_X,ISO_Y,0,0);
+  const desert = state.world==='corran';
+  if(!offshore) {
+    // Gravel at the foot of the plinth meets the surrounding ground.
+    ctx.save(); ctx.translate(.14,.14);
+    yardStroke(edge,desert?'#a5754b40':'#59754a4d',.36);
+    yardStroke(edge,desert?'#b28b565c':'#78835a63',.21);
+    ctx.restore();
+  }
+  ctx.save(); ctx.translate(offshore?.78:.23,offshore?.47:.11);
+  yardFill(deck,offshore?'#042d4966':desert?'#73503b33':'#3e513b4d');
+  yardStroke(edge,offshore?'#0d546748':desert?'#91745121':'#3e513b34',.14);
+  ctx.restore();
+  yardFill(sides,offshore?'#476276':desert?'#9f9780':'#8e9c96');
+  yardFill(skirt,offshore?'#253f52':desert?'#776f5f':'#657779');
+  yardStroke(joints,offshore?'#192f3d':'#616f6d',offshore?.082:.022);
+  if(offshore) {
+    ctx.save(); ctx.translate(.18,.18); yardStroke(edge,'#ffc04b',.035); ctx.restore();
+  }
+  yardFill(deck,offshore?'#a8bdc3':desert?'#d9d2bb':'#ccd6ce');
+  yardStroke(edge,'#425962',.037);
+  yardStroke(yard.lanes,'#7987834a',.26);
+  yardStroke(yard.lanes,'#7588897a',.016);
+  yardFill(yard.hatches,'#758585');
+  yardFill(yard.slats,offshore?'#fff3ae':'#d4dbcd');
+  yardFill(yard.stops,'#fff8d8');
+  yardStroke(rails,offshore?'#eef5ef':'#fffdeb',.034);
+  if(offshore) {ctx.setLineDash(PIER_DASH); yardStroke(rails,'#e98a22',.045);}
+  ctx.restore();
+}
+const PIER_DASH = [.28,.14];
+
 function drawFloor(bounds) {
-  const [minX, maxX, minY, maxY] = bounds, thin = 1 / scale();
-  const s = scale(), look = WORLDS[state.world].look;
+  const [minX, maxX, minY, maxY] = bounds;
+  const sea = state.world === 'seren';
+  ctx.save();
   ctx.lineCap = 'butt';
+  ctx.lineWidth = 1 / scale();
   for (let axis = 0; axis < 2; axis++) {
     const start = axis ? minY : minX, end = axis ? maxY : maxX;
     for (let n = start; n <= end; n++) {
       const major = n % 5 === 0;
-      const points = axis ? [floorPoint(minX, n), floorPoint(maxX, n)] : [floorPoint(n, minY), floorPoint(n, maxY)];
-      polyline(ctx, points, major ? look.major : look.line, thin * (major ? .94 : .73));
+      const p = axis ? minX : n, q = axis ? n : minY;
+      const u = axis ? maxX : n, v = axis ? n : maxY;
+      ctx.strokeStyle = sea ? (major ? '#e1f6ffd9' : '#b2eeff85') : (major ? '#234d50cc' : '#2c53547a');
+      ctx.beginPath(); ctx.moveTo((p-q)*ISO_X,(p+q)*ISO_Y); ctx.lineTo((u-v)*ISO_X,(u+v)*ISO_Y);
+      ctx.stroke();
     }
   }
-  if (s > .48 && state.world !== 'seren') {
-    for (let x = minX; x < maxX; x++) {
-      for (let y = minY; y < maxY; y++) {
-        // The tile range is a box of tiles round the screen, about twice its
-        // area; tiles whose own box is off screen are skipped (2.9.2).
-        const d = x - y, sum = x + y;
-        if (((d + 1) * ISO_X - camera.x) * viewS + viewCx < -4 || ((d - 1) * ISO_X - camera.x) * viewS + viewCx > width + 4 ||
-          ((sum + 2) * ISO_Y - camera.y) * viewS + viewCy < -4 || (sum * ISO_Y - camera.y) * viewS + viewCy > height + 4) continue;
-        const variation = Math.abs((x * 39 + y * 67 + x * y * 11) % 17);
-        if (variation === 2 || variation === 7) plan(ctx, x, y, 1, 1, variation === 2 ? look.light : look.dark);
-        if (x % 5 === 0 && y % 5 === 0) {
-          const [px, py] = floorPoint(x, y);
-          polyline(ctx, [[px - 3, py], [px + 3, py]], look.mark, thin);
-          polyline(ctx, [[px, py - 3], [px, py + 3]], look.mark, thin);
-        }
-      }
-    }
-  }
+  ctx.restore();
 }
 /* The cable network for the floor on screen, rebuilt only when a machine is
    built, moved or removed; drawn every frame from points worked out then. */
@@ -10901,12 +11571,16 @@ function cableKey(buildings) {
 function cableRuns() {
   const key = cableKey(state.buildings);
   if (cableCache.floor === state && cableCache.key === key) return cableCache;
-  const cables = cableNetwork(state.buildings);
+  // At sea, generator leads go below the surface. Drawing their ducts
+  // across the open bays would put concrete back through the blades.
+  const above = state.world==='seren' ? state.buildings.filter(b=>b.type!=='tidal') : state.buildings;
+  const cables = storageRails(above, state.buildings);
   cableCache.floor = state; cableCache.key = key;
-  cableCache.runs = cables.map(cable => cable.map(([x, y]) => floorPoint(x, y, 2)));
+  cableCache.runs = cables.map(cable => cable.map(([x, y]) => floorPoint(x, y, 8)));
   cableCache.boxes = cables.map(cable => [Math.min(...cable.map(p => p[0])), Math.max(...cable.map(p => p[0])), Math.min(...cable.map(p => p[1])), Math.max(...cable.map(p => p[1]))]);
   const starters = STARTERS.map(o => state.buildings.find(b => b.id === o.id && b.type === o.type));
   cableCache.original = starters.every((b, i) => b && b.x === STARTERS[i].x && b.y === STARTERS[i].y);
+  cableCache.yard = makeYard(state.buildings,cables,state.world==='seren',cableCache.original);
   return cableCache;
 }
 function traceRun(run) {
@@ -10923,26 +11597,28 @@ function strokeRuns(runs, boxes, bounds, color, width) {
     traceRun(runs[i]); ctx.stroke();
   }
 }
-const CABLE_DASH = [4, 27], NO_DASH = [];
+const CABLE_DASH = [4, 27], DUCT_DASH = [1.2, 27], NO_DASH = [];
 /* The dashes run from each machine that makes electricity towards the
    network (cableNetwork lays every run that way). They move by a phase kept
    from frame to frame, so a change of speed never makes them jump (2.9.2). */
-function drawCables(active, storageFill, bounds) {
+function drawCables(active, storageFill, bounds, network) {
   const [minX, maxX, minY, maxY] = bounds;
-  const {runs, boxes, original} = cableRuns();
+  const {runs, boxes} = network;
   ctx.save();
-  if (original && minX <= 3 && maxX >= -1 && minY <= 2 && maxY >= -1) {
-    const guide = [[-1.29, -1.28], [3.02, -1.28], [3.02, 2.14], [-1.29, 2.14], [-1.29, -1.28]];
-    ctx.setLineDash([4, 7]); polyline(ctx, guide.map(p => floorPoint(...p)), '#8c9c8d78', 1.1); ctx.setLineDash([]);
-  }
   ctx.lineJoin = 'round';
   const flow = active || storageFill > .04;
+  // Cast cable ducts follow the plant. Fine copper splices mark the covers.
+  strokeRuns(runs, boxes, bounds, '#748482', 17);
+  strokeRuns(runs, boxes, bounds, '#dbe2d8', 14);
+  ctx.setLineDash(DUCT_DASH);
+  strokeRuns(runs, boxes, bounds, '#7e928d', 14);
+  ctx.setLineDash(NO_DASH);
   ctx.translate(0, 1.6); strokeRuns(runs, boxes, bounds, '#28405254', 5.8); ctx.translate(0, -1.6);
-  strokeRuns(runs, boxes, bounds, '#455f6c', 4.8);
+  strokeRuns(runs, boxes, bounds, '#344957', Math.max(4.8, 2.4/viewS));
   strokeRuns(runs, boxes, bounds, '#91a9ae', 1.8);
   if (flow) {
     ctx.setLineDash(CABLE_DASH); ctx.lineDashOffset = -dashPhase;
-    strokeRuns(runs, boxes, bounds, active ? '#cdff63' : '#e5f5b5', 3);
+    strokeRuns(runs, boxes, bounds, active ? '#cdff63' : '#e5f5b5', Math.max(3, 1.25/viewS));
     ctx.setLineDash(NO_DASH);
   }
   for (let i = 0; i < runs.length; i++) {
@@ -10969,6 +11645,35 @@ function drawTilePreview(building, error, fill) {
   }
   // Rotors stand still in a preview: one being moved where they had turned to.
   drawMachine(ctx, building, {alpha: .54, fill, time: reduceMotion.matches ? 0 : currentTime, spin: spins.get(building.id)?.phase ?? 0});
+}
+function drawClearSite(b) {
+  const n = MACHINES[b.type].size;
+  ctx.save();
+  ctx.lineJoin='round';
+  const corners = [floorPoint(b.x,b.y,10),floorPoint(b.x+n,b.y,10),
+    floorPoint(b.x+n,b.y+n,10),floorPoint(b.x,b.y+n,10)];
+  polygon(ctx,corners,null,'#214932',4/viewS);
+  polygon(ctx,corners,null,'#daff88',2/viewS);
+  ctx.restore();
+}
+// Put conflicts in front of the buildings that would otherwise hide them.
+// Only mark the cells that clash, including when moving across our old site.
+function drawConflicts(b) {
+  const size = MACHINES[b.type].size;
+  for (const [tx, ty] of tiles(b.x, b.y, size)) {
+    const other = occupancy.get(tileKey(tx,ty));
+    if (other === undefined || other === b.id) continue;
+    ctx.save();
+    plan(ctx, tx+.025, ty+.025, .95, .95, '#9c2828ad', '#ffce9e');
+    const [x,y] = floorPoint(tx+.5,ty+.5), r = Math.min(14,7/viewS);
+    ctx.beginPath();
+    ctx.moveTo(x-r,y-r); ctx.lineTo(x+r,y+r);
+    ctx.moveTo(x-r,y+r); ctx.lineTo(x+r,y-r);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 5/viewS; ctx.strokeStyle = '#702329'; ctx.stroke();
+    ctx.lineWidth = 2.5/viewS; ctx.strokeStyle = '#fff7dc'; ctx.stroke();
+    ctx.restore();
+  }
 }
 function onPlantFloor(x, y) {
   return document.elementFromPoint(x, y) === canvas;
@@ -11249,12 +11954,13 @@ function underHud(x, y, characters) {
 }
 function updateTags() {
   visibleTags.clear();
-  // At the finished Mainland overview, a starter tag would hide its neighbour.
-  const overview = viewing === 'end' && state.world === 'mainland' && width > 680 && camera.z < .65;
+  // In a finished plant keep only hovered and selected tags until zoomed in.
+  const overview = viewing === 'end' && (width <= 680 ? viewS < .6 : camera.z < .84);
   if (!placement && !relocation) for (const b of drawable) {
     if (b.leavingAt !== undefined || ((overview || b.id > 3) && b.id !== selectedId && b.id !== hoverId)) continue;
     const spec = MACHINES[b.type], cx = b.x + spec.size * .5, cy = b.y + spec.size * .5;
-    const x = screenX(cx, cy), y = screenY(cx, cy, spec.height + (b.type === 'reactor' && b.level ? 16 : 0) + 12);
+    const offset = b.type === 'manual' && width > 680 && b.id === 1 ? 18 : 0;
+    const x = screenX(cx, cy) - offset, y = screenY(cx, cy, spec.height + (b.type === 'reactor' && b.level ? 16 : 0) + 12);
     if (x < 32 || x > width - 32 || y < (width <= 680 ? 124 : 96) || y > height - 65) continue;
     const name = machineName(b), label = b.type === 'reactor' && b.level ? 'Experimental MK-II' : spec.tag;
     if (underHud(x, y, label.length)) continue;
@@ -11275,6 +11981,10 @@ function updateTags() {
       tag.title = name;
       tag.setAttribute('aria-label', 'Open ' + name);
       tag.lastElementChild.textContent = label;
+    }
+    if (tag.shownOffset !== offset) {
+      tag.shownOffset = offset;
+      tag.style.setProperty('--stem', offset + 'px');
     }
     if (tag.shownX !== x) { tag.shownX = x; tag.style.left = x + 'px'; }
     if (tag.shownY !== y) { tag.shownY = y; tag.style.top = (y - 70) + 'px'; }
@@ -11303,7 +12013,7 @@ function drawSelectionRing(b, f) {
   const n = MACHINES[b.type].size, out = .04 + .32 * (1 - (1 - f) * (1 - f));
   const x0 = b.x - out, y0 = b.y - out, x1 = b.x + n + out, y1 = b.y + n + out;
   ctx.save();
-  ctx.globalAlpha = .9 * (1 - f);
+  ctx.translate(0,-10); ctx.globalAlpha = .9 * (1 - f);
   ctx.beginPath();
   ctx.moveTo((x0 - y0) * ISO_X, (x0 + y0) * ISO_Y);
   ctx.lineTo((x1 - y0) * ISO_X, (x1 + y0) * ISO_Y);
@@ -11329,7 +12039,7 @@ function marketTrace(time) {
   return MARKET_TRACE;
 }
 // One set of drawing options, filled in again for each machine, so a frame makes none.
-const machineLook = {};
+const machineLook = {installed: true};
 const NO_CREW = [];
 function renderWorld(t, dt) {
   const still = reduceMotion.matches, step = still ? 0 : dt;
@@ -11365,20 +12075,16 @@ function renderWorld(t, dt) {
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   const cx = viewCx, cy = viewCy, s = viewS;
   const offshore = state.world === 'seren';
-  if (!offshore) {
-    const wash = ctx.createRadialGradient(cx + 30, cy - 50, 15, cx + 30, cy - 50, Math.max(width, height) * .83);
-    const look = WORLDS[state.world].look;
-    wash.addColorStop(0, look.wash[0]); wash.addColorStop(1, look.wash[1]);
-    ctx.fillStyle = wash; ctx.fillRect(0, 0, width, height);
-  }
+  const network = cableRuns(), building = placement || relocation || !buildMenu.hidden;
   ctx.translate(cx - camera.x * s, cy - camera.y * s); ctx.scale(s, s);
   if (offshore) drawSea(still ? 0 : t);
-  drawFloor(bounds);
-  if (offshore) drawWake(still ? 0 : t);
+  else drawLandscape(state.world,network.yard,building);
+  drawYard(network.yard,offshore,still ? 0 : t);
+  if (building) drawFloor(bounds);
   const flowing = currentTime - lastEnergyActivity < 1.1 || (active && totalOutput(state) > 0);
   dashRate += ((flowing ? 23 : 8) - dashRate) * spinEase;
   dashPhase = (dashPhase + step * dashRate) % 31;
-  drawCables(flowing, fill, bounds);
+  drawCables(flowing, fill, bounds, network);
   const preview = relocation ? relocationTarget(pointer.x, pointer.y) :
     placementTile && placement ? {id: 0, type: placement, x: placementTile[0], y: placementTile[1], level: 0} : null;
   // The reach of a cooling tower: one being placed or moved, or else the selected one.
@@ -11387,10 +12093,6 @@ function renderWorld(t, dt) {
     for (const b of state.buildings) if (b.id === selectedId && isTower(b.type)) reach = b;
   }
   if (reach) drawCoolingRange(reach.x, reach.y);
-  if (hoveredTile && pointer.inside && !placement && !down.size && !hoverId) {
-    const [x, y] = hoveredTile;
-    plan(ctx, x + .015, y + .015, .97, .97, '#e1ecdb92', '#99b0999c');
-  }
   if (ringId !== null) {
     const f = (t - ringStart) / RING_TIME;
     if (f < 0 || f >= 1 || ringId !== selectedId) ringId = null;
@@ -11418,17 +12120,20 @@ function renderWorld(t, dt) {
   // On foot he has his own place in the drawing order; riding, he goes with Ruben.
   jimmyDue = rubenDue && jimmy.mode !== 'away' && jimmy.mode !== 'ride';
   jimmyOrder = -1;
+  let clearSite = false;
   if (preview) {
     const rank = machineRank(preview);
     for (const b of drawable) if (machineRank(b) <= rank) paintMachine(b);
     if (relocation) {
       const issue = onPlantFloor(pointer.x, pointer.y) ?
         validRelocation(relocation.building, preview.x, preview.y, occupancy) : 'Release over the plant floor';
+      clearSite = !issue;
       drawTilePreview(preview, issue, fill);
       setText('move-note', issue || ('Release to move ' + machineName(preview)));
     } else {
       const spec = MACHINES[placement];
       const issue = validPlacement(state, placement, preview.x, preview.y, occupancy);
+      clearSite = !issue;
       drawTilePreview(preview, issue, .42);
       setText('placement-text', issue || ('Place ' + spec.name.toLowerCase() + ' · ' + money(constructionPrice(state, placement), 0)));
     }
@@ -11437,6 +12142,8 @@ function renderWorld(t, dt) {
     drawable.forEach(paintMachine);
   }
   paintFigures(Infinity, null);
+  if (clearSite) drawClearSite(preview);
+  else if (preview) drawConflicts(preview);
   // The words go over the weather's wash, not under it (2.9.2).
   drawWeather(still ? 0 : t);
   drawEffects(t, dt);
@@ -11821,7 +12528,7 @@ let selectedId = null, placement = null, techSelected = 'atomic', techSignature 
 let labTab = 'tree', ventureSignature = '', ventureCardShown = false;
 const toastLines = [];
 let toastLast = -10;
-let toastTimer = 0, saveTimer = 0, audio = null, lastHum = 0;
+let toastTimer = 0, saveTimer = 0, audio = null, masterGain = null, lastHum = 0;
 let splitResult = '', perfectStreak = 0;
 let pendingDismantle = null, dismantleAskedAt = -1e9;
 const panel = $('panel'), buildMenu = $('build-menu'), techMenu = $('tech-menu'), settingsMenu = $('settings-menu');
@@ -12146,22 +12853,30 @@ function exportGame() {
 function openingCamera() {
   resetCamera(true);
   if (!viewing || viewing === 'start') return;
-  // The Mainland examples have an open floor, with objectives and sites
-  // at the left. Fit the projected silhouettes once, before the first pan.
-  if (state.world === 'mainland' && width > 680 && state.buildings.length) {
+  // Reserve the site list and objectives on the first visit to each floor.
+  // The 3D offshore shortcut composes its own shot while Godot is loading.
+  const sea = state.world === 'seren';
+  const offshoreShortcut = sea && typeof viewReady !== 'undefined' && !viewReady;
+  if (width > 680 && state.buildings.length && !offshoreShortcut) {
+    // A border around all four sides projects to twice its width on each
+    // diagonal. Include the piles below the sea decks in the lower bound.
+    const border = 2 * (sea ? .23 : .55);
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const b of state.buildings) {
       const {size, height} = MACHINES[b.type];
       const [x, y] = viewPoint(b.x + size / 2, b.y + size / 2);
-      x0 = Math.min(x0, x - size * ISO_X); x1 = Math.max(x1, x + size * ISO_X);
-      y0 = Math.min(y0, y - size * ISO_Y - height); y1 = Math.max(y1, y + size * ISO_Y);
+      const edge = (size + border) * ISO_X;
+      x0 = Math.min(x0, x - edge); x1 = Math.max(x1, x + edge);
+      y0 = Math.min(y0, y - size * ISO_Y - height);
+      y1 = Math.max(y1, y + (size + border) * ISO_Y + (sea ? 50 : 0));
     }
     // The tracker (23px inset, 250px wide) has yet to appear at launch.
-    const left = 273 + 16, right = width - 16;
-    const top = viewing === 'end' ? document.querySelector('.site-label').getBoundingClientRect().bottom + 4 : hudHeight + 12;
-    const bottom = $('stage-note').getBoundingClientRect().top - 12;
+    const left = 273 + 10, right = width - 10;
+    // During a 3D site change the second line of the label briefly hides.
+    const top = viewing === 'end' ? Math.max(142, document.querySelector('.site-label').getBoundingClientRect().bottom) + 4 : hudHeight + 12;
+    const bottom = $('stage-note').getBoundingClientRect().top - 9;
     const fit = Math.min((right - left) / (x1 - x0), (bottom - top) / (y1 - y0));
-    zoomBy(Math.min(viewing === 'end' ? .56 : .8, fit / scale()), ...center(), true);
+    zoomBy(Math.min(.8, fit / scale()), ...center(), true);
     camera.targetX = (x0 + x1) / 2;
     camera.targetY = (y0 + y1) / 2;
     moveCamera(centreX() - (left + right) / 2, centreY() - (top + bottom) / 2);
@@ -12187,6 +12902,7 @@ function showWorld(id) {
   game.current = id;
   state = game.worlds[id]; occupancy = occupied(state.buildings);
   constructionCatalog = catalogFor(id);
+  updateVolume();
   Object.assign(uiNumbers, {flux: state.bank.flux, energy: state.energy, rate: effectiveOutput(state)});
   effects.length = 0; builtAt.clear(); resetWorldMotion(); lastSplit = -10; lastEnergyActivity = -10; splitResult = ''; tappedTechnician = null;
   for (const tag of tagButtons.values()) tag.remove();
@@ -12316,15 +13032,28 @@ function toast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { node.hidden = true; toastLines.length = 0; }, 2950 + Math.min(3200, Math.max(0, letters - 70) * 28));
 }
+function updateVolume() {
+  if (!masterGain) return;
+  const gain = masterGain.gain, now = audio.currentTime;
+  gain.cancelScheduledValues(now);
+  gain.setValueAtTime(gain.value, now);
+  gain.linearRampToValueAtTime(state.settings.mute ? 0 : state.settings.volume, now + .02);
+}
 function sound(key) {
   if (state.settings.mute || state.settings.volume <= 0) return;
   try {
-    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audio.createGain();
+      masterGain.gain.value = state.settings.volume;
+      masterGain.connect(audio.destination);
+    }
     if (audio.state === 'suspended') {
-      if (!navigator.userActivation?.hasBeenActive) return;
+      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
       audio.resume().catch(() => {});
     }
     const tones = {
+      tick: [[880, .052, .19, 'triangle']],
       ui: [[374, .046, .12]], split: [[114, .085, .44, 'triangle'], [490, .075, .18]], good: [[282, .12, .25, 'triangle'], [465, .12, .24]],
       perfect: [[392, .14, .32], [586, .19, .27], [784, .21, .25]],
       sell: [[440, .09, .22], [638, .13, .24]],
@@ -12342,9 +13071,9 @@ function sound(key) {
       const osc = audio.createOscillator(), level = audio.createGain(), t = audio.currentTime + i * .040;
       osc.type = shape || 'sine'; osc.frequency.setValueAtTime(frequency, t);
       level.gain.setValueAtTime(.0001, t);
-      level.gain.exponentialRampToValueAtTime(Math.max(.0002, state.settings.volume * loudness * .31), t + .012);
+      level.gain.exponentialRampToValueAtTime(Math.max(.0002, loudness * .31), t + .012);
       level.gain.exponentialRampToValueAtTime(.0001, t + duration);
-      osc.connect(level); level.connect(audio.destination);
+      osc.connect(level); level.connect(masterGain);
       osc.start(t); osc.stop(t + duration + .01);
     });
   } catch { /* Sound remains optional on unsupported browsers. */ }
@@ -12363,6 +13092,7 @@ function action(label, key, opts = {}) {
     (right ? '<span class="action-cost">' + right + '</span>' : '') + '</button>';
 }
 function closeAll(keep = null) {
+  if (!$('grid-key').hidden) hideGrid();
   for (const surface of surfaces) if (surface !== keep) surface.hidden = true;
   if (keep !== panel && keep !== techMenu) selectedId = null;
   $('build-button').setAttribute('aria-expanded', String(keep === buildMenu));
@@ -12425,7 +13155,9 @@ function renderMachine(b) {
       // centre outwards with a swatch of each zone's colour (2.9.2).
       '<div class="timing-scale"><span><i class="swatch perfect"></i>PERFECT +<b id="manual-perfect">8 kWh</b></span>' +
       '<span><i class="swatch good"></i>GOOD +<b id="manual-good">4 kWh</b></span><span><i class="swatch normal"></i>NORMAL +<b id="manual-normal">1 kWh</b></span></div>' +
-      action('Split atom', 'split', {full: true, leading: icon('energy'), right: '<kbd>SPACE</kbd>', id: 'split-button'}) +
+      '<label class="tick-option"><input type="checkbox" id="timing-tick"' + (timingTick ? ' checked' : '') +
+      '> Tick when the marker crosses the centre' + (state.settings.mute || !state.settings.volume ? ' (muted)' : '') + '</label>' +
+      action('Split atom', 'split', {full: true, leading: icon('energy'), right: '<kbd class="hint-fine">SPACE</kbd>', id: 'split-button'}) +
       // A nearly full store can be sold from here, without the trip to the exchange (2.9.2).
       action('Sell stored electricity', 'sell-1', {full: true, type: 'alt', id: 'split-sell', right: '<span id="split-sell-value"></span>'}) +
       '<div class="inline-status" id="split-result" aria-live="polite"></div>' + upgradeMarkup(b);
@@ -12478,7 +13210,8 @@ function renderMachine(b) {
       '<span class="section-label">REACTORS IN RANGE</span><div class="tower-reactors" id="tower-reactors"></div>' +
       '<div class="inline-status" id="tower-note"></div>' + upgradeMarkup(b);
   } else {
-    inner = stats([['OUTPUT', 'machine-output', '0 kW'], ['STATUS', 'machine-status', 'Operating'], ['STAGE', 'machine-level', machineStage(b)]]) +
+    inner = stats([[spec.aura ? (spec.aura.research ? 'RESEARCH' : 'SITE OUTPUT') : 'OUTPUT', 'machine-output', ''],
+      ['STATUS', 'machine-status', 'Operating'], ['STAGE', 'machine-level', machineStage(b)]]) +
       upgradeMarkup(b);
   }
   // On a phone the docked panel hides the tracker, so it carries the next goal itself (2.9.2).
@@ -12504,7 +13237,10 @@ function updateUpgrade(b, prefix = '') {
   button.disabled = locked || upgrade.cost > state.bank.flux;
   const missing = upgrade.cost - state.bank.flux;
   let effect = '';
-  if (upgrade.manual) effect = '+' + Math.round((upgrade.manual - 1) * 100) + '% electricity per split';
+  if (upgrade.manual) {
+    const perfect = splitYield(state, ECONOMY.manualYields.length - 1);
+    effect = 'After upgrade · Perfect ' + energyText(perfect) + ' → ' + energyText(perfect * upgrade.manual);
+  }
   else if (upgrade.period) effect = 'Faster cycle · Wider timing targets';
   else if (upgrade.capacity) effect = '+' + energyText(upgrade.capacity) + ' base storage';
   else if (upgrade.sale) effect = '+' + Math.round((upgrade.sale - 1) * 100) + '% sale value';
@@ -12571,6 +13307,25 @@ function coolingLossNote(tower, x = null, y = null) {
   }
   return hurt.join('; ');
 }
+// Optional centre tick. Follow the visual marker in both directions,
+// and forget its last side whenever the panel is closed or storage fills.
+let timingTick = false, tickSide = null;
+function updateTiming() {
+  const cursor = $('timing-cursor');
+  if (!cursor || panel.hidden) { tickSide = null; return; }
+  const position = timingPosition(currentTime);
+  cursor.style.left = position * 100 + '%';
+  if (!timingTick || document.hidden || $('split-button').disabled) { tickSide = null; return; }
+  const right = position >= .5;
+  if (tickSide !== null && right !== tickSide) sound('tick');
+  tickSide = right;
+}
+panel.addEventListener('change', e => {
+  if (e.target.id !== 'timing-tick') return;
+  timingTick = e.target.checked;
+  tickSide = null;
+  if (timingTick) { sound('ui'); $('split-button').focus({preventScroll: true}); }
+});
 function timingPosition(time, period = manualProfile(state).period) {
   const cycle = (time / period + .12) % 1;
   return 1 - Math.abs(cycle * 2 - 1);
@@ -12583,7 +13338,7 @@ function splitAtom() {
   const offset = Math.abs(timingPosition(currentTime, profile.period) - .5);
   const tier = offset <= profile.perfect / 2 ? 2 : offset <= profile.good / 2 ? 1 : 0;
   // A split on a site you are not at counts at its remote share, like everything else it makes (2.9.1).
-  const produced = gainEnergy(state, ECONOMY.manualYields[tier] * profile.output * floorShare(state));
+  const produced = gainEnergy(state, splitYield(state, tier, profile));
   if (tier === 2) { perfectStreak++; game.programme.perfect = (game.programme.perfect || 0) + 1; } else perfectStreak = 0;
   const result = ['Normal', 'Good', 'Perfect'][tier] + (tier === 2 && perfectStreak > 1 ? ' ×' + perfectStreak + ' in a row' : '');
   lastSplit = lastEnergyActivity = currentTime; state.splitCount++;
@@ -12612,7 +13367,7 @@ function updateMachine() {
     for (const key of ['good', 'perfect']) $(key + '-zone').style.cssText =
       'left:' + (50 - profile[key] * 50) + '%;width:' + profile[key] * 100 + '%';
     // At a site you are not at, a split delivers its remote share; the key says so too (2.9.2).
-    ['normal', 'good', 'perfect'].forEach((k, i) => setText('manual-' + k, energyText(ECONOMY.manualYields[i] * profile.output * floorShare(state))));
+    ['normal', 'good', 'perfect'].forEach((k, i) => setText('manual-' + k, energyText(splitYield(state, i, profile))));
     const full = state.energy >= capacity - .0001;
     $('split-button').disabled = full;
     // Sell from here once the store is nine tenths full (2.9.2).
@@ -12629,7 +13384,7 @@ function updateMachine() {
       ordersOnlyKeepUp() ? 'Storage full · Standing orders only keep up with the machines: sell above or at the Flux Exchange' :
       'Storage full · Sell above or at the Flux Exchange') :
       splitResult ? splitResult + (splitterReady ? ' · Splitter affordable in Construct' : first ? ' · Aim for the dark centre band' : '') :
-      first ? 'Press as the marker crosses the dark centre band for a Perfect split.' : 'Activate as the marker crosses the target.');
+      first ? 'Tap Split atom as the marker crosses the dark centre band for a Perfect split.' : 'Activate as the marker crosses the target.');
   } else if (spec.capacity) {
     setText('panel-stored', stored);
     setText('panel-capacity', energyText(capacity));
@@ -12720,6 +13475,9 @@ function updateMachine() {
     setText('tower-note', !reactors ? 'Idle: draws nothing until a reactor is within ' + ECONOMY.reactorHeat.coolingRadius + ' tiles.' :
       supply < .999 ? 'Short of electricity: cooling at ' + Math.round(supply * 100) + '%.' :
       'Lowers where each reactor in range settles. More towers help, each a little less.');
+  } else if (spec.aura) {
+    setText('machine-output', siteBonus(b));
+    setText('machine-status', spec.aura.research && !state.buildings.some(item => item.type === 'lab') ? 'No local lab' : 'Operating');
   } else {
     setText('machine-output', powerText(machineOutput(state, b) * floorShare(state)));
     setText('machine-status', fill >= .9999 ? 'Storage full' : b.type === 'wind' && envOf(state).windFactor === 0 ? 'Stopped: storm' : 'Operating');
@@ -12830,6 +13588,12 @@ function updateBuild() {
     // Any shortfall also says how long present sales take to cover it (2.8.1;
     // for every price since 2.9.2, not only the big ones).
     const wait = !blocker && !affordable ? fluxWaitText(game, constructionPrice(state, type)) : '';
+    if (type === 'lab') {
+      const count = labCount(state), limit = unlockedSlots(state, type);
+      const gain = researchSpeed(state, 1) - researchSpeed(state);
+      const bonus = count < limit ? ' · Research ×' + networkSpeed(state).toFixed(2) + ' → ×' + (networkSpeed(state) + gain).toFixed(2) : '';
+      btn.querySelector('strong + small').textContent = count + '/' + limit + ' on this site' + bonus;
+    }
     setText('rule-' + type, blocker || (!affordable ? 'Need ' + money(constructionPrice(state, type) - state.bank.flux) + ' more' + (wait ? ', ' + wait : '') :
       spec.size > 1 ? spec.size + ' × ' + spec.size + ' tiles' : '1 tile'));
   }
@@ -12999,7 +13763,7 @@ function renderTech() {
       const mid = x1 === x2 ? x1 + 10 : (x1 + x2) / 2;
       return '<path d="M' + x1 + ',' + s.y + ' H' + mid + ' V' + e.y + ' H' + x2 + '" fill="none" stroke="' + (done(state, p) ? '#88a168' : '#aebaae') + '" stroke-width="1.4" vector-effect="non-scaling-stroke"/>';
     })).join('');
-    techMenu.innerHTML = heading('Research laboratory', '#a886bb') + '<div class="panel-body"><div class="tech-header">' + labTabs() + '<span id="lab-stats"></span></div><p style="margin:3px 0 6px">Spend Flux to start a project; it runs while you play. Each technology opens the ones joined to its right. Scroll the tree to explore each branch.</p><div class="tech-scroll" tabindex="0" aria-label="Technology branches"><div class="tech-board" style="height:' + techBoardHeight + 'px">' +
+    techMenu.innerHTML = heading('Research laboratory', '#a886bb') + '<div class="panel-body"><div class="tech-header">' + labTabs() + '<span id="lab-stats"></span></div><p style="margin:3px 0 6px">Spend Flux to start a project. Follow links to the right. <span id="lab-slots"></span></p><div class="tech-scroll" tabindex="0" aria-label="Technology branches"><div class="tech-board" style="height:' + techBoardHeight + 'px">' +
       BRANCHES.map((branch, i) => '<div class="tech-branch" style="--row:' + ((i + .5) * techRowHeight) + 'px">' + branch + '</div>').join('') +
       '<svg class="tech-links" viewBox="0 0 1000 ' + techBoardHeight + '" preserveAspectRatio="none" aria-hidden="true">' + lines + '</svg>' + nodes +
       // The chosen technology and its Start research button sit right under the
@@ -13018,6 +13782,9 @@ function renderTech() {
     techDetailsKey = '';
   }
   setText('lab-stats', networkText());
+  const next = ECONOMY.researchSlots.find(([need]) => need > networkLabs(state));
+  setText('lab-slots', 'Labs across all sites share the work. ' + (next ?
+    next[0] + ' labs unlock ' + next[1] + ' parallel projects.' : 'Extra labs now add speed only.'));
   for (const [i, project] of state.projects.entries()) {
     setWidth('project-bar-' + i, (1 - project.remaining / TECH[project.key].time) * 100);
     setText('project-time-' + i, Math.floor((1 - project.remaining / TECH[project.key].time) * 100) + '% · ' +
@@ -13192,16 +13959,16 @@ function openProgramme() {
 }
 function renderProgramme() {
   if (programmeMenu.hidden) return;
-  const p = game.programme, stage = PROGRAMME[p.stage], progress = programmeProgress(game), ready = programmeReady(game);
+  const p = game.programme, stage = PROGRAMME[p.stage], progress = programmeProgress(game, true), ready = programmeReady(game);
   const steps = firstStepsProgress(game), known = legacyKnown();
   // Rebuilt only when what it lists changes; the counts are written in place
   // below, so the close and Complete buttons are not replaced under a click (2.9.2).
-  const signature = [p.stage, ready, known, ...progress.map(o => o.done), ...steps.map(s => s.key)].join('|');
+  const signature = [p.stage, ready, known, ...progress.map(o => o.done ? 2 : Number(!!o.hint)), ...steps.map(s => s.key)].join('|');
   if (signature !== programmeSignature) {
     programmeSignature = signature;
     const strip = PROGRAMME.map((s, i) => '<div class="' + (i < p.stage ? 'done' : i === p.stage ? 'current' : '') + '"><b>' + (i + 1) + '</b><span>' + s.title + '</span></div>').join('');
     const rows = progress.map((o, i) => '<li class="' + (o.done ? 'done' : '') + '"><i aria-hidden="true">' + (o.done ? '✓' : '') + '</i><div><span>' + o.text +
-      '</span><small>' + scopeWord(o.scope) + '</small>' + (o.hint && !o.done ? '<small class="objective-hint">' + o.hint + '</small>' : '') +
+      '</span><small>' + scopeWord(o.scope) + '</small>' + (o.hint && !o.done ? '<small class="objective-hint" id="objective-hint-' + i + '"></small>' : '') +
       '<div class="storage-meter"><i id="objective-bar-' + i + '"></i></div></div><b id="objective-amount-' + i + '"></b></li>').join('');
     const next = PROGRAMME[p.stage + 1];
     const active = PROGRAMME.filter(s => s.reward.stat && p.claimed.includes(s.key));
@@ -13221,6 +13988,7 @@ function renderProgramme() {
   progress.forEach((o, i) => {
     setWidth('objective-bar-' + i, Math.min(1, o.done ? 1 : o.value / o.target) * 100);
     setText('objective-amount-' + i, o.done && o.scope === 'peak' && o.value < o.target ? 'Reached' : objectiveAmount(o, o.value));
+    if (o.hint && !o.done) setText('objective-hint-' + i, o.hint);
   });
 }
 function updateProgramme() {
@@ -13248,7 +14016,8 @@ function updateProgramme() {
   }
   if (tracker.hidden) return;
   const open = game.settings.tracker !== false;
-  const progress = programmeProgress(game);
+  const progress = programmeProgress(game, open);
+  const hinted = hintedObjective(progress);
   const steps = firstStepsProgress(game);
   // The next fusion goal (2.8.1), worked out at most once a second.
   if (currentTime - goalAt >= 1 || goalAt < 0) { goalAt = currentTime; goal = open ? fusionGoal(game) : null; goalParts = goal && nextPartsStep(game); goalFunding = goal && fluxTarget(game); }
@@ -13257,11 +14026,10 @@ function updateProgramme() {
   // press and release, which used to swallow clicks ten times a second (2.9.2).
   const idle = researchIdle();
   const showFunding = goalFunding && goalFunding.cost > game.bank.flux;
-  const signature = [p.stage, open, ready, idle, !!goalParts, !!showFunding, ...progress.map(o => o.done), ...steps.slice(0, 3).map(s => s.key),
+  const signature = [p.stage, open, ready, idle, hinted, !!goalParts, !!showFunding, ...progress.map(o => o.done), ...steps.slice(0, 3).map(s => s.key),
     goal ? goal.name + ':' + goal.need.map(n => n.ok).join() + ':' + goal.meanwhile.length : ''].join('|');
   if (signature !== trackerSignature) {
     trackerSignature = signature;
-    const hinted = hintedObjective(progress);
     tracker.classList.toggle('ready', !!ready);
     tracker.innerHTML = '<div class="tracker-head"><button data-action="programme-open" title="Open the Scientific Development Programme">' +
       (stage ? 'STAGE ' + (p.stage + 1) + '/' + PROGRAMME.length + ' · ' + (ready && !open ? 'READY TO CLAIM' : stage.title.toUpperCase()) : 'PROGRAMME COMPLETE') +
@@ -13273,7 +14041,7 @@ function updateProgramme() {
       (open && stage ? '<ul>' + progress.map((o, i) => '<li class="' + (o.done ? 'done' : '') + '"><i>' + (o.done ? '✓' : '') + '</i><span>' + o.text +
         ' <small id="tracker-amount-' + i + '"></small>' +
         // One hint, so the tracker stays short: the first open objective that has one (beta).
-        (i === hinted ? '<small class="objective-hint">' + o.hint + '</small>' : '') + '</span></li>').join('') + '</ul>' +
+        (i === hinted ? '<small class="objective-hint" id="tracker-hint"></small>' : '') + '</span></li>').join('') + '</ul>' +
         // A ready stage is claimed straight from the tracker, in one click.
         (ready ? '<button class="tracker-open tracker-claim" data-action="programme-complete">Complete stage ' + (p.stage + 1) + ' · ' + stage.reward.text + '</button>' :
           '<button class="tracker-open" data-action="programme-open">Open programme</button>') : '') +
@@ -13286,6 +14054,7 @@ function updateProgramme() {
   if (!open) return;
   writeStepCounts(steps.slice(0, 3), 'tracker-step-');
   progress.forEach((o, i) => setText('tracker-amount-' + i, o.done ? '' : objectiveAmount(o, o.value)));
+  if (hinted >= 0) setText('tracker-hint', progress[hinted].hint);
   if (goal) {
     goal.need.forEach((n, i) => setText('tracker-need-' + i, n.text));
     if (goal.meanwhile.length) setText('tracker-meanwhile', 'Meanwhile: ' + goal.meanwhile.join('; ') + '.');
@@ -13296,11 +14065,14 @@ let goalAt = -1, goal = null, goalParts = null, goalFunding = null;
 function nextGoalText(ready) {
   const p = game.programme, stage = PROGRAMME[p.stage];
   if (ready) return 'STAGE ' + (p.stage + 1) + ' READY · TAP TO CLAIM ' + stage.reward.text.toUpperCase();
+  // An optional opening task may still be unfinished after experimental fission.
+  const liveHint = stage?.key === 'commercial' || stage?.key === 'expansion';
   const step = firstStepsProgress(game)[0];
-  if (step) return 'NEXT · ' + step.text + (step.target > 1 ? ' ' + fmtCount(step.value) + '/' + fmtCount(step.target) : '') + ' · +' + money(step.flux, 0);
+  if (step && !liveHint) return 'NEXT · ' + step.text + (step.target > 1 ? ' ' + fmtCount(step.value) + '/' + fmtCount(step.target) : '') + ' · +' + money(step.flux, 0);
   // The objective the tracker gives a hint for, with that hint, since a docked panel hides the tracker (beta).
-  const progress = programmeProgress(game), hinted = hintedObjective(progress);
+  const progress = programmeProgress(game, true), hinted = hintedObjective(progress);
   const o = hinted >= 0 ? progress[hinted] : progress.find(item => !item.done);
+  if (liveHint && o?.hint) return 'STAGE ' + (p.stage + 1) + ' · ' + o.hint;
   return o ? 'STAGE ' + (p.stage + 1) + ' · ' + o.text + ' · ' + objectiveAmount(o, o.value) + (o.hint ? ' · ' + o.hint : '') : '';
 }
 /* Which objective's hint the tracker and the phone's goal line show: the
@@ -13501,7 +14273,7 @@ function openLibrary() {
   cancelPlacement(); closeAll(reader); reader.hidden = false; readerKey = '';
   const known = knownPages();
   reader.innerHTML = heading('Library', '#6f8f9c') + '<div class="panel-body"><h2>Library</h2>' +
-    '<p>How the real thing works, at three depths. Nothing here is needed to play.</p>' +
+    '<p>Explore at three depths. Find new pages by discovering machines and revealing technologies.</p>' +
     LIBRARY_GROUPS.map(group => {
       const all = Object.entries(LIBRARY).filter(([, page]) => page.group === group);
       const pages = all.filter(([key]) => known.has(key));
@@ -13558,8 +14330,12 @@ $('library-button').addEventListener('click', openLibrary);
    does, and what it is doing now. */
 const hoverCard = $('hover-card');
 let hoverShown = null, hoverSince = 0, hoverWritten = 0;
+function siteBonus(b) {
+  return '+' + ((auraFactor(b, MACHINES[b.type].aura.research ? 'research' : 'output') - 1) * 100).toFixed(2) + '%';
+}
 function machineNow(b) {
   const spec = MACHINES[b.type];
+  if (spec.aura) return siteBonus(b) + (spec.aura.research ? ' research from local labs' : ' output on this floor');
   if (spec.rate) return powerText(machineOutput(state, b) * floorShare(state)) + ' now' + (floorShare(state) < 1 ? ' · ' + Math.round(floorShare(state) * 100) + '% from afar' : '');
   if (spec.capacity) return energyText(machineCapacity(b) * capacityMultiplier(state)) + ' of storage';
   if (b.type === 'exchange') return money(marketPrice(state.time) * saleMultiplier(state)) + ' per kWh now';
@@ -14950,6 +15726,7 @@ function partsPlanMarkup(step) {
   if (!step) return '';
   const {plan, schedule, hold} = workQuote;
   const title = MACHINES[step.key].name + (step.at ? ' on ' + siteName(step.at) : '');
+  const early = earlyPartsPlan(game);
   const lines = [partsOrderMarkup(plan, schedule)];
   if (plan.ready) {
     const site = planBuildSite(step), cost = constructionPrice(game, step.key);
@@ -14970,7 +15747,11 @@ function partsPlanMarkup(step) {
     const feed = ISOTOPE_KEYS.filter(key => plan.missing[key]).map(key =>
       plan.missing[key] + ' ' + ISOTOPES[key].name + ' (' + plan.labBatches[key] + ' ' + (plan.labBatches[key] === 1 ? 'batch' : 'batches') + ')');
     if (jobs.length) lines.push('<p><b>New processor batches</b><br>' + jobs.join(' · ') + '</p>');
-    if (feed.length) lines.push('<p><b>Extra isotopes</b><br>' + feed.join(' · ') + '</p>');
+    if (feed.length) {
+      lines.push('<p><b>Extra isotopes</b><br>' + feed.join(' · ') + '</p>');
+      if (early) lines.push('<small>These are totals. Make a few batches at a time and feed them into processors to free up storage.' +
+        (plan.missing.i131 ? ' Iodine-131 needs a running reactor on the same site as its lab.' : '') + '</small>');
+    }
     else if (!hold && jobs.length) lines.push('<p>Enough isotope supply for these batches.</p>');
     else if (!hold && !workQuote.seconds) lines.push('<p>Remaining parts are in production.</p>');
     if (plan.atRisk.length) lines.push('<p class="plan-warning">Check KEEP for ' +
@@ -14978,13 +15759,18 @@ function partsPlanMarkup(step) {
     lines.push('<small>Includes inputs for modules. Counts stock and batches already running on all sites. Nothing is reserved.</small>');
     if (jobs.length) lines.push(processorMarkup({batches: schedule.work}));
   }
+  if (early) {
+    const open = $('early-parts')?.open ? ' open' : '';
+    return '<details id="early-parts" class="parts-plan"' + open + '><summary>Plan ahead for the ' + title.toLowerCase() +
+      '</summary><p>Prepare parts while you research. Each order covers one recipe. Precision components go into modules.</p>' + lines.join('') + '</details>';
+  }
   return '<section class="parts-plan" aria-label="Parts plan"><span class="section-label">NEXT BUILD · PARTS PLAN</span>' +
     '<strong>' + title + '</strong>' + lines.join('') + '</section>';
 }
 function planSignature(step) {
   if (!step) return '';
   const site = planBuildSite(step);
-  let key = step.key + '/' + site + '/' + (game.bank.flux >= constructionPrice(game, 'fabricator')) +
+  let key = step.key + '/' + earlyPartsPlan(game) + '/' + site + '/' + (game.bank.flux >= constructionPrice(game, 'fabricator')) +
     '/' + (game.bank.flux >= constructionPrice(game, step.key)) + '/' + game.done.length + '/' + !!game.milestones.positive;
   for (const id in game.worlds) {
     const floor = game.worlds[id];
@@ -15000,8 +15786,15 @@ function planSignature(step) {
 function factoryNotice() {
   const speed = productionSpeed(state);
   if (speed === 1) return '';
+  const module = COMPONENTS.modules;
+  const timing = formatTime(Math.ceil(productionTime(state, module)));
+  const detail = done(state, 'teleportField') ?
+    'One module takes ' + timing + ' at ' + powerText(productionRate(state, module)) +
+      ' on a full-speed site. The shorter batch still uses ' + energyText(componentBatchEnergy('modules')) + '.' :
+    'Energy per batch stays the same.' + (done(state, 'quantumTransport') ?
+      ' Research ' + TECH.teleportField.name + ' for faster production.' : '');
   return '<div class="factory-boost"><b>Production ×' + Number(speed.toFixed(4)) +
-    '</b><span>Isotope labs and materials processors run at this speed with enough power. Energy per batch stays the same.</span></div>';
+    '</b><span>Isotope labs and materials processors need enough power. ' + detail + '</span></div>';
 }
 function renderMaterials() {
   if (materialsMenu.hidden) return;
@@ -15298,7 +16091,7 @@ function renderLegacy() {
   if (target) setText('legacy-target-time', 'Sell another ' + money(Math.ceil(target.short), 0) +
     ' of electricity' + (Number.isFinite(target.seconds) ? ' · about ' + formatTime(Math.ceil(target.seconds)) +
       ' at current sales.' : '. No automatic sales at the moment.'));
-  if (!legacyConfirming) setText('legacy-next', 'Next sales point in ' + money(legacyNextIn(game), 0));
+  if (!legacyConfirming) setText('legacy-next', 'Next sales point after ' + money(legacyNextIn(game), 0) + ' more in sales');
 }
 $('legacy-button').addEventListener('click', openLegacy);
 function openSettings() {
@@ -15345,9 +16138,9 @@ function renderSettings() {
     [...buttons.values()].map(b => action(MACHINES[b.type].tag, 'find-' + b.id, {type: 'alt'})).join('') + '</div>' +
     // Which release this is, and on the website which build of it (3.0.0-beta.2).
     '<p class="settings-note version-line">Version ' + GAME_VERSION + (window.CM_RELEASE ? ' · build ' + window.CM_RELEASE.build : '') + '</p></div>';
-  $('volume').addEventListener('input', e => { state.settings.volume = Number(e.target.value); });
+  $('volume').addEventListener('input', e => { state.settings.volume = Number(e.target.value); updateVolume(); });
   $('volume').addEventListener('change', () => { sound('ui'); saveGame(); });
-  $('mute').addEventListener('change', e => { state.settings.mute = e.target.checked; sound('ui'); saveGame(); });
+  $('mute').addEventListener('change', e => { state.settings.mute = e.target.checked; updateVolume(); sound('ui'); saveGame(); });
   $('rendered')?.addEventListener('change', e => {
     game.settings.rendered = e.target.checked;
     previewCache.clear();
@@ -15454,6 +16247,7 @@ function runButtonAction(e) {
   else if (key === 'parts-plan') {
     if (materialsMenu.hidden) openMaterials();
     else renderMaterials();
+    if ($('early-parts')) $('early-parts').open = true;
     materialsMenu.scrollTop = 0;
   }
   else if (key.startsWith('env-')) environmentAction(key.slice(4));
@@ -15463,7 +16257,8 @@ function runButtonAction(e) {
   else if (key === 'service') {
     const b = state.buildings.find(item => item.id === selectedId);
     const cost = b ? serviceMachine(state, b) : 0;
-    if (cost > 0) { sound('buy'); toast(machineName(b) + ' serviced · ' + money(cost, 0)); updateMachine(); saveGame(); }
+    if (cost > 0) { sound('buy'); toast(machineName(b) + ' serviced · ' + servicePrice(cost)); updateMachine(); saveGame(); }
+    else if (b && b.wear && state.bank.flux < serviceCost(state, b)) toast('Service needs more Flux. Nothing was charged.');
   }
   else if (key === 'programme-tracker') { game.settings.tracker = game.settings.tracker === false; trackerSignature = ''; updateProgramme(); saveGame(); }
   else if (key === 'reactor-controller' || key === 'reactor-auto') {
@@ -15792,11 +16587,9 @@ function environmentMarkup(floor, env, climate, kinds) {
       '<span class="section-label">WHAT THE WEATHER IS DOING</span><dl class="env-effects" id="env-effects"></dl>' +
       '<span class="section-label">MACHINERY AFFECTED</span>' + (kinds.length ? '<div class="env-machines" id="env-machines"></div>' :
         '<p>No machine here stands outside yet. Storage, the exchange, laboratories, production lines, fusion and teleportation are sheltered.</p>');
-    body += '<span class="section-label">MAINTENANCE</span><p>Servicing takes a machine back to as good as new for ' + Math.round(ENVIRONMENT.wear.service * 100) +
-      '% of what it cost, times its wear' + (climate.clean ? '; clearing settled dust costs up to ' + money(climate.clean, 0) : '') + '. ' +
-      (onSite(floor) ? 'You are here in person, so it costs half.' : 'It costs half on the floor you are at in person.') + ' Wear never stops or destroys a machine: at 100% it does ' +
-      Math.round((1 - ENVIRONMENT.wear.effect) * 100) + '% of its work.</p><div class="settings-row">' +
+    body += '<span class="section-label">MAINTENANCE</span><p id="env-rate"></p><div class="settings-row service-actions">' +
       action(floor.autoService ? 'Automatic maintenance: on' : 'Automatic maintenance: off', 'env-auto', {type: 'alt'}) +
+      (climate.clean ? action('Clear dust', 'env-clean', {type: 'alt', id: 'env-clean-btn', right: '<span id="env-clean-cost"></span>'}) : '') +
       action('Service everything', 'env-service', {id: 'env-service-btn', right: '<span id="env-service-cost"></span>'}) + '</div>' +
       '<div class="inline-status" id="env-spent"></div>';
     body += '<span class="section-label">PROTECTION</span><div class="env-protect">' + Object.entries(climate.protections).map(([key, spec]) => {
@@ -15830,14 +16623,27 @@ function updateEnvironment(floor, env, climate, wear, kinds) {
   setHtml('env-effects', effectLines(floor).map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join(''));
   setHtml('env-machines', kinds.map(type => {
     const list = wear.filter(b => b.type === type), average = list.reduce((sum, b) => sum + (b.wear || 0), 0) / list.length;
-    return '<div><span>' + MACHINES[type].name + (list.length > 1 ? ' × ' + list.length : '') + '</span><b>' + Math.round(average * 100) + '% worn</b><small>' +
-      (average > .005 ? signedPercent(-ENVIRONMENT.wear.effect * average) + ' work' : 'As new') + '</small></div>';
+    const bill = list.reduce((sum, b) => sum + serviceCost(floor, b), 0);
+    return '<div><span>' + MACHINES[type].name + (list.length > 1 ? ' × ' + list.length : '') + '</span><b>' + wearLabel(average) +
+      ' worn</b><small>' + (bill ? money(bill, 0) : 'As new') + '</small></div>';
   }).join(''));
-  const all = serviceAllCost(floor), button = $('env-service-btn');
-  if (button) button.disabled = all <= 0 || floor.bank.flux < 1;
-  setText('env-service-cost', all > 0 ? money(all, 0) : 'Nothing to do');
-  setText('env-spent', (floor.autoService ? 'Services any machine past ' + Math.round(ENVIRONMENT.wear.autoAt * 100) + '% wear while there is Flux for it, here and while the game is closed. ' : '') +
-    'Spent on maintenance this run: ' + money(floor.maintenance || 0, 0));
+  const all = serviceAllCost(floor), dust = cleanCost(floor), w = ENVIRONMENT.wear;
+  const short = all - floor.bank.flux;
+  const deferred = floor.autoService && (wear.some(b => b.wear >= w.autoAt && !autoAffordable(floor, serviceCost(floor, b))) ||
+    (wear.length && floor.dust >= climate.cleanAt && !autoAffordable(floor, dust)));
+  setText('env-rate', 'Service restores the work lost to wear. The rate rises from ' + pct(w.service) + ' to ' + pct(w.maxService) +
+    ' as electricity sales grow this run. Now ' + wearLabel(serviceRate(floor)) + ' of purchase and upgrade costs × wear. ' +
+    (onSite(floor) ? 'Your visit halves the bill.' : 'Visit in person to pay half.') + (climate.clean ? ' Full service includes dust.' : ''));
+  $('env-service-btn').disabled = !all || short > 0;
+  setText('env-service-cost', all ? servicePrice(all) : 'Nothing to do');
+  if (climate.clean) {
+    $('env-clean-btn').disabled = !dust || dust > floor.bank.flux;
+    setText('env-clean-cost', dust ? servicePrice(dust) : 'Clear');
+  }
+  setText('env-spent', (deferred ? 'Automatic work waiting for funds. ' : '') + (short > 0 ? 'Need ' + money(Math.ceil(short), 0) + ' more for full service. Select a machine to service it separately. ' : '') +
+    (floor.autoService ? (wear.length ? 'Automatic work starts at ' + pct(w.autoAt) + ' wear' +
+      (climate.clean ? ' or ' + pct(climate.cleanAt) + ' dust' : '') + '. Each job can use up to ' + pct(w.autoShare) + ' of the remaining Flux. ' :
+      'Automatic work waits for outdoor equipment. ') : '') + 'Spent here this run ' + money(floor.maintenance || 0, 0) + '.');
   for (const key of Object.keys(climate.protections)) {
     const b = $('env-protect-btn-' + key);
     if (!b) continue;
@@ -15847,9 +16653,13 @@ function updateEnvironment(floor, env, climate, wear, kinds) {
 }
 function environmentAction(what) {
   if (what === 'auto') { setAutoService(state, !state.autoService); sound('ui'); }
-  else if (what === 'service') {
+  else if (what === 'clean') {
+    const cost = cleanSite(state);
+    if (cost > 0) { sound('buy'); toast('Dust cleared · ' + money(cost, 0)); }
+  } else if (what === 'service') {
     const cost = serviceAll(state);
-    if (cost > 0) { sound('buy'); toast('Serviced · ' + money(cost, 0)); }
+    if (cost > 0) { sound('buy'); toast('Serviced · ' + servicePrice(cost)); }
+    else if (serviceAllCost(state) > state.bank.flux) toast('Full service needs more Flux. Nothing was charged.');
   } else if (what.startsWith('protect-')) {
     const key = what.slice(8);
     if (installProtection(state, key)) { sound('buy'); toast(protectionSpec(state, key).name + ' installed on ' + siteName(state.world)); }
@@ -15863,20 +16673,28 @@ function wearMarkup(b) {
     '<div class="storage-meter wear-meter"><i id="wear-bar"></i></div>' +
     action('Service', 'service', {full: true, id: 'service-btn', right: '<span id="service-cost"></span>'}) + '<div class="inline-status" id="wear-note"></div>';
 }
+const servicePrice = n => fmtCount(n) + ' Flux';
+const wearLabel = v => v > 0 && v < .001 ? '<0.1%' : Number((v * 100).toFixed(1)) + '%';
 function updateWear(b) {
   if (!$('wear-value')) return;
   const env = envOf(state), wear = b.wear || 0, cost = serviceCost(state, b);
-  setText('wear-value', Math.round(wear * 100) + '%');
-  setText('wear-effect', wear > .005 ? signedPercent(-ENVIRONMENT.wear.effect * wear) + ' work' : 'None');
+  setText('wear-value', wearLabel(wear));
+  setText('wear-effect', wear > 0 ? wearLabel(wearFactor(b)) + ' work' : 'None');
   // Output, or for a cooling tower its cooling (review fix).
   const factor = isTower(b.type) ? env.coolingFactor : weatherOutput(state, b) / wearFactor(b);
   setText('wear-weather', Math.abs(factor - 1) > .005 ? signedPercent(factor - 1) + (isTower(b.type) ? ' cooling' : '') : env.phase === 'hazard' ? 'No effect' : 'Calm');
   setWidth('wear-bar', wear * 100);
-  setText('service-cost', cost > 0 ? money(cost, 0) : 'As new');
+  setText('service-cost', cost > 0 ? servicePrice(cost) : 'As new');
   $('service-btn').disabled = !(wear > 0) || state.bank.flux < cost;
   const rate = env.wear + (ENVIRONMENT.marine.includes(b.type) ? env.marineWear : 0);
-  setText('wear-note', 'Wearing ' + Math.round(rate * 1000) / 10 + '% an hour now' + (state.autoService ? ' · Serviced automatically at ' + Math.round(ENVIRONMENT.wear.autoAt * 100) + '%' : ' · Automatic maintenance is off') +
-    (onSite(state) ? ' · Half price: you are here' : ''));
+  const w = ENVIRONMENT.wear, aura = MACHINES[b.type].aura;
+  const bonus = aura && (aura.research ? 'research' : 'output');
+  const effect = bonus && wear ? 'Service restores the local ' + bonus + ' bonus to +' + pct(aura[bonus] - 1) + '. ' : '';
+  const automatic = !state.autoService ? 'Automatic maintenance off' : wear < w.autoAt ?
+    'Auto service at ' + pct(w.autoAt) + ' wear, about ' + servicePrice(serviceCost(state, b, w.autoAt)) + ' at this rate' :
+    autoAffordable(state, cost) ? 'Automatic service due' : 'Automatic service waiting for funds';
+  setText('wear-note', effect + wearLabel(rate) + ' wear per hour now. ' + automatic + '. ' +
+    (onSite(state) ? 'Half price during your visit.' : 'Visit to pay half.'));
 }
 /* The transport network (2.9). */
 function transportPanel(b) {
@@ -16315,9 +17133,12 @@ document.addEventListener('keydown', e => {
   if ((e.code === 'Space' || key === 'enter') && manualOpen && (!e.target.closest('button') || e.target.id === 'split-button' || (e.code === 'Space' && e.target.closest('.machine-tag.active')))) {
     e.preventDefault(); if (!e.repeat) splitAtom();
   }
+  if (!e.repeat && key === 'g' && (surfaces.every(s => s.hidden) || manualOpen)) { e.preventDefault(); toggleGrid(); }
   if (!e.repeat && key === 'b') { e.preventDefault(); openBuild(); }
-  // Tab switches floor, except while moving through a panel's own controls (review fix).
-  if (!e.repeat && key === 'tab' && Object.keys(game.worlds).length > 1 && !surfaces.some(x => !x.hidden && x.contains(e.target))) { e.preventDefault(); nextWorld(); }
+  // Tab cycles sites from the playfield. Keep normal focus travel in the
+  // toolbar and panels, and leave Shift+Tab available from the playfield.
+  if (!e.repeat && !e.shiftKey && key === 'tab' && Object.keys(game.worlds).length > 1 &&
+      (e.target === document.body || e.target === canvas) && $('grid-key').hidden) { e.preventDefault(); nextWorld(); }
   if (key === 'h') { e.preventDefault(); resetCamera(); }
   if (key === '+' || key === '=') { e.preventDefault(); zoomAtCenter(1.12); }
   if (key === '-') { e.preventDefault(); zoomAtCenter(1 / 1.12); }
@@ -16335,6 +17156,111 @@ document.addEventListener('keydown', e => {
 });
 addEventListener('pagehide', () => saveGame());
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+/* The schematic shows membership of a shared site supply. There is no
+   per-wire simulation. Reuse the income forecast for the export estimate. */
+let gridPlan = null;
+function hideGrid() {
+  $('grid-key').hidden = $('grid-map').hidden = true;
+  $('grid-toggle').setAttribute('aria-pressed', 'false');
+  gridPlan = null;
+}
+function toggleGrid() {
+  if (!$('grid-key').hidden) hideGrid();
+  else {
+    cancelRelocation(); cancelPlacement(); closeAll();
+    $('grid-key').hidden = $('grid-map').hidden = false;
+    $('grid-toggle').setAttribute('aria-pressed', 'true');
+    drawGridMap(true);
+  }
+  sound('ui');
+}
+$('grid-toggle').addEventListener('click', toggleGrid);
+$('grid-close').addEventListener('click', () => { toggleGrid(); $('grid-toggle').focus(); });
+$('grid-learn').addEventListener('click', () => openPage('power'));
+function updateGridKey() {
+  const {gross, use, sold, spare, capacity, full, duration} = gridReading(state);
+  const banks = state.buildings.filter(b => MACHINES[b.type].capacity).length;
+  setText('grid-site', WORLDS[state.world].name + ' · Grid');
+  setText('grid-gross', powerText(gross));
+  setText('grid-use', powerText(use));
+  setText('grid-order', !state.autoSell ? 'Off' : '≈ ' + powerText(sold));
+  setText('grid-banks', banks + (banks === 1 ? ' bank' : ' banks'));
+  const stored = energyText(roundedEnergy(state.energy));
+  setText('grid-fill', stored + ' / ' + energyText(capacity));
+  setText('energy-value', stored);
+  setWidth('grid-meter-fill', state.energy / capacity * 100);
+  let balance = full ? 'Storage full' : 'No steady change in storage';
+  if (spare > 0) balance = full ? 'Full · surplus ' + powerText(spare) : 'Charging · full in about ' + formatTime(Math.ceil(duration));
+  if (spare < 0) balance = state.energy > 0 ? 'Drawing from storage · about ' + formatTime(Math.ceil(duration)) + ' left' :
+    'Storage empty · shortfall ' + powerText(-spare);
+  setText('grid-balance', balance);
+  const note = gross > 0 ? 'At this rate, one second of generation makes ' + energyText(gross) + '.' :
+    'Splits add energy in bursts. Generators supply continuous power.';
+  setText('grid-note', 'White lines show one shared supply. ' + note);
+}
+function drawGridMap(refresh) {
+  const map = $('grid-map');
+  if (map.width !== canvas.width || map.height !== canvas.height) {
+    map.width = canvas.width; map.height = canvas.height;
+  }
+  if (refresh || !gridPlan) {
+    updateGridKey();
+    const key = state.world + ':' + state.buildings.map(b => [b.id,b.type,b.x,b.y].join()).join('|');
+    if (key !== gridPlan?.key) {
+      const bs = state.buildings.filter(gridMember);
+      gridPlan = {key, runs: cableNetwork(bs, true), nodes: bs.map(b => {
+        const h = MACHINES[b.type].size / 2;
+        const type = MACHINES[b.type].capacity ? 'bank' : b.type === 'exchange' ? 'order' : cableSource(b.type) ? 'source' : 'load';
+        return {x: b.x + h, y: b.y + h, type};
+      })};
+    }
+  }
+  const g = map.getContext('2d');
+  g.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  g.clearRect(0, 0, width, height);
+  g.fillStyle = '#0b2031a6'; g.fillRect(0, 0, width, height);
+  const yAt = (x, y) => screenY(x, y, 32);
+  g.lineJoin = 'round'; g.lineCap = 'round';
+  g.beginPath();
+  for (const run of gridPlan.runs) {
+    for (let i = 0; i < run.length; i++) {
+      const [x, y] = run[i];
+      if (i === 0) g.moveTo(screenX(x,y), yAt(x,y));
+      else g.lineTo(screenX(x,y), yAt(x,y));
+    }
+  }
+  g.lineWidth = 5; g.strokeStyle = '#122933'; g.stroke();
+  g.lineWidth = 2; g.strokeStyle = '#e4f7ed'; g.stroke();
+  const r = clamp(viewS * 19, 6, 11);
+  const colours = {bank:'#c7ef79', load:'#ffbd83', source:'#7cf2e1', order:'#ffe685'};
+  const fill = clamp(state.energy/totalCapacity(state), 0, 1);
+  for (const node of gridPlan.nodes) {
+    const x = screenX(node.x,node.y), y = yAt(node.x,node.y);
+    if (x < -r || x > width+r || y < -r || y > height+r) continue;
+    g.fillStyle = colours[node.type]; g.strokeStyle = '#102b35'; g.lineWidth = 2;
+    g.beginPath();
+    if (node.type === 'bank') {
+      g.rect(x-r*.8, y-r, r*1.6, r*2);
+      g.rect(x-r*.35, y-r*1.28, r*.70, r*.28);
+    }
+    else g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill(); g.stroke();
+    const d = r * .46;
+    g.beginPath();
+    if (node.type === 'order') {
+      g.moveTo(x-d,y+d); g.lineTo(x+d,y-d); g.lineTo(x-d*.55,y-d);
+      g.moveTo(x+d,y-d); g.lineTo(x+d,y+d*.55);
+    } else if (node.type === 'bank') {
+      g.fillStyle = '#325a36';
+      g.fillRect(x-d, y+r*.68, 2*d, -1.36*r*fill);
+    } else {
+      g.moveTo(x-d,y); g.lineTo(x+d,y);
+      if (node.type === 'source') { g.moveTo(x,y-d); g.lineTo(x,y+d); }
+    }
+    g.stroke();
+  }
+}
+
 function updateResources(dt) {
   const actual = {flux: state.bank.flux, energy: state.energy, rate: effectiveOutput(state)};
   const speed = 1 - Math.exp(-dt * 20);
@@ -16342,7 +17268,7 @@ function updateResources(dt) {
     uiNumbers[key] = Math.abs(actual[key] - uiNumbers[key]) < .023 ? actual[key] : lerp(uiNumbers[key], actual[key], speed);
   }
   setText('flux-value', amount(uiNumbers.flux, 2));
-  setText('energy-value', energyText(roundedEnergy(uiNumbers.energy)));
+  setText('energy-value', energyText(roundedEnergy($('grid-key').hidden ? uiNumbers.energy : state.energy)));
   const cap = totalCapacity(state);
   setText('capacity-value', ' / ' + energyText(cap));
   setText('rate-value', powerText(uiNumbers.rate));
@@ -16404,8 +17330,9 @@ function frame(ms) {
   }
   const dt = Math.min(.1, elapsed);
   renderWorld(currentTime, dt);
+  if (!$('grid-key').hidden) drawGridMap(currentTime - lastInterface > .10);
   updateHoverCard();
-  if ($('timing-cursor') && !panel.hidden) $('timing-cursor').style.left = timingPosition(currentTime) * 100 + '%';
+  updateTiming();
   if (currentTime - lastInterface > .10) {
     lastInterface = currentTime;
     updateResources(.10); updateMachine(); drawMarket(); renderTech(); updateBuild(); updateSwitcher(); updateLegacy(); updateDiscoveryButton();
